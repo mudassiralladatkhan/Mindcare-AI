@@ -38,6 +38,26 @@ def encryption_enabled() -> bool:
     return _get_fernet() is not None
 
 
+def validate_encryption_key_at_startup() -> None:
+    """Fail loudly and immediately on a misconfigured DATA_ENCRYPTION_KEY.
+
+    Without this, a typo'd key was only discovered the first time someone actually sent a
+    message or saved a note — a confusing crash in the middle of real use — instead of a clear
+    "fix your settings" error the moment the server starts.
+    """
+    key = get_settings().encryption_key
+    if not key:
+        return
+    try:
+        Fernet(key.encode("ascii"))
+    except Exception as exc:
+        raise RuntimeError(
+            "DATA_ENCRYPTION_KEY is set but is not a valid Fernet key. Generate one with "
+            "`python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\"` "
+            "and set it in your .env file."
+        ) from exc
+
+
 def encrypt_text(value: Optional[str]) -> Optional[str]:
     if value is None:
         return None

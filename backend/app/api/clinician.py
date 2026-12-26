@@ -285,6 +285,15 @@ async def create_care_plan(body: CarePlanIn, clinician: ClinicianUser, db: DB):
 async def assign_patient(body: AssignIn, clinician: ClinicianUser, db: DB):
     if clinician.role != "admin" and body.clinician_id not in (None, clinician.user_id):
         raise HTTPException(status_code=403, detail="Only admins can assign patients to other clinicians.")
+    patient = await db.get(User, body.patient_id)
+    if patient is None or patient.role != "patient":
+        raise HTTPException(status_code=404, detail="Patient not found.")
+    consent = await latest_consent(db, body.patient_id)
+    if not (consent and consent.clinician_share_consent):
+        raise HTTPException(
+            status_code=403,
+            detail="This patient has not consented to being seen by a clinician.",
+        )
     target_clinician = body.clinician_id or clinician.user_id
     existing = await db.scalar(
         select(ClinicianAssignment).where(

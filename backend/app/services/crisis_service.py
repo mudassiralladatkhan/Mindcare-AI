@@ -36,8 +36,26 @@ class SafetyEvaluation:
 
 def load_helplines(country_code: str = "IN") -> List[Dict[str, Any]]:
     data = json.loads((SHARED_DIR / "helplines.json").read_text(encoding="utf-8"))
-    helplines = list(data.get("helplines", []))
-    return helplines
+    # The numbers in helplines.json only work inside India. For anyone elsewhere, showing those
+    # numbers would point them at a line they cannot actually call, so point them at a directory
+    # of real local helplines instead of pretending an Indian number will work for them.
+    if (country_code or "IN").strip().upper() != "IN":
+        intl = data.get("international") or {}
+        return [
+            {
+                "id": "international",
+                "name": intl.get("name", "Outside India"),
+                "number": None,
+                "tel": None,
+                "hours": "Varies by country",
+                "always_open": True,
+                "description": intl.get(
+                    "description", "Find a free, confidential crisis line for your country."
+                ),
+                "source": intl.get("url", "https://findahelpline.com"),
+            }
+        ]
+    return list(data.get("helplines", []))
 
 
 def evaluate_safety(
@@ -46,6 +64,7 @@ def evaluate_safety(
     mood_score: Optional[int] = None,
     recent_crisis_active: bool = False,
     warning_signs: Optional[List[str]] = None,
+    country_code: str = "IN",
 ) -> SafetyEvaluation:
     """Evaluate safety deterministically, combining rules, word model, mood signal, and sensitive topics."""
     raw = (text or "").strip()
@@ -70,13 +89,27 @@ def evaluate_safety(
             matched=result.matched,
         )
         context_note = "Escalated due to recent safety alert within the current session."
+    elif result.level == "SAFE" and recent_crisis_active:
+        # Even a message with no crisis signal of its own (e.g. "I guess I'm just tired") should
+        # not fall straight back to ordinary recommendations while a CRITICAL/HIGH alert from this
+        # conversation is still recent. Give it a gentle check-in instead of silently dropping it.
+        result = crisis_rules.CrisisResult(
+            level="CHECK_IN",
+            category="SELF",
+            kind="CONTEXT_ESCALATION",
+        )
+        context_note = "Checking in after a recent safety alert within the current session."
 
     alert = crisis_rules.build_alert(result) if result.level in ("CRITICAL", "HIGH", "CHECK_IN") else None
 
-    topic = find_topic(plain(raw), list(warning_signs or [])) if raw else None
+    # crisis_rules already recognizes bereavement-by-suicide wording as category BEREAVEMENT; pass
+    # that along so find_topic gives the dedicated grief response instead of falling through to a
+    # generic one (previously omitted, which silently dropped the grief-specific reply).
+    bereaved = result.category == "BEREAVEMENT"
+    topic = find_topic(plain(raw), list(warning_signs or []), bereaved=bereaved) if raw else None
     sensitive_response = SENSITIVE_TEXTS[topic][0] if topic and topic in SENSITIVE_TEXTS else None
 
-    helplines = load_helplines()
+    helplines = load_helplines(country_code)
     if alert and alert.get("helplines"):
         selected = alert["helplines"]
     else:

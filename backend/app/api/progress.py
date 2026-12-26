@@ -44,8 +44,13 @@ class MoodEntryIn(BaseModel):
 
 
 @router.get("/overview")
-async def overview(user: CurrentUser, db: DB):
-    return await build_progress_overview(db, user.user_id)
+async def overview(user: CurrentUser, db: DB, local_date: Optional[date] = None):
+    # Pass the caller's own local calendar date when known (the browser already knows this,
+    # the same way it supplies entry_date when logging a mood). Without it, "today" was always
+    # the server's own date, which can be a different calendar day than the user's for anyone
+    # not in the server's timezone — e.g. a late-night entry that should extend a streak could
+    # instead be seen as "yesterday" by the server and break it.
+    return await build_progress_overview(db, user.user_id, today=local_date)
 
 
 @router.get("/moods")
@@ -85,7 +90,7 @@ async def create_mood(
     db: DB,
     user: ConsentedUser,
 ):
-    safety = evaluate_safety(body.reflection_note or "", mood_score=body.mood_score)
+    safety = evaluate_safety(body.reflection_note or "", mood_score=body.mood_score, country_code=user.country_code)
     row = MoodEntry(
         user_id=user.user_id,
         entry_date=body.entry_date,

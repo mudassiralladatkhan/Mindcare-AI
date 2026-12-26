@@ -12,6 +12,7 @@ from sqlalchemy import select
 from app.api import assessments, auth, clinician, conversations, crisis, mental_state, progress, support, system
 from app.core.config import get_settings
 from app.core.db import build_engine, build_session_factory
+from app.core.encryption import validate_encryption_key_at_startup
 from app.core.security import hash_password
 from app.models.entities import Base, ClinicianProfile, User
 from app.services.assessment_service import seed_assessments
@@ -49,6 +50,7 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        validate_encryption_key_at_startup()
         engine = build_engine(settings.resolved_database_url())
         async with engine.begin() as conn:
             await conn.run_sync(Base.metadata.create_all)

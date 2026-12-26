@@ -78,6 +78,9 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     preferred_language: Mapped[str] = mapped_column(String(16), default="en")
     country_code: Mapped[str] = mapped_column(String(8), default="IN")
+    # Bumped on logout (and can be bumped on password change) so tokens issued before that
+    # moment stop being accepted immediately, instead of staying valid until they expire.
+    token_version: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(default=utcnow)
     last_active: Mapped[datetime] = mapped_column(default=utcnow)
 

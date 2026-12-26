@@ -2,6 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { SimpleLineChart } from '../components/SimpleChart.jsx';
 
+// The browser's own local calendar date (YYYY-MM-DD), not UTC — used so streaks and "today" are
+// based on the person's own day, not the server's, which can disagree for anyone outside the
+// server's timezone.
+function localDateIso(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function buildWeekStrip(loggedDates) {
   const today = new Date();
   const start = new Date(today);
@@ -24,7 +31,7 @@ export function DashboardScreen({ user, onNavigate }) {
   const [progress, setProgress] = useState(null);
   useEffect(() => {
     if (!user) return;
-    api('/api/v2/progress/overview').then(setProgress).catch(() => {});
+    api(`/api/v2/progress/overview?local_date=${localDateIso()}`).then(setProgress).catch(() => {});
   }, [user]);
 
   const loggedDates = new Set((progress?.daily_series || []).map((d) => d.date));
@@ -248,7 +255,7 @@ export function ProgressScreen() {
   const [profile, setProfile] = useState(null);
 
   const loadAll = () => {
-    api('/api/v2/progress/overview').then(setProgress).catch(() => {});
+    api(`/api/v2/progress/overview?local_date=${localDateIso()}`).then(setProgress).catch(() => {});
     api('/api/v2/profile').then(setProfile).catch(() => {});
   };
   useEffect(() => { loadAll(); }, []);

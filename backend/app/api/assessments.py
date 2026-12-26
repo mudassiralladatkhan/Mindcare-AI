@@ -80,14 +80,18 @@ async def submit_assessment(
 
     alert = None
     if result["self_harm_flag"]:
-        safety = evaluate_safety("Thoughts of hurting myself on PHQ-9 question 9")
+        safety = evaluate_safety(
+            "Thoughts of hurting myself on PHQ-9 question 9", country_code=user.country_code
+        )
         alert = safety.alert
+        # Log it at the same level the safety engine itself assigns to this exact wording
+        # (CRITICAL), instead of a hardcoded "HIGH" that would understate it for clinician review.
         db.add(
             CrisisEvent(
                 user_id=user.user_id,
                 source="assessment",
                 category="SELF",
-                level="HIGH",
+                level=safety.level if safety.level in ("CRITICAL", "HIGH") else "HIGH",
                 trigger_type="PHQ9_Q9",
                 trigger_text=f"PHQ-9 question 9 answered {body.answers[8]} out of 3",
             )

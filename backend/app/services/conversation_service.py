@@ -22,6 +22,8 @@ from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from datetime import timedelta
+
 from app.models.entities import (
     ConsentRecord,
     Conversation,
@@ -144,6 +146,28 @@ async def _latest_external_consent(db: AsyncSession, user_id: uuid.UUID) -> bool
     return bool(rec and rec.external_llm_consent)
 
 
+# How long a CRITICAL/HIGH moment keeps softer follow-up messages escalated to HIGH. Using the
+# conversation's permanent crisis_flagged flag for this (as before) meant that flag, once set,
+# never clears, so every later message in that conversation — even "I'm doing better today" —
+# would be escalated forever. crisis_flagged itself is left untouched: it still marks the whole
+# conversation for clinician review, which should stay permanent.
+RECENT_CRISIS_WINDOW = timedelta(minutes=30)
+
+
+async def _recent_crisis_active(db: AsyncSession, conversation_id: uuid.UUID) -> bool:
+    cutoff = utcnow() - RECENT_CRISIS_WINDOW
+    row = await db.scalar(
+        select(CrisisEvent.event_id)
+        .where(
+            CrisisEvent.conversation_id == conversation_id,
+            CrisisEvent.level.in_(("CRITICAL", "HIGH")),
+            CrisisEvent.created_at >= cutoff,
+        )
+        .limit(1)
+    )
+    return row is not None
+
+
 async def _recent_messages(db: AsyncSession, conversation_id: uuid.UUID) -> Tuple[List[Dict[str, str]], int]:
     rows = (
         await db.scalars(
@@ -197,10 +221,12 @@ async def prepare_turn(
     distress_score: Optional[int] = None,
 ) -> Dict[str, Any]:
     history, next_pos = await _recent_messages(db, conversation.conversation_id)
+    recent_crisis_active = await _recent_crisis_active(db, conversation.conversation_id)
     safety = evaluate_safety(
         text,
         mood_score=mood_score,
-        recent_crisis_active=conversation.crisis_flagged,
+        recent_crisis_active=recent_crisis_active,
+        country_code=user.country_code,
     )
     analysis = analyze_message(
         text,

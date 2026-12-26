@@ -34,6 +34,11 @@ export function ChatScreen({ user, onAlert, onOpenExercise }) {
   useEffect(() => { loadList(); }, [user]);
 
   async function openConv(id) {
+    // Switching away mid-reply would leave the in-flight stream's callbacks writing into
+    // `messages`/`rec`/etc. for a conversation the user has already left (and could attribute a
+    // safety alert to the wrong chat); the buttons that call this are disabled while streaming,
+    // this is a second guard in case something else calls it.
+    if (streaming) return;
     setActiveId(id);
     setErr('');
     try {
@@ -49,6 +54,7 @@ export function ChatScreen({ user, onAlert, onOpenExercise }) {
   }
 
   async function newConv() {
+    if (streaming) return;
     setErr('');
     try {
       const data = await api('/api/v2/conversations', { method: 'POST', body: JSON.stringify({ title: 'New conversation' }) });
@@ -91,8 +97,12 @@ export function ChatScreen({ user, onAlert, onOpenExercise }) {
 
     setInput('');
     setStreaming(true);
-    const tempUser = { message_id: `u-${Date.now()}`, sender: 'user', content: text };
-    const botId = `b-${Date.now()}`;
+    // A random id rather than Date.now(): two messages sent within the same millisecond would
+    // otherwise get identical temporary ids and the update-by-id calls below could target the
+    // wrong bubble. The send button is also disabled while streaming, so this is a second guard.
+    const uid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`);
+    const tempUser = { message_id: `u-${uid()}`, sender: 'user', content: text };
+    const botId = `b-${uid()}`;
     setMessages((prev) => [...prev, tempUser, { message_id: botId, sender: 'assistant', content: '', provider: '…' }]);
 
     try {
@@ -153,7 +163,7 @@ export function ChatScreen({ user, onAlert, onOpenExercise }) {
               <option value="gemini">Gemini (if configured &amp; consented)</option>
               <option value="local">Local LLM (Ollama)</option>
             </select>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={newConv}>New chat</button>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={newConv} disabled={streaming} title={streaming ? 'Wait for the current reply to finish' : undefined}>New chat</button>
           </div>
         </div>
 
@@ -214,6 +224,8 @@ export function ChatScreen({ user, onAlert, onOpenExercise }) {
                 type="button"
                 className={`nav-item ${c.conversation_id === activeId ? 'active' : ''}`}
                 onClick={() => openConv(c.conversation_id)}
+                disabled={streaming}
+                title={streaming ? 'Wait for the current reply to finish' : undefined}
               >
                 {c.title}
               </button>

@@ -101,18 +101,22 @@ class Settings:
             return self.jwt_secret_key
         if self._cached_secret is None:
             secret_file = self.resolved_data_dir() / ".v2_jwt_secret"
-            if secret_file.exists():
-                value = secret_file.read_text(encoding="ascii").strip()
-                if value:
-                    self._cached_secret = value
-                    return value
-            generated = secrets.token_urlsafe(48)
-            secret_file.write_text(generated, encoding="ascii")
             try:
-                os.chmod(secret_file, 0o600)
-            except OSError:
+                # "x" fails if another process just created the file first, instead of silently
+                # overwriting it — without this, two server processes starting at the same moment
+                # could each generate and write their own secret, so tokens signed by one would
+                # look invalid to the other.
+                with open(secret_file, "x", encoding="ascii") as f:
+                    f.write(secrets.token_urlsafe(48))
+                try:
+                    os.chmod(secret_file, 0o600)
+                except OSError:
+                    pass
+            except FileExistsError:
                 pass
-            self._cached_secret = generated
+            # Whether this process just wrote the file or another one won the race, always read
+            # back from disk so every process ends up using the one secret that was actually saved.
+            self._cached_secret = secret_file.read_text(encoding="ascii").strip()
         return self._cached_secret
 
     def configured_llm_providers(self) -> List[str]:

@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from app.api.deps import CurrentUser, DB
 from app.models.entities import Intervention, InterventionSession, ResourceFeedback, SupportResource, utcnow
+from app.services.crisis_service import evaluate_safety
 from app.services.mental_state_service import analyze_message
 from app.services.rag_service import retrieve_resources
 from app.services.recommendation_service import recommend_support
@@ -132,13 +133,18 @@ async def list_recovery_stories(db: DB):
 
 @router.post("/recommend")
 async def get_recommendation(body: RecommendIn, user: CurrentUser, db: DB):
-    analysis = analyze_message(body.context_text)
+    # analyze_message() alone never runs the real crisis/safety rules — its safety_level
+    # defaults to "SAFE" unless a caller passes one in. Without this, a message like "I want to
+    # end my life" sent here would just get an ordinary exercise suggestion instead of the
+    # safety-first response every other part of the app gives for the same words.
+    safety = evaluate_safety(body.context_text, country_code=user.country_code)
+    analysis = analyze_message(body.context_text, safety_level=safety.level)
     return await recommend_support(
         db,
         user_id=user.user_id,
         message_text=body.context_text,
         analysis=analysis,
-        safety_level=analysis.safety_level,
+        safety_level=safety.level,
     )
 
 

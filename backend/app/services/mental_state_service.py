@@ -297,7 +297,32 @@ async def persist_message_analysis(
                 confidence=emo["confidence"],
             )
         )
+    # Once the user has explicitly confirmed a trigger, or added a symptom themselves, a later
+    # AI guess with the exact same label should not be inserted as a second, competing row —
+    # the profile view sorts by most-recent-first, so a fresh ai_inferred duplicate would be
+    # shown ahead of the user's own confirmed entry instead of just being redundant with it.
+    confirmed_trigger_labels = {
+        row
+        for row in (
+            await db.scalars(
+                select(Trigger.label).where(Trigger.user_id == user_id, Trigger.user_confirmed.is_(True))
+            )
+        ).all()
+    }
+    user_reported_symptom_names = {
+        row
+        for row in (
+            await db.scalars(
+                select(ReportedSymptom.symptom_name).where(
+                    ReportedSymptom.user_id == user_id, ReportedSymptom.provenance == "user_reported"
+                )
+            )
+        ).all()
+    }
+
     for sym in analysis.symptoms:
+        if sym["provenance"] != "user_reported" and sym["symptom_name"] in user_reported_symptom_names:
+            continue
         db.add(
             ReportedSymptom(
                 user_id=user_id,
@@ -310,6 +335,8 @@ async def persist_message_analysis(
             )
         )
     for trig in analysis.triggers:
+        if trig["provenance"] != "user_reported" and trig["label"] in confirmed_trigger_labels:
+            continue
         db.add(
             Trigger(
                 user_id=user_id,

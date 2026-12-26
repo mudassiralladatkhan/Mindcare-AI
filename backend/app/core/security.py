@@ -48,7 +48,13 @@ def verify_password(password: str, stored_hash: str) -> bool:
         return False
 
 
-def create_token(user_id: uuid.UUID, role: str, token_type: str = "access", lifetime: Optional[timedelta] = None) -> str:
+def create_token(
+    user_id: uuid.UUID,
+    role: str,
+    token_type: str = "access",
+    lifetime: Optional[timedelta] = None,
+    token_version: int = 0,
+) -> str:
     settings = get_settings()
     now = datetime.now(timezone.utc)
     if lifetime is None:
@@ -61,6 +67,7 @@ def create_token(user_id: uuid.UUID, role: str, token_type: str = "access", life
         "sub": str(user_id),
         "role": role,
         "typ": token_type,
+        "tv": token_version,
         "jti": uuid.uuid4().hex,
         "iat": now,
         "exp": now + lifetime,

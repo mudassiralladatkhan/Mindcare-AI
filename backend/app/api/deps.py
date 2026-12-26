@@ -33,6 +33,8 @@ async def current_user(
     user = await db.get(User, uid)
     if user is None or not user.is_active:
         raise HTTPException(status_code=401, detail="Account not found or inactive.")
+    if claims.get("tv", 0) != user.token_version:
+        raise HTTPException(status_code=401, detail="Your sign-in has expired or is not valid.")
     return user
 
 

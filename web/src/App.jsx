@@ -37,12 +37,25 @@ const NAV = [
 
 const PUBLIC_SCREENS = new Set(['landing', 'auth', 'support', 'resources', 'stories', 'breathing', 'grounding']);
 
+// Higher number = more urgent. Used so a milder alert arriving right after a more serious one
+// (e.g. a CRITICAL crisis alert followed moments later by a CHECK_IN) cannot silently replace it
+// on screen before the person has had a chance to see it and use the helplines shown with it.
+const ALERT_SEVERITY = { CRITICAL: 3, HIGH: 2, CHECK_IN: 1 };
+
+function severityOf(a) {
+  return ALERT_SEVERITY[a?.level] ?? 0;
+}
+
 export default function App() {
   const [screen, setScreen] = useState('landing');
   const [user, setUser] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [alert, setAlert] = useState(null);
   const [selectedExercise, setSelectedExercise] = useState(null);
+
+  function raiseAlert(next) {
+    setAlert((current) => (current && severityOf(current) > severityOf(next) ? current : next));
+  }
 
   useEffect(() => {
     if (!getAccessToken()) return;
@@ -78,13 +91,13 @@ export default function App() {
       case 'auth': return <AuthScreen onSignedIn={(u) => { setUser(u); setScreen('dashboard'); }} />;
       case 'consent': return <ConsentScreen user={user} onUserUpdated={setUser} />;
       case 'dashboard': return <DashboardScreen user={user} onNavigate={navigate} />;
-      case 'chat': return <ChatScreen user={user} onAlert={setAlert} onOpenExercise={openExercise} />;
+      case 'chat': return <ChatScreen user={user} onAlert={raiseAlert} onOpenExercise={openExercise} />;
       case 'recommendations': return <RecommendationsScreen onOpenExercise={openExercise} />;
       case 'breathing': return <BreathingScreen selected={selectedExercise} />;
       case 'grounding': return <GroundingScreen selected={selectedExercise} />;
       case 'cbt': return <CbtScreen />;
-      case 'assessments': return <AssessmentsScreen onAlert={setAlert} />;
-      case 'mood': return <MoodTrackingScreen onAlert={setAlert} />;
+      case 'assessments': return <AssessmentsScreen onAlert={raiseAlert} />;
+      case 'mood': return <MoodTrackingScreen onAlert={raiseAlert} />;
       case 'progress': return <ProgressScreen />;
       case 'resources': return <ResourcesScreen />;
       case 'stories': return <RecoveryStoriesScreen />;
@@ -131,7 +144,7 @@ export default function App() {
             <span className="pill pill-sage">Experimental reflection tool · Not a medical device</span>
           </div>
           <div className="row">
-            <button type="button" className="btn btn-danger btn-sm" onClick={() => setAlert({ message: 'In danger in India? Call 112. To talk to someone free, day or night, call Tele-MANAS on 14416.' })}>
+            <button type="button" className="btn btn-danger btn-sm" onClick={() => raiseAlert({ level: 'CRITICAL', message: 'In danger in India? Call 112. To talk to someone free, day or night, call Tele-MANAS on 14416.' })}>
               Get help now (112)
             </button>
           </div>

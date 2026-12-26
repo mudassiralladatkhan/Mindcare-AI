@@ -15,6 +15,12 @@ from app.models.entities import ConsentRecord, User, utcnow
 
 router = APIRouter(prefix="/api/v2/auth", tags=["auth"])
 
+# A fixed, valid-format hash to verify against when no account exists, so a login attempt for an
+# unregistered email costs the same scrypt time as a wrong password for a real one. Without this,
+# the "user is None" branch below would return instantly while a real account pays the hashing
+# cost, letting a timing difference reveal which emails are registered.
+_DUMMY_PASSWORD_HASH = hash_password(uuid.uuid4().hex)
+
 
 class RegisterIn(BaseModel):
     email: str = Field(min_length=3, max_length=255)
@@ -72,8 +78,8 @@ def _user_payload(user: User, consent: Optional[ConsentRecord]) -> dict:
 
 def _tokens(user: User) -> dict:
     return {
-        "access_token": create_token(user.user_id, user.role, "access"),
-        "refresh_token": create_token(user.user_id, user.role, "refresh"),
+        "access_token": create_token(user.user_id, user.role, "access", token_version=user.token_version),
+        "refresh_token": create_token(user.user_id, user.role, "refresh", token_version=user.token_version),
         "token_type": "bearer",
     }
 
@@ -130,7 +136,8 @@ async def start_guest(body: GuestIn, db: DB):
 async def login(body: LoginIn, db: DB):
     email = body.email.strip().lower()
     user = await db.scalar(select(User).where(User.email == email))
-    if user is None or not user.password_hash or not verify_password(body.password, user.password_hash):
+    password_ok = verify_password(body.password, user.password_hash if user and user.password_hash else _DUMMY_PASSWORD_HASH)
+    if user is None or not user.password_hash or not password_ok:
         raise HTTPException(status_code=401, detail="Invalid email or password.")
     if not user.is_active:
         raise HTTPException(status_code=403, detail="This account is inactive.")
@@ -147,11 +154,16 @@ async def refresh(body: RefreshIn, db: DB):
     user = await db.get(User, uuid.UUID(claims["sub"]))
     if user is None or not user.is_active:
         raise HTTPException(status_code=401, detail="Account not found or inactive.")
+    if claims.get("tv", 0) != user.token_version:
+        raise HTTPException(status_code=401, detail="Your sign-in has expired or is not valid.")
     return _tokens(user)
 
 
 @router.post("/logout")
 async def logout(user: CurrentUser, db: DB):
+    # Invalidate every access/refresh token issued before this moment, so a stolen or
+    # shared-device session actually stops working instead of staying valid until it expires.
+    user.token_version += 1
     await record_audit(db, "auth.logout", actor_user_id=user.user_id, actor_role=user.role)
     await db.commit()
     return {"logged_out": True}

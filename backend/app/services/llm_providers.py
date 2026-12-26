@@ -325,6 +325,13 @@ class LLMGateway:
             return RuleBasedProvider(fallback_text)
 
         def _make(name: str) -> Optional[BaseLLMProvider]:
+            # Despite the name, "local" just means LOCAL_LLM_BASE_URL — an admin-set network
+            # address that can point anywhere, not necessarily to the same machine. It must
+            # require the same external_llm_consent as openai/gemini; this check used to sit
+            # below the "local" branch, so a user's conversation could be sent there even if
+            # they had never consented to any external AI provider.
+            if not external_consent:
+                return None
             if name == "local" and self.settings.local_llm_base_url:
                 return OpenAICompatibleProvider(
                     name="local",
@@ -334,8 +341,6 @@ class LLMGateway:
                     timeout=self.settings.llm_timeout_seconds,
                     max_retries=self.settings.llm_max_retries,
                 )
-            if not external_consent:
-                return None
             if name == "openai" and self.settings.openai_api_key:
                 return OpenAICompatibleProvider(
                     name="openai",
@@ -358,7 +363,10 @@ class LLMGateway:
         for name in order:
             provider = _make(name)
             if provider is not None:
-                if name != "local" and not self.rate_limiter.allow(user_key):
+                # "local" is an external network call like the others (see the note in _make),
+                # so it must be rate-limited the same way — this used to be exempt, which meant
+                # the per-user cap on outgoing messages didn't apply to it at all.
+                if not self.rate_limiter.allow(user_key):
                     logger.warning("Rate limit reached for external LLM (%s); falling back to rules.", name)
                     return RuleBasedProvider(fallback_text)
                 return provider
