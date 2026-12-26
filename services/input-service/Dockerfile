@@ -1,24 +1,25 @@
+# Build from the project folder: docker build -f services/input-service/Dockerfile .
 FROM python:3.11-slim
 
-WORKDIR /app
+WORKDIR /app/services/input-service
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY requirements.txt .
+COPY services/input-service/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY db.py .
-COPY voice_analyzer.py .
-COPY multimodal_fusion.py .
-COPY orchestrator.py .
-COPY main.py .
+COPY services/shared/ /app/services/shared/
+COPY services/input-service/ ./
 
+# /app/data is a volume shared with the other database service, so both must use the same user number.
+RUN useradd --create-home --uid 10001 mindcare \
+    && mkdir /app/data \
+    && chown mindcare /app/data
+USER mindcare
+
+ENV HOST=0.0.0.0 PORT=8001 PYTHONUNBUFFERED=1
 EXPOSE 8001
 
-HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
-    CMD curl -f http://localhost:8001/health || exit 1
+# "degraded" counts as unhealthy here, because it means the database cannot be reached.
+HEALTHCHECK --interval=15s --timeout=6s --start-period=30s --retries=3 \
+    CMD ["python", "-c", "import http.client, json, os; c = http.client.HTTPConnection('127.0.0.1', int(os.environ['PORT']), timeout=5); c.request('GET', '/health'); r = c.getresponse(); raise SystemExit(json.load(r)['status'] != 'healthy')"]
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8001"]
-
+CMD ["python", "main.py"]

@@ -1,0 +1,73 @@
+{
+  "about": "The only place helpline details are stored. After editing, copy this file to frontend/src/helplines.json (a test checks the two match). Call each number to confirm it before relying on this app.",
+  "checked_on": "2026-12-24",
+  "helplines": [
+    {
+      "id": "emergency",
+      "name": "National Emergency Services",
+      "number": "112",
+      "tel": "112",
+      "hours": "24 hours, every day",
+      "always_open": true,
+      "description": "Police, ambulance and rescue anywhere in India. Call this first if someone is in immediate danger.",
+      "source": "https://112.gov.in"
+    },
+    {
+      "id": "telemanas",
+      "name": "Tele-MANAS",
+      "number": "14416",
+      "alternative": "1800-891-4416",
+      "tel": "14416",
+      "hours": "24 hours, every day",
+      "always_open": true,
+      "description": "The Government of India's free mental health helpline, in about 20 Indian languages.",
+      "source": "https://telemanas.mohfw.gov.in"
+    },
+    {
+      "id": "vandrevala",
+      "name": "Vandrevala Foundation",
+      "number": "+91 9999 666 555",
+      "tel": "+919999666555",
+      "hours": "24 hours, every day",
+      "always_open": true,
+      "description": "Free counselling by phone or WhatsApp.",
+      "source": "https://www.vandrevalafoundation.com/free-counseling"
+    },
+    {
+      "id": "icall",
+      "name": "iCALL (TISS)",
+      "number": "9152987821",
+      "tel": "+919152987821",
+      "hours": "Monday to Saturday, 8 AM to 9 PM",
+      "always_open": false,
+      "description": "Counselling by trained professionals at the Tata Institute of Social Sciences. Closed at night and on Sundays.",
+      "source": "https://icallhelpline.org"
+    },
+    {
+      "id": "poison_centre",
+      "name": "National Poisons Information Centre (AIIMS)",
+      "number": "1800 116 117",
+      "tel": "1800116117",
+      "hours": "24 hours, every day",
+      "always_open": true,
+      "description": "Advice after an overdose or swallowing something harmful. Call 112 first if the person is drowsy, confused or not responding.",
+      "source": "https://www.aiims.edu/index.php/en/npic_intro"
+    },
+    {
+      "id": "sneha",
+      "name": "SNEHA (Chennai)",
+      "number": "044-24640050",
+      "alternative": "044-24640060",
+      "tel": "+914424640050",
+      "hours": "SNEHA says it runs a 24-hour helpline",
+      "always_open": false,
+      "description": "Suicide prevention centre in Chennai offering emotional support.",
+      "source": "https://snehaindia.org"
+    }
+  ],
+  "international": {
+    "name": "Outside India",
+    "url": "https://findahelpline.com",
+    "description": "Find A Helpline lists free, confidential crisis lines by country."
+  }
+}

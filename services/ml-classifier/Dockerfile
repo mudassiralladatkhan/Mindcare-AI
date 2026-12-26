@@ -1,25 +1,23 @@
+# Build from the project folder: docker build -f services/ml-classifier/Dockerfile .
 FROM python:3.11-slim
 
-WORKDIR /app
+WORKDIR /app/services/ml-classifier
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY requirements.txt .
-
-# Install CPU-only PyTorch first to keep the image lightweight, then other dependencies
-RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
+COPY services/ml-classifier/requirements.txt ./
+# The CPU-only build of PyTorch comes first: the normal Linux one adds several gigabytes of graphics-card files.
+RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu "$(grep '^torch' requirements.txt | tr -d '\r')" \
     && pip install --no-cache-dir -r requirements.txt
 
-COPY main.py .
+COPY services/shared/ /app/services/shared/
+COPY services/ml-classifier/ ./
 
-ENV MODEL_PATH=/app/model
+RUN useradd --create-home --uid 10001 mindcare
+USER mindcare
 
+ENV HOST=0.0.0.0 PORT=8003 PYTHONUNBUFFERED=1
 EXPOSE 8003
 
-HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
-    CMD curl -f http://localhost:8003/health || exit 1
+HEALTHCHECK --interval=15s --timeout=6s --start-period=180s --retries=3 \
+    CMD ["python", "-c", "import http.client, os; c = http.client.HTTPConnection('127.0.0.1', int(os.environ['PORT']), timeout=5); c.request('GET', '/health'); r = c.getresponse(); raise SystemExit(r.status != 200)"]
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8003"]
-
+CMD ["python", "main.py"]

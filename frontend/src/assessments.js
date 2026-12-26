@@ -1,288 +1,192 @@
-// ============================================================
-// MindCare AI — Clinical Assessments Engine (PHQ-9 & GAD-7)
-// Standardized DSM-5 Validated Questionnaires
-// ============================================================
+// The PHQ-9 (low mood) and GAD-7 (worry) questionnaires, with their official wording.
+import { api } from './api.js';
+import { showAlert } from './alerts.js';
+import { buildAlert, possibleRisk } from './crisis.js';
+import { store } from './store.js';
+import { $, el, formatText, helplineItem, openModal, setHidden, toast } from './ui.js';
 
-export const PHQ9_QUESTIONS = [
-  "1. Little interest or pleasure in doing things",
-  "2. Feeling down, depressed, or hopeless",
-  "3. Trouble falling or staying asleep, or sleeping too much",
-  "4. Feeling tired or having little energy",
-  "5. Poor appetite or overeating",
-  "6. Feeling bad about yourself — or that you are a failure or have let yourself or your family down",
-  "7. Trouble concentrating on things, such as reading the newspaper or watching television",
-  "8. Moving or speaking so slowly that other people could have noticed? Or the opposite — being so fidgety or restless that you have been moving a lot more than usual",
-  "9. Thoughts that you would be better off dead, or of hurting yourself in some way"
-];
+const STEM = 'Over the last 2 weeks, how often have you been bothered by any of the following problems?';
+export const ANSWERS = ['Not at all', 'Several days', 'More than half the days', 'Nearly every day'];
+const SELF_HARM_QUESTION = 8; // PHQ-9 question 9
 
-export const GAD7_QUESTIONS = [
-  "1. Feeling nervous, anxious, or on edge",
-  "2. Not being able to stop or control worrying",
-  "3. Worrying too much about different things",
-  "4. Trouble relaxing",
-  "5. Being so restless that it's hard to sit still",
-  "6. Becoming easily annoyed or irritable",
-  "7. Feeling afraid, as if something awful might happen"
-];
+export const QUESTIONNAIRES = {
+  phq9: {
+    name: 'PHQ-9',
+    title: 'PHQ-9: questions about low mood',
+    about: 'low mood',
+    questions: [
+      'Little interest or pleasure in doing things',
+      'Feeling down, depressed, or hopeless',
+      'Trouble falling or staying asleep, or sleeping too much',
+      'Feeling tired or having little energy',
+      'Poor appetite or overeating',
+      'Feeling bad about yourself — or that you are a failure or have let yourself or your family down',
+      'Trouble concentrating on things, such as reading the newspaper or watching television',
+      'Moving or speaking so slowly that other people could have noticed? Or the opposite — being so fidgety or restless that you have been moving around a lot more than usual',
+      'Thoughts that you would be better off dead or of hurting yourself in some way',
+    ],
+    // The highest score of each range, and its usual name. The server uses the same ones.
+    ranges: [[4, 'Minimal'], [9, 'Mild'], [14, 'Moderate'], [19, 'Moderately severe'], [27, 'Severe']],
+  },
+  gad7: {
+    name: 'GAD-7',
+    title: 'GAD-7: questions about worry',
+    about: 'anxiety',
+    questions: [
+      'Feeling nervous, anxious, or on edge',
+      'Not being able to stop or control worrying',
+      'Worrying too much about different things',
+      'Trouble relaxing',
+      "Being so restless that it's hard to sit still",
+      'Becoming easily annoyed or irritable',
+      'Feeling afraid, as if something awful might happen',
+    ],
+    ranges: [[4, 'Minimal'], [9, 'Mild'], [14, 'Moderate'], [21, 'Severe']],
+  },
+};
 
-export const RESPONSE_OPTIONS = [
-  { score: 0, text: "Not at all" },
-  { score: 1, text: "Several days" },
-  { score: 2, text: "More than half the days" },
-  { score: 3, text: "Nearly every day" }
-];
-
-export class AssessmentController {
-  constructor(apiSubmitPHQ9, apiSubmitGAD7, onScoresUpdated) {
-    this.apiSubmitPHQ9 = apiSubmitPHQ9;
-    this.apiSubmitGAD7 = apiSubmitGAD7;
-    this.onScoresUpdated = onScoresUpdated;
-
-    this.activeType = 'PHQ9'; // 'PHQ9' | 'GAD7'
-    this.phq9Answers = new Array(9).fill(0);
-    this.gad7Answers = new Array(7).fill(0);
-
-    this.initElements();
-    this.bindEvents();
-    this.loadSavedScores();
+// Works out the result in the browser, with the same field names and labels as the server.
+// answers: one number from 0 to 3 for each question. A missing answer is an error, never a 0.
+export function scoreQuestionnaire(type, answers) {
+  const { name, about, questions, ranges } = QUESTIONNAIRES[type];
+  if (answers.length !== questions.length || !Array.from(answers).every((a) => [0, 1, 2, 3].includes(a))) {
+    throw new RangeError(`${name} needs ${questions.length} answers from 0 to 3`);
   }
+  const total = answers.reduce((sum, a) => sum + a, 0);
+  const max = ranges.at(-1)[0];
+  const label = ranges.find(([highest]) => total <= highest)[1];
+  return {
+    questionnaire: name,
+    total_score: total,
+    max_score: max,
+    severity_label: label,
+    interpretation: `You scored ${total} out of ${max}. On the ${name}, that is in the "${label.toLowerCase()}" range for signs of ${about} over the last two weeks. `
+      + (total >= 10
+        ? 'It could help to talk about this with a doctor or a counsellor.'
+        : 'If things feel harder than this number suggests, trust that and talk to someone.'),
+  };
+}
 
-  initElements() {
-    this.modal = document.getElementById('assessmentModal');
-    this.tabPhq9 = document.getElementById('tabPhq9Btn');
-    this.tabGad7 = document.getElementById('tabGad7Btn');
-    this.modalBody = document.getElementById('modalAssessmentBody');
-    this.scoreValEl = document.getElementById('assessmentLiveScore');
-    this.severityValEl = document.getElementById('assessmentLiveSeverity');
-    this.closeBtn = document.getElementById('closeAssessmentModalBtn');
-    this.cancelBtn = document.getElementById('cancelAssessmentBtn');
-    this.submitBtn = document.getElementById('submitAssessmentBtn');
+// The help for an answer above 0 to the last PHQ-9 question, or null. It comes from the rules in the browser.
+export function selfHarmAlert(type, answers) {
+  return type === 'phq9' && answers[SELF_HARM_QUESTION] > 0 ? buildAlert(possibleRisk('QUESTIONNAIRE')) : null;
+}
 
-    // Right panel meters
-    this.phq9ScoreVal = document.getElementById('phq9ScoreVal');
-    this.phq9MeterFill = document.getElementById('phq9MeterFill');
-    this.phq9Label = document.getElementById('phq9Label');
+// ---------- The dialog ----------
 
-    this.gad7ScoreVal = document.getElementById('gad7ScoreVal');
-    this.gad7MeterFill = document.getElementById('gad7MeterFill');
-    this.gad7Label = document.getElementById('gad7Label');
-  }
+let open = null; // the questionnaire in the dialog: { type, answers }
 
-  bindEvents() {
-    if (this.tabPhq9) {
-      this.tabPhq9.addEventListener('click', () => this.switchTab('PHQ9'));
-    }
-    if (this.tabGad7) {
-      this.tabGad7.addEventListener('click', () => this.switchTab('GAD7'));
-    }
-    if (this.closeBtn) {
-      this.closeBtn.addEventListener('click', () => this.hideModal());
-    }
-    if (this.cancelBtn) {
-      this.cancelBtn.addEventListener('click', () => this.hideModal());
-    }
-    if (this.submitBtn) {
-      this.submitBtn.addEventListener('click', () => this.handleSubmit());
-    }
+export function openQuestionnaire(type) {
+  const { title, questions } = QUESTIONNAIRES[type];
+  open = { type, answers: questions.map(() => null) };
+  $('questionnaireTitle').textContent = title;
+  $('questionnaireIntro').textContent = STEM;
+  $('questionnaireForm').replaceChildren(...questions.map((question, i) => questionPart(open, question, i)));
+  $('questionnaireResult').replaceChildren();
+  showForm(true);
+  showProgress();
+  const mine = open;
+  openModal('questionnaireModal', { onClose: () => { if (open === mine) close(); } });
+}
 
-    // Modal background click
-    if (this.modal) {
-      this.modal.addEventListener('click', (e) => {
-        if (e.target === this.modal) this.hideModal();
-      });
-    }
-  }
+// Nothing stays behind for the next person who uses this screen.
+function close() {
+  open = null;
+  $('questionnaireForm').replaceChildren();
+  $('questionnaireResult').replaceChildren();
+}
 
-  showModal(type = 'PHQ9') {
-    this.activeType = type;
-    this.switchTab(type);
-    if (this.modal) {
-      this.modal.classList.remove('hidden');
-    }
-  }
+function showForm(shown) {
+  for (const id of ['questionnaireIntro', 'questionnaireForm', 'questionnaireProgress', 'questionnaireSubmit']) setHidden($(id), !shown);
+  $('questionnaireSubmit').disabled = false;
+  $('questionnaireMessage').textContent = '';
+}
 
-  hideModal() {
-    if (this.modal) {
-      this.modal.classList.add('hidden');
-    }
-  }
+function showProgress() {
+  const { answers } = open;
+  $('questionnaireProgress').textContent = `${answers.filter((a) => a !== null).length} of ${answers.length} questions answered`;
+}
 
-  switchTab(type) {
-    this.activeType = type;
-    if (type === 'PHQ9') {
-      this.tabPhq9?.classList.add('active');
-      this.tabGad7?.classList.remove('active');
-      this.renderQuestions(PHQ9_QUESTIONS, this.phq9Answers);
-    } else {
-      this.tabGad7?.classList.add('active');
-      this.tabPhq9?.classList.remove('active');
-      this.renderQuestions(GAD7_QUESTIONS, this.gad7Answers);
-    }
-    this.updateLiveScorePreview();
-  }
-
-  renderQuestions(questions, currentAnswers) {
-    if (!this.modalBody) return;
-    this.modalBody.innerHTML = '';
-
-    questions.forEach((qText, qIdx) => {
-      const card = document.createElement('div');
-      card.className = 'question-card';
-
-      const title = document.createElement('div');
-      title.className = 'question-title';
-      title.textContent = qText;
-      card.appendChild(title);
-
-      const grid = document.createElement('div');
-      grid.className = 'question-options-grid';
-
-      RESPONSE_OPTIONS.forEach((opt) => {
-        const label = document.createElement('label');
-        const isSelected = currentAnswers[qIdx] === opt.score;
-        label.className = `option-pill-label ${isSelected ? 'selected' : ''}`;
-
-        const radio = document.createElement('input');
-        radio.type = 'radio';
-        radio.name = `question_${this.activeType}_${qIdx}`;
-        radio.value = opt.score;
-        radio.checked = isSelected;
-
-        radio.addEventListener('change', () => {
-          if (this.activeType === 'PHQ9') {
-            this.phq9Answers[qIdx] = opt.score;
-          } else {
-            this.gad7Answers[qIdx] = opt.score;
-          }
-          // Update visual selected class
-          grid.querySelectorAll('.option-pill-label').forEach(l => l.classList.remove('selected'));
-          label.classList.add('selected');
-          this.updateLiveScorePreview();
-        });
-
-        const scoreSpan = document.createElement('span');
-        scoreSpan.className = 'opt-score';
-        scoreSpan.textContent = `+${opt.score}`;
-
-        const textSpan = document.createElement('span');
-        textSpan.className = 'opt-text';
-        textSpan.textContent = opt.text;
-
-        label.appendChild(radio);
-        label.appendChild(scoreSpan);
-        label.appendChild(textSpan);
-        grid.appendChild(label);
-      });
-
-      card.appendChild(grid);
-      this.modalBody.appendChild(card);
+function questionPart(mine, question, i) {
+  const help = el('div', { role: 'alert' });
+  const choices = ANSWERS.map((text, value) => {
+    const radio = el('input', { type: 'radio', name: `question${i}`, value: String(value) });
+    radio.addEventListener('change', () => {
+      mine.answers[i] = value;
+      showProgress();
+      const alert = i === SELF_HARM_QUESTION ? selfHarmAlert(mine.type, mine.answers) : null;
+      if (!alert) help.replaceChildren();
+      else if (!help.hasChildNodes()) help.append(helpPart(alert));
     });
+    return el('label', {}, radio, ` ${text}`);
+  });
+  return el('fieldset', { class: 'field' }, el('legend', {}, `${i + 1}. ${question}`), el('div', { class: 'row' }, ...choices), help);
+}
+
+// Shown inside the form as soon as the answer is chosen, without pulling the person out of the questions.
+function helpPart(alert) {
+  return el('div', { class: 'note note-bad stack' },
+    el('strong', {}, alert.title), formatText(alert.message), ...alert.helplines.map(helplineItem));
+}
+
+async function submit(event) {
+  event.preventDefault();
+  if (!open) return;
+  const mine = open;
+  const { type, answers } = mine;
+  const missing = answers.flatMap((a, i) => (a === null ? [i] : []));
+  if (missing.length) {
+    $('questionnaireMessage').textContent = `Please answer every question. Still open: ${missing.map((i) => i + 1).join(', ')}.`;
+    $('questionnaireForm').querySelector(`input[name="question${missing[0]}"]`).focus();
+    return;
   }
 
-  updateLiveScorePreview() {
-    const isPhq9 = this.activeType === 'PHQ9';
-    const answers = isPhq9 ? this.phq9Answers : this.gad7Answers;
-    const total = answers.reduce((a, b) => a + b, 0);
-    const maxScore = isPhq9 ? 27 : 21;
-
-    let label = 'MINIMAL';
-    if (isPhq9) {
-      if (total >= 20) label = 'SEVERE';
-      else if (total >= 15) label = 'MOD_SEVERE';
-      else if (total >= 10) label = 'MODERATE';
-      else if (total >= 5) label = 'MILD';
-    } else {
-      if (total >= 15) label = 'SEVERE';
-      else if (total >= 10) label = 'MODERATE';
-      else if (total >= 5) label = 'MILD';
-    }
-
-    if (this.scoreValEl) {
-      this.scoreValEl.textContent = `${total} / ${maxScore}`;
-    }
-    if (this.severityValEl) {
-      this.severityValEl.textContent = label;
-      this.severityValEl.className = `severity-preview ${label}`;
-    }
+  const alert = selfHarmAlert(type, answers);
+  let helpShown = Boolean(alert);
+  if (alert) { // before anything is sent: it must not depend on a server or on consent
+    $('questionnaireModal').querySelector('.modal-panel')?.focus(); // the button is about to go, so the focus could not return to it
+    showAlert(alert);
   }
 
-  async handleSubmit() {
-    const isPhq9 = this.activeType === 'PHQ9';
-    const answers = isPhq9 ? [...this.phq9Answers] : [...this.gad7Answers];
-
-    this.submitBtn.textContent = 'Saving...';
-    this.submitBtn.disabled = true;
-
+  let result = scoreQuestionnaire(type, answers);
+  let notSaved = null;
+  if (store.get('consent') !== true) {
+    notSaved = 'This result was worked out in your browser and was not saved, because you have not agreed to MindCare storing your answers.';
+  } else {
+    $('questionnaireSubmit').disabled = true;
+    $('questionnaireMessage').textContent = 'Working out your result…';
     try {
-      let result;
-      if (isPhq9) {
-        result = await this.apiSubmitPHQ9(answers);
-        this.savePHQ9Result(result.total_score, result.severity_label);
-      } else {
-        result = await this.apiSubmitGAD7(answers);
-        this.saveGAD7Result(result.total_score, result.severity_label);
+      const answer = await api.questionnaire(type, [...answers]);
+      if (answer.alert && !helpShown) {
+        showAlert(answer.alert);
+        helpShown = true;
       }
-
-      this.hideModal();
-      if (this.onScoresUpdated) {
-        this.onScoresUpdated({
-          type: this.activeType,
-          total: result.total_score,
-          severity: result.severity_label,
-          interpretation: result.clinical_interpretation
-        });
-      }
-    } catch (err) {
-      console.error('Assessment submit error:', err);
-    } finally {
-      this.submitBtn.textContent = 'Submit & Save to Profile';
-      this.submitBtn.disabled = false;
+      if (answer.saved === false || !Number.isInteger(answer.total_score)) notSaved = `This result was worked out in your browser and was not saved. ${answer.note ?? ''}`;
+      else result = answer;
+    } catch (error) {
+      notSaved = `This result was worked out in your browser and was not saved. ${error.message}`;
     }
   }
 
-  savePHQ9Result(score, label) {
-    localStorage.setItem('mindcare_phq9_score', score);
-    localStorage.setItem('mindcare_phq9_label', label);
-    localStorage.setItem('mindcare_phq9_date', new Date().toISOString());
-    this.updatePHQ9Meter(score, label);
-  }
+  if (!notSaved) window.dispatchEvent(new CustomEvent('mindcare:questionnaire', { detail: { result } }));
+  if (open === mine) showResult(result, notSaved, !helpShown);
+  else toast(notSaved ? `Your ${result.questionnaire} answers were not saved.` : `Your ${result.questionnaire} result was saved.`, notSaved ? 'error' : 'success');
+}
 
-  saveGAD7Result(score, label) {
-    localStorage.setItem('mindcare_gad7_score', score);
-    localStorage.setItem('mindcare_gad7_label', label);
-    localStorage.setItem('mindcare_gad7_date', new Date().toISOString());
-    this.updateGAD7Meter(score, label);
-  }
+function showResult(result, notSaved, moveFocus) {
+  showForm(false);
+  const heading = el('h3', { tabindex: '-1' }, `${result.total_score} out of ${result.max_score}: ${result.severity_label}`);
+  $('questionnaireResult').replaceChildren(el('div', { class: 'stack' },
+    heading,
+    el('p', {}, result.interpretation),
+    el('p', {}, `The ${result.questionnaire} is a screening questionnaire, not a diagnosis. It gives a rough picture of the last two weeks. `
+      + 'Only a doctor or therapist who talks with you can say what is behind it.'),
+    el('p', { class: notSaved ? 'note note-warn' : 'muted small' }, notSaved ?? 'This result is saved. You can see the latest one next to the chat.')));
+  if (moveFocus) heading.focus(); // otherwise the dialog with the helplines keeps it
+}
 
-  updatePHQ9Meter(score, label) {
-    if (this.phq9ScoreVal) this.phq9ScoreVal.textContent = `${score} / 27`;
-    if (this.phq9MeterFill) {
-      const pct = Math.min(100, Math.round((score / 27) * 100));
-      this.phq9MeterFill.style.width = `${pct}%`;
-    }
-    if (this.phq9Label) this.phq9Label.textContent = `Severity: ${label}`;
-  }
-
-  updateGAD7Meter(score, label) {
-    if (this.gad7ScoreVal) this.gad7ScoreVal.textContent = `${score} / 21`;
-    if (this.gad7MeterFill) {
-      const pct = Math.min(100, Math.round((score / 21) * 100));
-      this.gad7MeterFill.style.width = `${pct}%`;
-    }
-    if (this.gad7Label) this.gad7Label.textContent = `Severity: ${label}`;
-  }
-
-  loadSavedScores() {
-    const phq9 = localStorage.getItem('mindcare_phq9_score');
-    const phq9Label = localStorage.getItem('mindcare_phq9_label');
-    if (phq9 !== null) {
-      this.updatePHQ9Meter(parseInt(phq9, 10), phq9Label || 'Recorded');
-    }
-
-    const gad7 = localStorage.getItem('mindcare_gad7_score');
-    const gad7Label = localStorage.getItem('mindcare_gad7_label');
-    if (gad7 !== null) {
-      this.updateGAD7Meter(parseInt(gad7, 10), gad7Label || 'Recorded');
-    }
-  }
+export function initAssessments() {
+  $('phq9Take').addEventListener('click', () => openQuestionnaire('phq9'));
+  $('gad7Take').addEventListener('click', () => openQuestionnaire('gad7'));
+  $('questionnaireForm').addEventListener('submit', submit);
 }

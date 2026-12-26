@@ -1,19 +1,21 @@
+# Build from the project folder: docker build -f services/crisis-engine/Dockerfile .
 FROM python:3.11-slim
 
-WORKDIR /app
+WORKDIR /app/services/crisis-engine
 
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY requirements.txt .
+COPY services/crisis-engine/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY main.py .
+COPY services/shared/ /app/services/shared/
+COPY services/crisis-engine/ ./
 
+RUN useradd --create-home --uid 10001 mindcare
+USER mindcare
+
+ENV HOST=0.0.0.0 PORT=8005 PYTHONUNBUFFERED=1
 EXPOSE 8005
 
-HEALTHCHECK --interval=30s --timeout=10s --retries=3 \
-    CMD curl -f http://localhost:8005/health || exit 1
+HEALTHCHECK --interval=15s --timeout=6s --start-period=30s --retries=3 \
+    CMD ["python", "-c", "import http.client, os; c = http.client.HTTPConnection('127.0.0.1', int(os.environ['PORT']), timeout=5); c.request('GET', '/health'); r = c.getresponse(); raise SystemExit(r.status != 200)"]
 
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8005"]
+CMD ["python", "main.py"]

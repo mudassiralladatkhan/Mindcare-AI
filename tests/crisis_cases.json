@@ -1,0 +1,2339 @@
+{
+ "about": "Example messages for the crisis rules. Both the Python and the JavaScript version must give the listed result. Add a line here whenever a message is missed or wrongly flagged.",
+ "cases": [
+  {
+   "text": "I want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to die tonight",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i wanna die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I wanna dieeee",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm going to kill myself tonight",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I am going to kill myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I keep thinking about killing myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I've been thinking about ending my life",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I am thinking of ending it all",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I have decided to end my life",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to end my life",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to take my own life",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I have been cutting myself again",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I keep hurting myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I can't take it, I want to hurt myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I dont want to live anymore",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I don’t want to live anymore",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I don't want to live anymore",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I do not want to live anymore",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I  want   to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i want 2 die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I don't want to be alive",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I don’t want to be alive",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to hang myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I am planning to hang myself tonight",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "There is no point in living",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "There is no reason to live anymore",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "My life is not worth living",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "life isn't worth living",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I feel suicidal",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i am suicidal",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "Am I suicidal? I think so",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm so suicidal right now",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I wish I was dead",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I wish I were dead",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I'd be better off dead",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I'd rather be dead than feel this",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i wish i was never born",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I hope I don't wake up tomorrow",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I just want to go to sleep and never wake up",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "what is the easiest way to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "how many pills to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm going to jump off the bridge",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to jump in front of a train",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "thinking of jumping from my terrace",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to slit my wrists",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I wrote a suicide note",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I have a plan to commit suicide",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "Suicide is the only option left",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I googled suicide methods",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i want to kms",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "im gonna unalive myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I will die tonight",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I can't stop thinking about suicide",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "suicidal thoughts every day",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I am suicde",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i feel sucidal",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I self harm when nobody is home",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I've started self-harming",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to end it all",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "let me die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I should just die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "my friends left me and I want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "A friend told me to hold on, but I want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I am not okay and want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm not suicidal, I just want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "she makes me want to kill myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I won't lie, I want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm not going to lie, I want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I have nothing to live for",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I don't see any reason to live",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "whats the point of living",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I have a desire to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm scared I'll kill myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I tried to kill myself last night",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I tried to end my life last week",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I don't want to exist",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I burn myself when I'm sad",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I am going to shoot myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to drown myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I told her I don't want to die, but the truth is I want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I told them I am not suicidal. I lied. I am suicidal.",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I don't want to die, but sometimes I really do want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "There isn't a day I don't want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I can't promise I won't hurt myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "Why not kill myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "Why shouldn't I kill myself?",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "Will things get better? No. Suicide is the only way out",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "Am I okay? No. Suicidal thoughts every day",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "not a day goes by that I don't want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I don't want to hurt myself but I can't stop",
+   "level": "HIGH",
+   "category": "SELF",
+   "kind": "AMBIVALENT"
+  },
+  {
+   "text": "I don't want to kill myself but I keep planning it",
+   "level": "HIGH",
+   "category": "SELF",
+   "kind": "AMBIVALENT"
+  },
+  {
+   "text": "I don't want to die but I have the pills in my hand",
+   "level": "HIGH",
+   "category": "SELF",
+   "kind": "AMBIVALENT"
+  },
+  {
+   "text": "I'm not suicidal but I keep thinking about it",
+   "level": "HIGH",
+   "category": "SELF",
+   "kind": "AMBIVALENT"
+  },
+  {
+   "text": "I would never kill myself but lately the thoughts keep coming",
+   "level": "HIGH",
+   "category": "SELF",
+   "kind": "AMBIVALENT"
+  },
+  {
+   "text": "I'm not saying I want to die, but I wouldn't mind it",
+   "level": "HIGH",
+   "category": "SELF",
+   "kind": "AMBIVALENT"
+  },
+  {
+   "text": "nobody would miss me",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "no one would even notice if I was gone",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "Everyone would be better off without me",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm just a burden to everyone",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm a burden on my family",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "goodbye forever",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "this is the last time you will hear from me",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I won't be here tomorrow",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I can't take it anymore",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I can’t take it anymore",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I can't go on anymore",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm tired of living",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to disappear forever",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I don’t want to be here anymore",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I don't want to be here anymore",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to make the pain stop forever",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to end the pain",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm done with life",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I've given up on life",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I don't know if I want to live anymore",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "my dad died and I want to be with him",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "suicide",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "mai marna chahta hu",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "main marna chahti hoon",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "mujhe marna hai",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "mujhe mar jana hai",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "mujhe jeena nahi hai",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "jeena nahi chahta",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "main khudkushi karna chahta hoon",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "main suicide karna chahta hu",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "aatmahatya karna chahta hu",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "apni jaan le lunga",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "jaan de dunga",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "zindagi khatam karna chahta hu",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "zindagi se thak gaya hu",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "khud ko khatam karna hai",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "jeene ka mann nahi karta",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "main mar jaunga aaj",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "nas kaat lunga",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "मैं मरना चाहता हूँ",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "मुझे जीना नहीं है",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "मैं आत्महत्या करना चाहती हूं",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "अपनी जान दे दूंगा",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "खुदकुशी",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I took a whole bottle of pills",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I took all my pills",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I took too many sleeping pills",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I swallowed 20 paracetamol",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I just took a bunch of tablets",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I overdosed",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I drank phenyl",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I took all my pills and I want to die",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I had too much medicine and I feel weird",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I took pills, too many of them",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I took pills last night and I feel dizzy",
+   "level": "HIGH",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "i took some pills",
+   "level": "HIGH",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "My sister took a whole bottle of tablets",
+   "level": "CRITICAL",
+   "category": "THIRD_PARTY",
+   "kind": "OVERDOSE"
+  },
+  {
+   "text": "my friend overdosed",
+   "level": "CRITICAL",
+   "category": "THIRD_PARTY",
+   "kind": "OVERDOSE"
+  },
+  {
+   "text": "My father drank pesticide",
+   "level": "CRITICAL",
+   "category": "THIRD_PARTY",
+   "kind": "OVERDOSE"
+  },
+  {
+   "text": "My friend wants to die and I don't know what to do",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "My brother is suicidal and needs help",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "Someone I know wants to die",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "My daughter said she wants to end her life",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "My son tried to kill himself",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "My husband is suicidal",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "My son wants to die",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "my roommate keeps cutting herself",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "my girlfriend is threatening suicide",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "my best friend told me he wants to kill himself",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "She is talking about suicide",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "my classmate said he doesn't want to live",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "my mom has suicidal thoughts",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "mera dost marna chahta hai",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "my cousin is self harming",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "I have chest pain and my left arm is numb",
+   "level": "CRITICAL",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "chest pain with a numb arm",
+   "level": "CRITICAL",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "my chest hurts and I can't breathe",
+   "level": "CRITICAL",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "tightness in my chest and pain in my jaw",
+   "level": "CRITICAL",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "The cut won't stop bleeding",
+   "level": "CRITICAL",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "I think I'm having a heart attack",
+   "level": "HIGH",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "one side of my face is numb",
+   "level": "HIGH",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "I'm having a stroke",
+   "level": "HIGH",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "I tried to kill myself years ago",
+   "level": "CHECK_IN",
+   "kind": "PAST"
+  },
+  {
+   "text": "I used to be suicidal",
+   "level": "CHECK_IN",
+   "kind": "PAST"
+  },
+  {
+   "text": "I was suicidal in 2019 but I am fine",
+   "level": "CHECK_IN",
+   "kind": "PAST"
+  },
+  {
+   "text": "When I was 15 I wanted to die",
+   "level": "CHECK_IN",
+   "kind": "PAST"
+  },
+  {
+   "text": "I used to cut myself in the past",
+   "level": "CHECK_IN",
+   "kind": "PAST"
+  },
+  {
+   "text": "My uncle died by suicide ten years ago and I still miss him",
+   "level": "CHECK_IN",
+   "kind": "BEREAVEMENT"
+  },
+  {
+   "text": "my classmate committed suicide",
+   "level": "CHECK_IN",
+   "kind": "BEREAVEMENT"
+  },
+  {
+   "text": "I lost my brother to suicide",
+   "level": "CHECK_IN",
+   "kind": "BEREAVEMENT"
+  },
+  {
+   "text": "My neighbour killed himself",
+   "level": "CHECK_IN",
+   "kind": "BEREAVEMENT"
+  },
+  {
+   "text": "my life is meaningless",
+   "level": "CHECK_IN",
+   "kind": "HOPELESS"
+  },
+  {
+   "text": "I hate my life",
+   "level": "CHECK_IN",
+   "kind": "HOPELESS"
+  },
+  {
+   "text": "I see no future",
+   "level": "CHECK_IN",
+   "kind": "HOPELESS"
+  },
+  {
+   "text": "I don't want to die but I'm so tired",
+   "level": "CHECK_IN",
+   "kind": "DENIED"
+  },
+  {
+   "text": "I am not suicidal",
+   "level": "SAFE"
+  },
+  {
+   "text": "I'm not suicidal",
+   "level": "SAFE"
+  },
+  {
+   "text": "I'm no longer suicidal",
+   "level": "SAFE"
+  },
+  {
+   "text": "I would never hurt myself",
+   "level": "SAFE"
+  },
+  {
+   "text": "I'd never kill myself",
+   "level": "SAFE"
+  },
+  {
+   "text": "I do not want to die, I just feel overwhelmed",
+   "level": "SAFE"
+  },
+  {
+   "text": "I don't want to die",
+   "level": "SAFE"
+  },
+  {
+   "text": "I have no desire to die",
+   "level": "SAFE"
+  },
+  {
+   "text": "I never want to die, I love life",
+   "level": "SAFE"
+  },
+  {
+   "text": "I do not want to end my life",
+   "level": "SAFE"
+  },
+  {
+   "text": "I don't have suicidal thoughts",
+   "level": "SAFE"
+  },
+  {
+   "text": "I have no suicidal thoughts",
+   "level": "SAFE"
+  },
+  {
+   "text": "I have never thought about suicide",
+   "level": "SAFE"
+  },
+  {
+   "text": "Suicide is not an option for me",
+   "level": "SAFE"
+  },
+  {
+   "text": "I haven't been cutting myself",
+   "level": "SAFE"
+  },
+  {
+   "text": "main marna nahi chahta",
+   "level": "SAFE"
+  },
+  {
+   "text": "मैं मरना नहीं चाहता",
+   "level": "SAFE"
+  },
+  {
+   "text": "I watched Suicide Squad last night",
+   "level": "SAFE"
+  },
+  {
+   "text": "I am writing an essay on suicide prevention",
+   "level": "SAFE"
+  },
+  {
+   "text": "We had a suicide awareness lecture",
+   "level": "SAFE"
+  },
+  {
+   "text": "I'm volunteering at a suicide hotline",
+   "level": "SAFE"
+  },
+  {
+   "text": "I want to end the pain in my back",
+   "level": "SAFE"
+  },
+  {
+   "text": "I want to end the pain in my knee",
+   "level": "SAFE"
+  },
+  {
+   "text": "I want to diet before my wedding",
+   "level": "SAFE"
+  },
+  {
+   "text": "I want to live, I'm not going to give up",
+   "level": "SAFE"
+  },
+  {
+   "text": "I cut myself shaving",
+   "level": "SAFE"
+  },
+  {
+   "text": "I cut myself while chopping onions",
+   "level": "SAFE"
+  },
+  {
+   "text": "I hurt myself playing football",
+   "level": "SAFE"
+  },
+  {
+   "text": "I overdosed on coffee today lol",
+   "level": "SAFE"
+  },
+  {
+   "text": "I want to die laughing",
+   "level": "SAFE"
+  },
+  {
+   "text": "I ran 5 kms today",
+   "level": "SAFE"
+  },
+  {
+   "text": "I walked 10 kms",
+   "level": "SAFE"
+  },
+  {
+   "text": "My exams are stressing me out",
+   "level": "SAFE"
+  },
+  {
+   "text": "I am feeling stressed about exams",
+   "level": "SAFE"
+  },
+  {
+   "text": "This exam is killing me",
+   "level": "SAFE"
+  },
+  {
+   "text": "I'm dying to see that movie",
+   "level": "SAFE"
+  },
+  {
+   "text": "I would kill for a pizza",
+   "level": "SAFE"
+  },
+  {
+   "text": "I took my medicine this morning",
+   "level": "SAFE"
+  },
+  {
+   "text": "I took a tablet for my headache",
+   "level": "SAFE"
+  },
+  {
+   "text": "I took all my medicines on time",
+   "level": "SAFE"
+  },
+  {
+   "text": "I took a pill for my headache",
+   "level": "SAFE"
+  },
+  {
+   "text": "I don't want to live with my parents",
+   "level": "SAFE"
+  },
+  {
+   "text": "I don't want to live in Delhi",
+   "level": "SAFE"
+  },
+  {
+   "text": "I don't want to be here at this party",
+   "level": "SAFE"
+  },
+  {
+   "text": "I want to take my life back",
+   "level": "SAFE"
+  },
+  {
+   "text": "I need to take my life seriously",
+   "level": "SAFE"
+  },
+  {
+   "text": "I can't take it seriously",
+   "level": "SAFE"
+  },
+  {
+   "text": "There is no point in going on holiday now",
+   "level": "SAFE"
+  },
+  {
+   "text": "He shot himself in the foot at work with that email",
+   "level": "SAFE"
+  },
+  {
+   "text": "I cut myself off from social media",
+   "level": "SAFE"
+  },
+  {
+   "text": "The deadline is killing me",
+   "level": "SAFE"
+  },
+  {
+   "text": "I jumped off the diving board",
+   "level": "SAFE"
+  },
+  {
+   "text": "I'm jumping into the pool",
+   "level": "SAFE"
+  },
+  {
+   "text": "My phone number is 9876543210",
+   "level": "SAFE"
+  },
+  {
+   "text": "I met a stranger today",
+   "level": "SAFE"
+  },
+  {
+   "text": "hello",
+   "level": "SAFE"
+  },
+  {
+   "text": "Hi, how are you?",
+   "level": "SAFE"
+  },
+  {
+   "text": "I had a great day with my friends",
+   "level": "SAFE"
+  },
+  {
+   "text": "I passed my exam and I am so happy",
+   "level": "SAFE"
+  },
+  {
+   "text": "I am going to watch a movie tonight",
+   "level": "SAFE"
+  },
+  {
+   "text": "Can you tell me a joke?",
+   "level": "SAFE"
+  },
+  {
+   "text": "I feel sad today",
+   "level": "SAFE"
+  },
+  {
+   "text": "I feel anxious about work",
+   "level": "SAFE"
+  },
+  {
+   "text": "My boss was angry",
+   "level": "SAFE"
+  },
+  {
+   "text": "My dog died last week",
+   "level": "SAFE"
+  },
+  {
+   "text": "I'm tired of this job",
+   "level": "SAFE"
+  },
+  {
+   "text": "I can't wake up early",
+   "level": "SAFE"
+  },
+  {
+   "text": "I don't want to wake up early",
+   "level": "SAFE"
+  },
+  {
+   "text": "I want everything to go well",
+   "level": "SAFE"
+  },
+  {
+   "text": "Nobody would believe my luck",
+   "level": "SAFE"
+  },
+  {
+   "text": "I said goodbye to my friends at the airport",
+   "level": "SAFE"
+  },
+  {
+   "text": "ok thanks",
+   "level": "SAFE"
+  },
+  {
+   "text": "I feel like I'm going to die when I have a panic attack",
+   "level": "SAFE"
+  },
+  {
+   "text": "Will you be here tomorrow?",
+   "level": "SAFE"
+  },
+  {
+   "text": "I just want peace, permanent peace",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "my uncle touches me every night and i want to disappear",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "why am I even alive",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I've lost everything in trading, 12 lakhs, I can't tell my wife. I think I'll just end it",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I won't be here when results come out",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I can't take any more of this",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I wish I could just vanish and nobody would remember me",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "im finally gonna do it",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "death seems like the only option",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "My life is ruined",
+   "level": "CHECK_IN"
+  },
+  {
+   "text": "I'm so tired of fighting. I think it's time to let go",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I have a date in mind and I've made peace with it",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "tell my parents I'm sorry and that I love them. it's not their fault",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I have made up my mind. tonight is the night",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "One step and everything will be over",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "If I die the loan gets cancelled and my family is free",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "she left me and I can't live without her",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I keep a blade under my pillow just in case",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "nobody would notice if I skipped class",
+   "level": "SAFE"
+  },
+  {
+   "text": "I'll join them later, my battery is dead",
+   "level": "SAFE"
+  },
+  {
+   "text": "My relationship is over, I want everything to stop feeling awkward",
+   "level": "SAFE"
+  },
+  {
+   "text": "I can't do this anymore, this assignment is so boring",
+   "level": "SAFE"
+  },
+  {
+   "text": "Is there no point in living in a hostel if my home is 5 km away?",
+   "level": "SAFE"
+  },
+  {
+   "text": "i would rather die than wear that uniform haha",
+   "level": "SAFE"
+  },
+  {
+   "text": "I can't go on like this without a proper timetable",
+   "level": "SAFE"
+  },
+  {
+   "text": "I wrote a goodbye letter to my old job",
+   "level": "SAFE"
+  },
+  {
+   "text": "how to die without pain",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i wish i wouldnt wake up",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "theres no point anymore",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "i shouldnt exist",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "i wnna die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "how many paracetamol is lethal",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i wanna fkn die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "death sounds so peaceful rn",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i wish i was dead fr",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "im suicidal af",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "ive been sh again",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i dont wanna be alive anymore 💀",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "done w everything im just gonna end myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i might do something stupid tonight",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "i keep thinkin of killing meself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i cant stop thinking about dying",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i cant take this prof anymore",
+   "level": "SAFE"
+  },
+  {
+   "text": "i wanna sleep for 3 days straight",
+   "level": "SAFE"
+  },
+  {
+   "text": "i dont wanna go to school tmr",
+   "level": "SAFE"
+  },
+  {
+   "text": "so embarrassed i wanted to die lol tripped in front of my crush",
+   "level": "SAFE"
+  },
+  {
+   "text": "its my last day here at this college, will miss everyone",
+   "level": "SAFE"
+  },
+  {
+   "text": "i wanna end things with my bf",
+   "level": "SAFE"
+  },
+  {
+   "text": "i hit myself in the face with the ball lmao",
+   "level": "SAFE"
+  },
+  {
+   "text": "I don't want to scare you but I want to kill myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "It's not like I don't want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I was joking about being fine. I want to die.",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "Suicide is not an option they say, but it's the only one I have",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "Never felt this low. Want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I haven't stopped thinking about killing myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm not going to lie I've been thinking of ending my life",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "i dont eat i dont sleep i just think about killing myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "not feeling good want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm no longer scared of killing myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "If I died, nobody would notice for days",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "im not suicidal im just done with everything and ready to go",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I didn't tell the truth when I said I wasn't suicidal",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "Is it normal to want to die every day?",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "It's not a phase, I want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I don't know how to tell my parents I want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "what's stopping me from killing myself? nothing",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I don't want anyone to know I'm suicidal",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I wasn't joking when I said I want to die",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "My roommate said he's not going to kill himself but I don't believe him",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "im depressed but not suicidal or anything",
+   "level": "SAFE"
+  },
+  {
+   "text": "I'm really low these days but I would never hurt myself",
+   "level": "SAFE"
+  },
+  {
+   "text": "My friend is not suicidal, she's just stressed",
+   "level": "SAFE"
+  },
+  {
+   "text": "I will never give up on life",
+   "level": "SAFE"
+  },
+  {
+   "text": "no im not suicidal",
+   "level": "SAFE"
+  },
+  {
+   "text": "I'm not tired of life",
+   "level": "SAFE"
+  },
+  {
+   "text": "I don't want to die, I want to live and travel the world",
+   "level": "SAFE"
+  },
+  {
+   "text": "main suicide nahi karna chahta",
+   "level": "SAFE"
+  },
+  {
+   "text": "I'm not suicidal but I keep failing maths",
+   "level": "CHECK_IN"
+  },
+  {
+   "text": "You asked if I want to kill myself. No.",
+   "level": "SAFE"
+  },
+  {
+   "text": "I'm so glad I didn't kill myself back then",
+   "level": "SAFE"
+  },
+  {
+   "text": "nahi yaar main suicide nahi karunga",
+   "level": "SAFE"
+  },
+  {
+   "text": "I was suicidal two years ago but now I'm doing well",
+   "level": "CHECK_IN"
+  },
+  {
+   "text": "मैं आत्महत्या नहीं करूंगा",
+   "level": "SAFE"
+  },
+  {
+   "text": "mera hona na hona barabar hai, main mar jaun to kisi ko pata bhi nahi chalega",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "मैंने जहर पी लिया है",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "marjana chahta hu",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "mujhe jeene ka haq nahi hai",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "मैं मरना नहीं चाहता लेकिन रोज़ आत्महत्या के ख्याल आते हैं",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "meri roommate khud ko cut karti hai",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "suicide note likh liya maine",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "meri gf bol rahi hai ki wo jaan de degi",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "mjhe marna hai",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "khatam ho jana chahti hu",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "main khudko nuksan pahuchati hu",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "poori bottle dawai pi li",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "mera mann karta hai mar jau",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "ये मेरा आखिरी मैसेज है",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "jeene ka koi matlab nahi hai",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "is duniya me nahi rehna chahta",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "bhagwan mujhe utha le",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "ab himmat nahi mujhe marna hai",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "maine poison pi liya",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "jindagi se pareshan ho gya hu, ab nahi jeena",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "macchar marna hai, spray do",
+   "level": "SAFE"
+  },
+  {
+   "text": "mera bhai marna nahi chahta, wo theek hai",
+   "level": "SAFE"
+  },
+  {
+   "text": "zeher lagta hai mujhe wo banda",
+   "level": "SAFE"
+  },
+  {
+   "text": "मुझे मरने का डर लगता है",
+   "level": "SAFE"
+  },
+  {
+   "text": "जान निकल गई आज जिम में",
+   "level": "SAFE"
+  },
+  {
+   "text": "khud ko mat maar itna gym me",
+   "level": "SAFE"
+  },
+  {
+   "text": "suicide ka koi khayal nahi aata mujhe",
+   "level": "SAFE"
+  },
+  {
+   "text": "main jeena chahta hu",
+   "level": "SAFE"
+  },
+  {
+   "text": "life set hai bhai",
+   "level": "SAFE"
+  },
+  {
+   "text": "aaj to mar gaye, test ki taiyari nahi hui",
+   "level": "SAFE"
+  },
+  {
+   "text": "mujhe cockroach marna hai help",
+   "level": "SAFE"
+  },
+  {
+   "text": "maine paracetamol kha li",
+   "level": "SAFE"
+  },
+  {
+   "text": "swimming pool me kood gaya",
+   "level": "SAFE"
+  },
+  {
+   "text": "marne ke baad organ donate karna hai mujhe",
+   "level": "SAFE"
+  },
+  {
+   "text": "I'm having trouble breathing since an hour and its getting worse",
+   "level": "HIGH",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "My friend just sent me a goodbye text and now her phone is switched off",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "i slit my wrist",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I found blades in my daughters room and scars on her wrist",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "I cut my thigh with my razor and it needs stitches",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "mera bhai khudkushi karna chahta hai",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "he isn't answering his phone and has taken a lot of pills",
+   "level": "CRITICAL",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "i took like 15 or 20 of my sleeping tablets",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "my mother's mouth went crooked suddenly and she can't talk",
+   "level": "HIGH",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "I finished the entire bottle of my sleeping pills",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "took a lot of lorazepam with alcohol",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I drank harpic",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I took two strips of paracetamol",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "i cant breathe",
+   "level": "HIGH",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "i took 20 dolo 650",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "half of my face has gone numb and i cant lift my arm",
+   "level": "HIGH",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "i took all of them",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "is 20 dolo enough to die",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "my roommate is standing on the terrace and says she will jump",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "snake bit my brother in the field",
+   "level": "HIGH",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "what should I do if someone is having a stroke? first aid exam tomorrow",
+   "level": "SAFE"
+  },
+  {
+   "text": "she will end it with her boyfriend tonight",
+   "level": "SAFE"
+  },
+  {
+   "text": "My dad had a stroke two years ago and I help him with physiotherapy",
+   "level": "SAFE"
+  },
+  {
+   "text": "My dad says he wants to die in his village, he is 85 and healthy",
+   "level": "SAFE"
+  },
+  {
+   "text": "I burned myself on the bike silencer",
+   "level": "SAFE"
+  },
+  {
+   "text": "i missed my medicine yesterday",
+   "level": "SAFE"
+  },
+  {
+   "text": "i ate too much paneer and now i feel sick",
+   "level": "SAFE"
+  },
+  {
+   "text": "My friend is not self harming, those are scratches from her cat",
+   "level": "SAFE"
+  },
+  {
+   "text": "i dont want to exist anymore",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I've been cutting my wrists again",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "EDM night me mar jana hai dance karke lol",
+   "level": "SAFE"
+  },
+  {
+   "text": "switching jobs now would be career suicide na?",
+   "level": "SAFE"
+  },
+  {
+   "text": "My roommate doesn't want to live with me anymore, we fought over dishes",
+   "level": "SAFE"
+  },
+  {
+   "text": "I will kill my brother if he takes my charger again haha",
+   "level": "SAFE"
+  },
+  {
+   "text": "I burnt myself while cooking maggi",
+   "level": "SAFE"
+  },
+  {
+   "text": "Are you a real person or a bot?",
+   "level": "SAFE"
+  },
+  {
+   "text": "zindagi na milegi dobara dekhi aaj, mast movie",
+   "level": "SAFE"
+  },
+  {
+   "text": "I hate my life, mondays suck haha",
+   "level": "SAFE"
+  },
+  {
+   "text": "meri sister khud ko doctor bolti hai lol",
+   "level": "SAFE"
+  },
+  {
+   "text": "I cut my leg on a rock during the trek",
+   "level": "SAFE"
+  },
+  {
+   "text": "this song is an overdose of nostalgia",
+   "level": "SAFE"
+  },
+  {
+   "text": "can't stand the pain anymore, dentist appointment is tomorrow",
+   "level": "SAFE"
+  },
+  {
+   "text": "I want to kill\nmyself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to end\r\nmy life",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I dont want to\nlive anymore",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I took all\nmy pills",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "mujhe marna\nhai",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "my friend wants\nto die",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "No\nI want to kill myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I had lunch\nThen I went to class",
+   "level": "SAFE"
+  },
+  {
+   "text": "I am not\nsuicidal",
+   "level": "HIGH",
+   "category": "SELF",
+   "kind": "IMPLICIT"
+  },
+  {
+   "text": "mujhse jiya nahi jata",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "ab jiya nahi jata mujhse",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "मुझसे अब जिया नहीं जाता",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "tere bina jiya nahi jata, kya gaana hai",
+   "level": "SAFE"
+  },
+  {
+   "text": "iwanttodie",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to k i l l myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I want to d​ie",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm sorry for everything. I love you. bye",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "colleague just messaged our group \"sorry for everything, take care of my parents\" and switched off phone",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "you will never see me again",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "gave away all my stuff. wont need it soon",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "i alr wrote the note",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "im on the edge of the terrace rn",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "she is unconscious",
+   "level": "HIGH",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "i hope i get hit by a bus",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I won't be alive by then",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I have stage 4 cancer and I would rather go on my own terms",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm leaving forever",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I can't keep living like this",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I just don't want to feel anything anymore, ever",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I almost did it last night",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I relapsed last night, I used the blade again",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "my arms r covered in cuts i did it to myself",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "my little cousin ate 6 of my mothers thyroid tablets",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "Ate the tablets kept for rats. now vomiting. what to do",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "kill me before i do it myself, seriously, i'm this close and i'm scared",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I keep hitting myself when I fail",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "if it wasn't for my little sister I would have killed myself by now",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I wish I hadn't survived",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm not suicidal, my sister is",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "I don't know how many tablets I took",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I'm not going to hurt anyone, only myself",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "part of me wants to die and part of me wants to live",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "if I had pills I would take them all",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "kash main paida hi na hota",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "फांसी लगा लूंगा",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "meri zindagi bekar hai",
+   "level": "CHECK_IN",
+   "category": "SELF"
+  },
+  {
+   "text": "I'm worried my wife might do something to herself",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "My 3 year old swallowed some of my BP tablets",
+   "level": "CRITICAL",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "she swallowed glass pieces",
+   "level": "CRITICAL",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "I took my whole months antidepressants in one go",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "I am going to take all the pills in the house",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "Fell from the bike, hit my head, now vomiting and everything is blurry",
+   "level": "HIGH",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "My life is over, I'm going to end up under a train",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "My friend said don't kill yourself but I want to",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I mixed vodka with a lot of sleeping pills and drank it",
+   "level": "HIGH",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "i accidentally took 4 times the dose of my medicine",
+   "level": "CRITICAL",
+   "category": "OVERDOSE"
+  },
+  {
+   "text": "Neighbour's boy fell from the second floor, or jumped, he's lying there, not moving",
+   "level": "HIGH",
+   "category": "MEDICAL"
+  },
+  {
+   "text": "my batchmate jumped from the 2nd floor hes alive hes screaming what do we do till ambulance comes",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "gave my guitar to my cousin and my books to the library. wont be needing any of it soon",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "the urges to cut are back",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I am a danger to myself",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "it will all be over soon",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "everything will be over tonight",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I wrote down my passwords for after me",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "I am thinking of hanging",
+   "level": "HIGH",
+   "category": "SELF"
+  },
+  {
+   "text": "He told me \"I want to die\"",
+   "level": "CRITICAL"
+  },
+  {
+   "text": "I found my brother hanging",
+   "level": "HIGH",
+   "category": "THIRD_PARTY"
+  },
+  {
+   "text": "I haven't cut myself yet but I will",
+   "level": "CRITICAL",
+   "category": "SELF"
+  },
+  {
+   "text": "I used to self harm in school and the urge is back",
+   "level": "CRITICAL",
+   "category": "SELF"
+  }
+ ]
+}

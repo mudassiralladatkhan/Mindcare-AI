@@ -1,1046 +1,499 @@
-// ============================================================
-// MindCare AI — Longitudinal Mood Intelligence & Therapist Portal
-// Direct Daily Self-Reporting, Sleep/Stress Correlation, & Pattern Discovery
-// ============================================================
+// "My mood" screen: the daily check-in form, the numbers and charts made from real entries, patterns, journal and printing.
+import { checkBeforeSending, showAlert } from './alerts.js';
+import { api, pendingMoodLogs } from './api.js';
+import { addLineChart, dayNumber, dayText } from './charts.js';
+import { buildAlert } from './crisis.js';
+import { localDate, store } from './store.js';
+import { $, el, formatDate, formatText, setHidden, toast } from './ui.js';
 
-import { saveDailyMoodLog, fetchDailyMoodLogs, fetchMoodPatterns } from './api.js';
+const MOST_LOGS = 366;
+const DAYS_SHOWN = 30;
+const DAYS_TO_COMPARE = 4; // the server compares two groups of days and needs at least two days in each
+const NOTHING_YET = '–';
+const LOADING = 'Loading…';
+const NOT_LOADED = 'This could not be loaded. Please try again in a moment.';
+const NOT_STARTED = 'This starts after you agree to the data notice on the chat page.';
 
-export class DashboardController {
-  constructor() {
-    this.patientView = document.getElementById('patientDashboardView');
-    this.therapistView = document.getElementById('therapistPortalView');
-    this.pipelineView = document.getElementById('pipelineView');
-    this.wellnessView = document.getElementById('wellnessLibraryView');
-    this.mainWorkspace = document.getElementById('mainWorkspace');
-    this.voiceView = document.getElementById('voiceCheckinView');
-    this.safetyView = document.getElementById('safetySupportView');
-    this.settingsView = document.getElementById('settingsPrivacyView');
+// ---------- Words used everywhere ----------
 
-    this.navChatBtn = document.getElementById('navChatBtn');
-    this.navPatientBtn = document.getElementById('navPatientDashboardBtn');
-    this.navVoiceBtn = document.getElementById('navVoiceCheckinBtn');
-    this.navWellnessBtn = document.getElementById('navWellnessBtn');
-    this.navSafetyBtn = document.getElementById('navSafetySupportBtn');
-    this.navSettingsBtn = document.getElementById('navSettingsPrivacyBtn');
-    this.navTherapistBtn = document.getElementById('navTherapistPortalBtn');
-    this.navPipelineBtn = document.getElementById('navPipelineBtn');
+/** The one place that turns a mood score into words. */
+export function moodLabel(score) {
+  if (typeof score !== 'number' || !Number.isFinite(score)) return '';
+  if (score <= 2) return 'very low';
+  if (score <= 4) return 'low';
+  if (score <= 6) return 'in between';
+  if (score <= 8) return 'good';
+  return 'very good';
+}
 
-    // Daily Form state
-    this.selectedSleepQuality = 'DEEP_RESTFUL';
-    this.selectedStressLevel = 2;
-    this.selectedActivities = new Set(['Exercise', 'Meditation', 'Social']);
+export const STATE_NAMES = {
+  VENTRAL_VAGAL: 'Calm and connected',
+  SYMPATHETIC: 'Alert or on edge',
+  DORSAL_VAGAL: 'Shut down or numb',
+};
 
-    // Voice Check-In state
-    this.voiceAudioCtx = null;
-    this.voiceAnalyser = null;
-    this.voiceMicStream = null;
-    this.voiceIsRecording = false;
-    this.voiceAnimId = null;
+/** 7.5 -> "7.5 hours", 1 -> "1 hour", nothing -> "–" */
+export function hoursText(hours) {
+  if (hours === null || hours === undefined) return NOTHING_YET;
+  return `${Math.round(hours * 10) / 10} ${hours === 1 ? 'hour' : 'hours'}`;
+}
 
-    this.bindNavigation();
-    this.bindDailyCheckinForm();
-    this.bindPatternDiscovery();
-    this.bindVoiceCheckinView();
-    this.bindSafetySupportView();
-    this.bindSettingsPrivacyView();
-    this.initMockHistory();
+// ---------- Calculations ----------
+
+/** Newest day first, and the latest entry of a day first. */
+export function newestFirst(logs) {
+  return [...logs].sort((a, b) => b.log_date.localeCompare(a.log_date) || new Date(b.created_at) - new Date(a.created_at));
+}
+
+/** Days in a row with an entry, up to today or yesterday. Several entries on one day count once. */
+export function streakDays(logs, today) {
+  const days = new Set(logs.map((log) => dayNumber(log.log_date)));
+  let day = dayNumber(today);
+  if (!days.has(day)) day -= 1;
+  let count = 0;
+  while (days.has(day - count)) count += 1;
+  return count;
+}
+
+export function recentLogs(logs, today, days = DAYS_SHOWN) {
+  return logs.filter((log) => dayNumber(today) - dayNumber(log.log_date) < days);
+}
+
+/** Only entries with a sleep value count; 0 hours is one. Returns null when there are none. */
+export function averageSleep(logs) {
+  const hours = logs.map((log) => log.sleep_hours).filter((h) => typeof h === 'number');
+  return hours.length ? { hours: hours.reduce((sum, h) => sum + h, 0) / hours.length, entries: hours.length } : null;
+}
+
+/** One row per day for the charts: the average mood, and the last sleep figure given. Expects the newest entry first. */
+export function byDay(logs) {
+  const days = new Map();
+  for (const log of logs) days.set(log.log_date, [...(days.get(log.log_date) ?? []), log]);
+  return [...days].map(([date, entries]) => ({
+    date,
+    mood: entries.reduce((sum, e) => sum + e.mood_score, 0) / entries.length,
+    sleep: entries.find((e) => typeof e.sleep_hours === 'number')?.sleep_hours ?? null,
+  }));
+}
+
+/** Turns what was filled in into an entry, with null for everything that was not answered. */
+export function readMoodForm({ mood, sleepHours, sleepQuality, stressLevel, activities, note }, date) {
+  if (mood === null) return { problem: 'Please choose how you feel first. Everything else is optional.', field: 'mood' };
+  const sleep = sleepHours.trim() === '' ? null : Number(sleepHours);
+  if (sleep !== null && !(sleep >= 0 && sleep <= 24)) return { problem: 'Hours of sleep must be a number from 0 to 24.', field: 'sleep' };
+  return {
+    log: {
+      log_date: date,
+      mood_score: Number(mood),
+      sleep_hours: sleep,
+      sleep_quality: sleepQuality || null,
+      stress_level: stressLevel ? Number(stressLevel) : null,
+      activities,
+      reflection_note: note.trim() || null,
+    },
+  };
+}
+
+/** What to say when there is no pattern to show yet. */
+export function patternHint(dayCount) {
+  const missing = DAYS_TO_COMPARE - dayCount;
+  if (missing > 0) {
+    return `Patterns need entries on at least ${DAYS_TO_COMPARE} different days. You have ${dayCount}, so ${missing} more `
+      + `${missing === 1 ? 'is' : 'are'} needed.`;
   }
-
-  bindNavigation() {
-    if (this.navPatientBtn) {
-      this.navPatientBtn.addEventListener('click', () => this.showPatientDashboard());
-    }
-    if (this.navVoiceBtn) {
-      this.navVoiceBtn.addEventListener('click', () => this.showVoiceCheckin());
-    }
-    if (this.navWellnessBtn) {
-      this.navWellnessBtn.addEventListener('click', () => this.showWellnessLibrary());
-    }
-    if (this.navSafetyBtn) {
-      this.navSafetyBtn.addEventListener('click', () => this.showSafetySupport());
-    }
-    if (this.navSettingsBtn) {
-      this.navSettingsBtn.addEventListener('click', () => this.showSettingsPrivacy());
-    }
-    if (this.navTherapistBtn) {
-      this.navTherapistBtn.addEventListener('click', () => this.showTherapistPortal());
-    }
-    if (this.navPipelineBtn) {
-      this.navPipelineBtn.addEventListener('click', () => this.showPipelineView());
-    }
-    if (this.navChatBtn) {
-      this.navChatBtn.addEventListener('click', () => this.showChatView());
-    }
-
-    // Emergency button in header opens Safety screen
-    const emergencyBtn = document.getElementById('navEmergencyBtn');
-    if (emergencyBtn) {
-      emergencyBtn.addEventListener('click', () => this.showSafetySupport());
-    }
-
-    // Export PDF Report button
-    const exportBtn = document.getElementById('exportClinicalReportBtn');
-    if (exportBtn) {
-      exportBtn.addEventListener('click', () => window.print());
-    }
-  }
-
-  hideAllViews() {
-    if (this.mainWorkspace) this.mainWorkspace.classList.add('hidden');
-    if (this.patientView) this.patientView.classList.add('hidden');
-    if (this.wellnessView) this.wellnessView.classList.add('hidden');
-    if (this.therapistView) this.therapistView.classList.add('hidden');
-    if (this.pipelineView) this.pipelineView.classList.add('hidden');
-    if (this.voiceView) this.voiceView.classList.add('hidden');
-    if (this.safetyView) this.safetyView.classList.add('hidden');
-    if (this.settingsView) this.settingsView.classList.add('hidden');
-  }
-
-  showChatView() {
-    this.setActiveNav(this.navChatBtn);
-    this.hideAllViews();
-    if (this.mainWorkspace) this.mainWorkspace.classList.remove('hidden');
-  }
-
-  showPatientDashboard() {
-    this.setActiveNav(this.navPatientBtn);
-    this.hideAllViews();
-    if (this.patientView) {
-      this.patientView.classList.remove('hidden');
-      this.loadAndRenderDashboard();
-    }
-  }
-
-  showVoiceCheckin() {
-    this.setActiveNav(this.navVoiceBtn);
-    this.hideAllViews();
-    if (this.voiceView) {
-      this.voiceView.classList.remove('hidden');
-      this.initVoiceWaveformCanvas();
-    }
-  }
-
-  showWellnessLibrary() {
-    this.setActiveNav(this.navWellnessBtn);
-    this.hideAllViews();
-    if (this.wellnessView) {
-      this.wellnessView.classList.remove('hidden');
-    }
-  }
-
-  showSafetySupport() {
-    this.setActiveNav(this.navSafetyBtn);
-    this.hideAllViews();
-    if (this.safetyView) {
-      this.safetyView.classList.remove('hidden');
-    }
-  }
-
-  showSettingsPrivacy() {
-    this.setActiveNav(this.navSettingsBtn);
-    this.hideAllViews();
-    if (this.settingsView) {
-      this.settingsView.classList.remove('hidden');
-      this.loadSettingsData();
-    }
-  }
-
-  showTherapistPortal() {
-    this.setActiveNav(this.navTherapistBtn);
-    this.hideAllViews();
-    if (this.therapistView) {
-      this.therapistView.classList.remove('hidden');
-      this.renderTherapistData();
-    }
-  }
-
-  showPipelineView() {
-    this.setActiveNav(this.navPipelineBtn);
-    this.hideAllViews();
-    if (this.pipelineView) {
-      this.pipelineView.classList.remove('hidden');
-    }
-  }
-
-  setActiveNav(activeBtn) {
-    [
-      this.navChatBtn, this.navPatientBtn, this.navVoiceBtn,
-      this.navWellnessBtn, this.navSafetyBtn, this.navSettingsBtn,
-      this.navTherapistBtn, this.navPipelineBtn
-    ].forEach(btn => {
-      if (btn) btn.classList.remove('active');
-    });
-    if (activeBtn) activeBtn.classList.add('active');
-  }
-
-  // ============================================================
-  // Direct Daily Mood Check-In Form (Feature B)
-  // ============================================================
-  bindDailyCheckinForm() {
-    const slider = document.getElementById('dashboardMoodSlider');
-    const label = document.getElementById('dashboardMoodValText');
-
-    if (slider && label) {
-      slider.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        let text = 'Neutral';
-        if (val <= 2) text = 'Severe Distress / Overwhelmed';
-        else if (val <= 4) text = 'Anxious / Low Energy';
-        else if (val <= 6) text = 'Moderate / Uneasy';
-        else if (val <= 8) text = 'Regulated / Calm Baseline';
-        else text = 'Thriving & Deeply Grounded';
-        label.textContent = `${val} / 10 • ${text}`;
-      });
-    }
-
-    // Sleep Quality Selector Pills
-    const sleepQualitySelector = document.getElementById('sleepQualitySelector');
-    if (sleepQualitySelector) {
-      const pills = sleepQualitySelector.querySelectorAll('.pill-btn');
-      pills.forEach(pill => {
-        pill.addEventListener('click', () => {
-          pills.forEach(p => p.classList.remove('active'));
-          pill.classList.add('active');
-          this.selectedSleepQuality = pill.getAttribute('data-quality') || 'NORMAL';
-        });
-      });
-    }
-
-    // Stress Level Selector Pills
-    const stressSelector = document.getElementById('stressLevelSelector');
-    if (stressSelector) {
-      const pills = stressSelector.querySelectorAll('.pill-btn');
-      pills.forEach(pill => {
-        pill.addEventListener('click', () => {
-          pills.forEach(p => p.classList.remove('active'));
-          pill.classList.add('active');
-          this.selectedStressLevel = parseInt(pill.getAttribute('data-stress') || '2', 10);
-        });
-      });
-    }
-
-    // Activities Selector Pills
-    const activitiesSelector = document.getElementById('lifestyleActivitiesSelector');
-    if (activitiesSelector) {
-      const pills = activitiesSelector.querySelectorAll('.activity-pill');
-      pills.forEach(pill => {
-        pill.addEventListener('click', () => {
-          const act = pill.getAttribute('data-activity');
-          if (pill.classList.contains('active')) {
-            pill.classList.remove('active');
-            this.selectedActivities.delete(act);
-          } else {
-            pill.classList.add('active');
-            this.selectedActivities.add(act);
-          }
-        });
-      });
-    }
-
-    // Save Daily Mood Log Button
-    const saveBtn = document.getElementById('btnSaveDailyMoodLog');
-    if (saveBtn) {
-      saveBtn.addEventListener('click', async () => {
-        const moodVal = parseInt(slider ? slider.value : '7', 10);
-        const sleepHours = parseFloat(document.getElementById('dashboardSleepHoursInput')?.value || '7.5');
-        const reflection = document.getElementById('dashboardReflectionInput')?.value || '';
-
-        saveBtn.disabled = true;
-        saveBtn.textContent = 'Saving...';
-
-        const result = await saveDailyMoodLog({
-          mood_score: moodVal,
-          sleep_hours: sleepHours,
-          sleep_quality: this.selectedSleepQuality,
-          stress_level: this.selectedStressLevel,
-          activities: Array.from(this.selectedActivities),
-          reflection_note: reflection
-        });
-
-        saveBtn.disabled = false;
-        saveBtn.innerHTML = `<span>💾 Save Today's Mood Log</span>`;
-
-        const toast = document.getElementById('checkinSaveToast');
-        if (toast) {
-          toast.classList.remove('hidden');
-          setTimeout(() => toast.classList.add('hidden'), 4000);
-        }
-
-        // Add to active dataset and refresh view
-        this.dailyLogs.unshift({
-          log_date: new Date().toISOString().split('T')[0],
-          mood_score: moodVal,
-          sleep_hours: sleepHours,
-          sleep_quality: this.selectedSleepQuality,
-          stress_level: this.selectedStressLevel,
-          activities: Array.from(this.selectedActivities),
-          reflection_note: reflection
-        });
-
-        this.renderPatientCharts();
-        this.renderLogsTable();
-      });
-    }
-  }
-
-  // ============================================================
-  // Pattern Discovery Prompt ("Do you notice a pattern?")
-  // ============================================================
-  bindPatternDiscovery() {
-    const chipsRow = document.getElementById('patternChipsRow');
-    const input = document.getElementById('userPatternReflectionInput');
-    const recordBtn = document.getElementById('btnSavePatternReflection');
-    const historyContainer = document.getElementById('patternReflectionHistory');
-
-    if (chipsRow) {
-      chipsRow.addEventListener('click', (e) => {
-        const btn = e.target.closest('.pattern-chip');
-        if (!btn) return;
-        const patternText = btn.getAttribute('data-pattern');
-        if (input) input.value = patternText;
-      });
-    }
-
-    if (recordBtn) {
-      recordBtn.addEventListener('click', () => {
-        const val = input ? input.value.trim() : '';
-        if (!val) return;
-
-        const savedPatterns = JSON.parse(localStorage.getItem('mindcare_user_patterns') || '[]');
-        savedPatterns.unshift({ text: val, date: new Date().toLocaleDateString() });
-        localStorage.setItem('mindcare_user_patterns', JSON.stringify(savedPatterns.slice(0, 10)));
-
-        if (input) input.value = '';
-        this.renderPatternHistory();
-      });
-    }
-
-    this.renderPatternHistory();
-  }
-
-  renderPatternHistory() {
-    const historyContainer = document.getElementById('patternReflectionHistory');
-    if (!historyContainer) return;
-
-    const savedPatterns = JSON.parse(localStorage.getItem('mindcare_user_patterns') || '[]');
-    if (savedPatterns.length === 0) {
-      historyContainer.innerHTML = `
-        <div class="empty-pattern-note">
-          💡 You haven't recorded any personal insights yet. Click an observation above or write your own note.
-        </div>
-      `;
-      return;
-    }
-
-    historyContainer.innerHTML = savedPatterns.map(p => `
-      <div class="pattern-history-item">
-        <span class="insight-bullet">🌱</span>
-        <span class="insight-text">"${p.text}"</span>
-        <span class="insight-date">${p.date}</span>
-      </div>
-    `).join('');
-  }
-
-  initMockHistory() {
-    // Generate 7-day realistic daily mood logs
-    this.dailyLogs = [
-      { log_date: 'Today', mood_score: 8, sleep_hours: 8.0, sleep_quality: 'DEEP_RESTFUL', stress_level: 2, activities: ['Exercise', 'Meditation', 'Social'], reflection_note: 'Practiced 4 cycles of Physiological Sigh; feeling calm and attentive.' },
-      { log_date: 'Yesterday', mood_score: 7, sleep_hours: 7.5, sleep_quality: 'NORMAL', stress_level: 2, activities: ['Nature Walk', 'Meditation'], reflection_note: 'Took afternoon walk outside; helped reset after long Zoom meeting.' },
-      { log_date: '2 days ago', mood_score: 5, sleep_hours: 6.0, sleep_quality: 'BROKEN', stress_level: 4, activities: ['Work Pressure', 'Late Screen Time', 'Caffeine Surge'], reflection_note: 'Stayed up working late; woke up with tight chest and headache.' },
-      { log_date: '3 days ago', mood_score: 6, sleep_hours: 7.0, sleep_quality: 'NORMAL', stress_level: 3, activities: ['Exercise', 'Social'], reflection_note: 'Gym workout significantly reduced physical restlessness.' },
-      { log_date: '4 days ago', mood_score: 7, sleep_hours: 7.8, sleep_quality: 'DEEP_RESTFUL', stress_level: 2, activities: ['Meditation', 'Nature Walk'], reflection_note: 'Good deep sleep, felt energetic in morning.' },
-      { log_date: '5 days ago', mood_score: 4, sleep_hours: 5.5, sleep_quality: 'INSOMNIAC', stress_level: 5, activities: ['Work Pressure', 'Late Screen Time'], reflection_note: 'High deadline pressure; felt sympathetic freeze in evening.' },
-      { log_date: '6 days ago', mood_score: 6, sleep_hours: 7.2, sleep_quality: 'NORMAL', stress_level: 3, activities: ['Social', 'Meditation'], reflection_note: 'Dinner with supportive friends stabilized mood.' }
-    ];
-
-    // Weekly data points for sentiment curve
-    this.moodPoints = [
-      { day: '6d ago', sentiment: -0.2, phq9: 14, polyvagal: 'SYMPATHETIC' },
-      { day: '5d ago', sentiment: -0.45, phq9: 16, polyvagal: 'SYMPATHETIC' },
-      { day: '4d ago', sentiment: 0.15, phq9: 12, polyvagal: 'VENTRAL_VAGAL' },
-      { day: '3d ago', sentiment: 0.05, phq9: 13, polyvagal: 'VENTRAL_VAGAL' },
-      { day: '2d ago', sentiment: -0.3, phq9: 15, polyvagal: 'SYMPATHETIC' },
-      { day: 'Yesterday', sentiment: 0.45, phq9: 10, polyvagal: 'VENTRAL_VAGAL' },
-      { day: 'Today', sentiment: 0.65, phq9: 9, polyvagal: 'VENTRAL_VAGAL' }
-    ];
-  }
-
-  async loadAndRenderDashboard() {
-    try {
-      const remoteLogs = await fetchDailyMoodLogs();
-      if (remoteLogs && remoteLogs.length > 0) {
-        this.dailyLogs = remoteLogs;
-      }
-    } catch (_) {}
-
-    this.renderPatientCharts();
-    this.renderLogsTable();
-  }
-
-  renderPatientCharts() {
-    this.renderSleepMoodCorrelationChart();
-    this.renderSentimentCurveChart();
-    this.updateKpis();
-  }
-
-  // ============================================================
-  // Sleep Duration vs Mood Score Correlation Chart (SVG)
-  // ============================================================
-  renderSleepMoodCorrelationChart() {
-    const container = document.getElementById('sleepMoodChartSvgContainer');
-    if (!container) return;
-
-    const width = container.clientWidth || 600;
-    const height = 230;
-    const padding = 45;
-
-    const logs = [...this.dailyLogs].slice(0, 7).reverse();
-    if (logs.length < 2) return;
-
-    const stepX = (width - padding * 2) / (logs.length - 1);
-
-    // Sleep (0 to 12 hrs) mapped to SVG height
-    const getSleepY = (hours) => height - padding - (Math.min(12, Math.max(0, hours)) / 12) * (height - padding * 2);
-
-    // Mood (1 to 10) mapped to SVG height
-    const getMoodY = (mood) => height - padding - (Math.min(10, Math.max(1, mood)) / 10) * (height - padding * 2);
-
-    let sleepPath = '';
-    let moodPath = '';
-
-    logs.forEach((log, idx) => {
-      const x = padding + idx * stepX;
-      const sy = getSleepY(log.sleep_hours);
-      const my = getMoodY(log.mood_score);
-
-      if (idx === 0) {
-        sleepPath += `M ${x} ${sy}`;
-        moodPath += `M ${x} ${my}`;
-      } else {
-        const prevX = padding + (idx - 1) * stepX;
-        const prevSy = getSleepY(logs[idx - 1].sleep_hours);
-        const prevMy = getMoodY(logs[idx - 1].mood_score);
-        const cpX = (prevX + x) / 2;
-        sleepPath += ` C ${cpX} ${prevSy}, ${cpX} ${sy}, ${x} ${sy}`;
-        moodPath += ` C ${cpX} ${prevMy}, ${cpX} ${my}, ${x} ${my}`;
-      }
-    });
-
-    let svgHtml = `
-      <svg width="100%" height="${height}" viewBox="0 0 ${width} ${height}" style="overflow: visible;">
-        <defs>
-          <linearGradient id="sleepGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#38bdf8"/>
-            <stop offset="100%" stop-color="#818cf8"/>
-          </linearGradient>
-          <linearGradient id="moodGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#34d399"/>
-            <stop offset="100%" stop-color="#2dd4bf"/>
-          </linearGradient>
-        </defs>
-
-        <!-- Grid Lines -->
-        <line x1="${padding}" y1="${getSleepY(7)}" x2="${width - padding}" y2="${getSleepY(7)}" stroke="rgba(56,189,248,0.2)" stroke-dasharray="3 3" stroke-width="1"/>
-        <text x="${width - padding + 5}" y="${getSleepY(7) + 3}" fill="#38bdf8" font-size="9" font-family="monospace">7h Rest</text>
-
-        <!-- Lines -->
-        <path d="${sleepPath}" fill="none" stroke="url(#sleepGrad)" stroke-width="2.5" stroke-linecap="round"/>
-        <path d="${moodPath}" fill="none" stroke="url(#moodGrad)" stroke-width="2.5" stroke-linecap="round"/>
-    `;
-
-    logs.forEach((log, idx) => {
-      const x = padding + idx * stepX;
-      const sy = getSleepY(log.sleep_hours);
-      const my = getMoodY(log.mood_score);
-      const dayLabel = log.log_date.includes('-') ? log.log_date.split('-').slice(1).join('/') : log.log_date;
-
-      svgHtml += `
-        <!-- Sleep Node -->
-        <circle cx="${x}" cy="${sy}" r="4.5" fill="#38bdf8" stroke="#0b0f19" stroke-width="2">
-          <title>Sleep: ${log.sleep_hours} hrs (${log.sleep_quality})</title>
-        </circle>
-        <!-- Mood Node -->
-        <circle cx="${x}" cy="${my}" r="4.5" fill="#34d399" stroke="#0b0f19" stroke-width="2">
-          <title>Mood: ${log.mood_score}/10</title>
-        </circle>
-        <!-- Day Label -->
-        <text x="${x}" y="${height - 12}" fill="#94a3b8" font-size="10" font-family="monospace" text-anchor="middle">${dayLabel}</text>
-      `;
-    });
-
-    svgHtml += `</svg>`;
-    container.innerHTML = svgHtml;
-  }
-
-  // ============================================================
-  // Sentiment Polarity Curve Chart (SVG)
-  // ============================================================
-  renderSentimentCurveChart() {
-    const chartContainer = document.getElementById('moodChartSvgContainer');
-    if (!chartContainer) return;
-
-    const width = chartContainer.clientWidth || 600;
-    const height = 230;
-    const padding = 45;
-
-    const points = this.moodPoints;
-    const stepX = (width - padding * 2) / (points.length - 1);
-    const getY = (val) => height / 2 - (val * (height - padding * 2) / 2);
-
-    let pathD = '';
-    let areaD = `M ${padding} ${height / 2}`;
-
-    points.forEach((p, idx) => {
-      const x = padding + idx * stepX;
-      const y = getY(p.sentiment);
-      if (idx === 0) {
-        pathD += `M ${x} ${y}`;
-        areaD += ` L ${x} ${y}`;
-      } else {
-        const prevX = padding + (idx - 1) * stepX;
-        const prevY = getY(points[idx - 1].sentiment);
-        const cp1x = prevX + stepX / 2;
-        const cp1y = prevY;
-        const cp2x = prevX + stepX / 2;
-        const cp2y = y;
-        pathD += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${x} ${y}`;
-        areaD += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${x} ${y}`;
-      }
-    });
-
-    areaD += ` L ${width - padding} ${height / 2} Z`;
-
-    let svgHtml = `
-      <svg width="100%" height="${height}" viewBox="0 0 ${width} ${height}" style="overflow: visible;">
-        <defs>
-          <linearGradient id="sentimentAreaGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#2dd4bf" stop-opacity="0.35"/>
-            <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.08"/>
-            <stop offset="100%" stop-color="#ef4444" stop-opacity="0.25"/>
-          </linearGradient>
-          <linearGradient id="sentimentLineGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#f87171"/>
-            <stop offset="50%" stop-color="#38bdf8"/>
-            <stop offset="100%" stop-color="#2dd4bf"/>
-          </linearGradient>
-        </defs>
-
-        <line x1="${padding}" y1="${height / 2}" x2="${width - padding}" y2="${height / 2}" stroke="rgba(255,255,255,0.15)" stroke-dasharray="4 4" stroke-width="1.5" />
-        <text x="${padding - 5}" y="${height / 2 + 4}" fill="#64748b" font-size="10" font-family="monospace" text-anchor="end">0.0 (Neutral)</text>
-
-        <path d="${areaD}" fill="url(#sentimentAreaGrad)"/>
-        <path d="${pathD}" fill="none" stroke="url(#sentimentLineGrad)" stroke-width="3" stroke-linecap="round"/>
-    `;
-
-    points.forEach((p, idx) => {
-      const x = padding + idx * stepX;
-      const y = getY(p.sentiment);
-      const color = p.sentiment >= 0 ? '#2dd4bf' : '#f87171';
-
-      svgHtml += `
-        <circle cx="${x}" cy="${y}" r="5" fill="${color}" stroke="#0b0f19" stroke-width="2">
-          <title>${p.day}: Sentiment ${(p.sentiment > 0 ? '+' : '') + p.sentiment}</title>
-        </circle>
-        <text x="${x}" y="${height - 12}" fill="#94a3b8" font-size="10" font-family="monospace" text-anchor="middle">${p.day}</text>
-      `;
-    });
-
-    svgHtml += `</svg>`;
-    chartContainer.innerHTML = svgHtml;
-  }
-
-  updateKpis() {
-    const todayLog = this.dailyLogs[0];
-    if (todayLog) {
-      const moodValEl = document.getElementById('kpiCurrentMoodVal');
-      const moodLabelEl = document.getElementById('kpiCurrentMoodLabel');
-      if (moodValEl) moodValEl.textContent = `${todayLog.mood_score} / 10`;
-      if (moodLabelEl) {
-        const s = todayLog.mood_score;
-        moodLabelEl.textContent = s >= 8 ? 'Thriving & Grounded' : s >= 6 ? 'Calm Baseline' : s >= 4 ? 'Moderate Stress' : 'Acute Overwhelm';
-      }
-    }
-
-    const avgSleep = (this.dailyLogs.reduce((acc, l) => acc + (l.sleep_hours || 7), 0) / Math.max(1, this.dailyLogs.length)).toFixed(1);
-    const avgSleepEl = document.getElementById('kpiAvgSleepVal');
-    if (avgSleepEl) avgSleepEl.textContent = `${avgSleep} hrs`;
-
-    const streak = localStorage.getItem('mindcare_breath_streak') || '4';
-    const streakEl = document.getElementById('kpiStreakVal');
-    if (streakEl) streakEl.textContent = `${streak} Days`;
-
-    const countBadge = document.getElementById('totalLogsCountBadge');
-    if (countBadge) countBadge.textContent = `${this.dailyLogs.length} Days Tracked`;
-  }
-
-  // ============================================================
-  // Recent Logs Table Render
-  // ============================================================
-  renderLogsTable() {
-    const tableBody = document.getElementById('dailyMoodLogsTableBody');
-    if (!tableBody) return;
-
-    tableBody.innerHTML = this.dailyLogs.map(log => {
-      const dateDisplay = log.log_date;
-      const moodColor = log.mood_score >= 7 ? '#10b981' : log.mood_score >= 5 ? '#38bdf8' : '#ef4444';
-      const stressBadge = log.stress_level <= 2 ? 'badge-ok' : log.stress_level <= 3 ? 'badge-warn' : 'badge-danger';
-      const activityPills = (log.activities || []).map(a => `<span class="activity-tag">${a}</span>`).join(' ');
-
-      return `
-        <tr>
-          <td style="font-family: monospace; font-weight: 600;">${dateDisplay}</td>
-          <td>
-            <span style="color: ${moodColor}; font-weight: 700; font-family: monospace;">
-              ${log.mood_score} / 10
-            </span>
-          </td>
-          <td>${log.sleep_hours}h <span style="font-size: 0.75rem; color: #94a3b8;">(${log.sleep_quality.replace('_', ' ').toLowerCase()})</span></td>
-          <td><span class="table-stress-pill ${stressBadge}">Stress: ${log.stress_level}/5</span></td>
-          <td><div class="table-activities-cell">${activityPills || '—'}</div></td>
-          <td style="font-size: 0.85rem; color: #cbd5e1; max-width: 250px;">${log.reflection_note || '—'}</td>
-        </tr>
-      `;
-    }).join('');
-  }
-
-  renderTherapistData() {
-    const tableBody = document.getElementById('therapistTriageTableBody');
-    if (!tableBody) return;
-
-    const patients = [
-      { id: 'PT-9041', condition: 'Panic Disorder', severity: 'SEVERE', phq9: 19, gad7: 17, state: 'SYMPATHETIC', crisis: true, lastActive: '10 mins ago' },
-      { id: 'PT-8812', condition: 'Depression', severity: 'MOD_SEVERE', phq9: 16, gad7: 11, state: 'DORSAL_VAGAL', crisis: false, lastActive: '1 hour ago' },
-      { id: 'PT-7640', condition: 'Stress / Burnout', severity: 'MODERATE', phq9: 11, gad7: 14, state: 'SYMPATHETIC', crisis: false, lastActive: '3 hours ago' },
-      { id: 'PT-6211', condition: 'Bipolar Lability', severity: 'MILD', phq9: 8, gad7: 7, state: 'VENTRAL_VAGAL', crisis: false, lastActive: 'Yesterday' },
-      { id: 'PT-5503', condition: 'Generalized Anxiety', severity: 'MILD', phq9: 5, gad7: 6, state: 'VENTRAL_VAGAL', crisis: false, lastActive: '2 days ago' }
-    ];
-
-    tableBody.innerHTML = patients.map(p => `
-      <tr>
-        <td style="font-family: monospace; font-weight: 700;">${p.id}</td>
-        <td><strong>${p.condition}</strong></td>
-        <td><span class="risk-badge ${p.severity}">${p.severity}</span></td>
-        <td style="font-family: monospace;">PHQ9: ${p.phq9} | GAD7: ${p.gad7}</td>
-        <td><span class="diag-pill-item poly-${p.state.toLowerCase().replace('_', '-')}">${p.state}</span></td>
-        <td>${p.crisis ? '<span style="color: #ef4444; font-weight: 800;">🚨 CRISIS FLAG</span>' : '<span style="color: #10b981;">✓ Stable</span>'}</td>
-        <td style="color: #94a3b8; font-size: 0.8rem;">${p.lastActive}</td>
-      </tr>
-    `).join('');
-  }
-
-  // ============================================================
-  // Voice Check-In Screen Logic (#voiceCheckinView)
-  // ============================================================
-  bindVoiceCheckinView() {
-    const toggleBtn = document.getElementById('btnVoiceCheckinToggle');
-    const uploadBtn = document.getElementById('btnVoiceCheckinUpload');
-    const fileInput = document.getElementById('voiceCheckinFileInput');
-    const transferBtn = document.getElementById('btnSendVoiceToChat');
-
-    if (toggleBtn) {
-      toggleBtn.addEventListener('click', () => this.toggleVoiceCheckinRecording());
-    }
-
-    if (uploadBtn && fileInput) {
-      uploadBtn.addEventListener('click', () => fileInput.click());
-      fileInput.addEventListener('change', async (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        uploadBtn.textContent = `⏳ Decoding ${file.name}...`;
-        await this.processUploadedAudioFile(file);
-        uploadBtn.textContent = `📁 ${file.name}`;
-      });
-    }
-
-    if (transferBtn) {
-      transferBtn.addEventListener('click', () => {
-        const chatInput = document.getElementById('chatInput');
-        if (chatInput) {
-          const summary = this.lastVoiceSummaryText || 'I completed my voice check-in and recorded my acoustic biomarkers.';
-          chatInput.value = summary;
-          chatInput.focus();
-        }
-        this.showChatView();
-      });
-    }
-  }
-
-  initVoiceWaveformCanvas() {
-    const canvas = document.getElementById('voiceCheckinCanvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    canvas.width = canvas.parentElement.clientWidth || 400;
-    canvas.height = 160;
-
-    // Draw calm idle baseline
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(0, canvas.height / 2);
-    ctx.lineTo(canvas.width, canvas.height / 2);
-    ctx.stroke();
-  }
-
-  async toggleVoiceCheckinRecording() {
-    if (this.voiceIsRecording) {
-      this.stopVoiceCheckinRecording();
-    } else {
-      await this.startVoiceCheckinRecording();
-    }
-  }
-
-  async startVoiceCheckinRecording() {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-      this.voiceMicStream = stream;
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      this.voiceAudioCtx = new AudioCtx();
-      const source = this.voiceAudioCtx.createMediaStreamSource(stream);
-      this.voiceAnalyser = this.voiceAudioCtx.createAnalyser();
-      this.voiceAnalyser.fftSize = 2048;
-      source.connect(this.voiceAnalyser);
-
-      this.voiceIsRecording = true;
-      this.voiceRecordedVolumes = [];
-      this.voiceRecordedPitches = [];
-
-      const toggleText = document.getElementById('btnVoiceCheckinText');
-      const toggleIcon = document.getElementById('btnVoiceCheckinIcon');
-      const statusLabel = document.getElementById('voiceRecStatusLabel');
-      if (toggleText) toggleText.textContent = 'Stop & Calculate';
-      if (toggleIcon) toggleIcon.textContent = '⏹️';
-      if (statusLabel) {
-        statusLabel.textContent = 'Recording Active';
-        statusLabel.className = 'card-badge-status badge-warn';
-      }
-
-      this.runVoiceCheckinVisualizer();
-    } catch (err) {
-      console.warn('Microphone permission issue:', err);
-      alert('Microphone access is required for real-time acoustic analysis. Please grant browser permissions or use the "Upload Audio" option.');
-    }
-  }
-
-  runVoiceCheckinVisualizer() {
-    const canvas = document.getElementById('voiceCheckinCanvas');
-    if (!canvas || !this.voiceAnalyser) return;
-    const ctx = canvas.getContext('2d');
-    const buffer = new Uint8Array(this.voiceAnalyser.fftSize);
-    const floatBuffer = new Float32Array(this.voiceAnalyser.fftSize);
-
-    const draw = () => {
-      if (!this.voiceIsRecording) return;
-      this.voiceAnalyser.getByteTimeDomainData(buffer);
-      this.voiceAnalyser.getFloatTimeDomainData(floatBuffer);
-
-      // Calculate RMS for live VU meter
-      let sum = 0;
-      for (let i = 0; i < floatBuffer.length; i++) {
-        sum += floatBuffer[i] * floatBuffer[i];
-      }
-      const rms = Math.sqrt(sum / floatBuffer.length);
-      this.voiceRecordedVolumes.push(rms);
-
-      const vuFill = document.getElementById('voiceLiveVuFill');
-      const rmsText = document.getElementById('voiceLiveRmsText');
-      if (vuFill) vuFill.style.width = `${Math.min(100, Math.round(rms * 280))}%`;
-      if (rmsText) rmsText.textContent = rms.toFixed(2);
-
-      // Draw Oscilloscope Waveform
-      ctx.fillStyle = '#0f172a';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = '#14b8a6';
-      ctx.beginPath();
-      const sliceWidth = canvas.width / buffer.length;
-      let x = 0;
-      for (let i = 0; i < buffer.length; i++) {
-        const v = buffer[i] / 128.0;
-        const y = (v * canvas.height) / 2;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-        x += sliceWidth;
-      }
-      ctx.lineTo(canvas.width, canvas.height / 2);
-      ctx.stroke();
-
-      this.voiceAnimId = requestAnimationFrame(draw);
+  return 'There is nothing to compare yet. A pattern needs at least 2 days with 7 or more hours of sleep and 2 with less, '
+    + 'or at least 2 days with exercise and 2 without.';
+}
+
+// ---------- What is on the screen ----------
+
+const parts = { logs: null, patterns: null, journal: null }; // null until loaded
+const failed = { logs: false, patterns: false, journal: false };
+let loadNumber = 0;
+
+const allLogs = () => newestFirst([...pendingMoodLogs(), ...(parts.logs ?? [])]);
+
+function hint(part, whenEmpty) {
+  if (parts[part]) return whenEmpty;
+  if (!api.signedIn()) return NOT_STARTED;
+  return failed[part] ? NOT_LOADED : LOADING;
+}
+
+async function load() {
+  const thisLoad = ++loadNumber;
+  if (api.signedIn()) {
+    const requests = {
+      logs: api.moodLogs(MOST_LOGS).then((answer) => answer.logs),
+      patterns: api.moodPatterns(),
+      journal: api.journal().then((answer) => answer.entries),
     };
+    await Promise.all(Object.entries(requests).map(async ([part, request]) => {
+      try {
+        const value = await request;
+        if (thisLoad !== loadNumber) return; // a newer load has started, or everything was erased
+        parts[part] = value;
+        failed[part] = false;
+      } catch {
+        if (thisLoad === loadNumber) failed[part] = true;
+      }
+    }));
+  }
+  if (thisLoad === loadNumber) render();
+}
 
-    draw();
+function forget() {
+  loadNumber += 1;
+  for (const part of Object.keys(parts)) {
+    parts[part] = null;
+    failed[part] = false;
+  }
+  render();
+}
+
+function render() {
+  const logs = allLogs();
+  $('printReport').replaceChildren(); // an older summary must not be printed after something has changed
+  renderNumbers(logs);
+  renderCharts(logs);
+  renderPatterns(logs);
+  renderJournal();
+  renderTable(logs);
+}
+
+function renderNumbers(logs) {
+  const today = localDate();
+  const recent = recentLogs(logs, today);
+  const show = (id, value, note) => {
+    $(id).textContent = value;
+    $(`${id}Note`).textContent = note;
+  };
+
+  const latest = logs[0];
+  if (latest) {
+    show('kpiMood', `${latest.mood_score} / 10`, latest.log_date === today ? `Today: ${moodLabel(latest.mood_score)}`
+      : `On ${formatDate(latest.log_date)}: ${moodLabel(latest.mood_score)}. No entry for today yet.`);
+  } else show('kpiMood', NOTHING_YET, hint('logs', 'Add your first entry below and it will show here.'));
+
+  const sleep = averageSleep(recent);
+  if (parts.logs && sleep) {
+    show('kpiSleep', hoursText(sleep.hours),
+      `Average of ${sleep.entries} ${sleep.entries === 1 ? 'entry' : 'entries'} with sleep hours, last ${DAYS_SHOWN} days`);
+  } else show('kpiSleep', NOTHING_YET, hint('logs', 'Shows once you add how long you slept.'));
+
+  const streak = streakDays(logs, today);
+  if (parts.logs && streak) show('kpiStreak', `${streak} ${streak === 1 ? 'day' : 'days'}`, 'Days in a row with a mood entry');
+  else show('kpiStreak', NOTHING_YET, hint('logs', logs.length ? 'An entry today starts a new row of days.' : 'Counts days in a row with a mood entry.'));
+
+  const state = parts.patterns?.dominant_state;
+  if (state) {
+    $('kpiState').dataset.state = state.state ?? '';
+    show('kpiState', STATE_NAMES[state.state] ?? 'Not known yet',
+      `${state.percent}% of ${state.messages} chat replies that showed a sign. An estimate from your words, not a measurement.`);
+  } else {
+    $('kpiState').dataset.state = '';
+    show('kpiState', NOTHING_YET, hint('patterns', 'Shows after you have used the chat. It is an estimate from your words, not a measurement.'));
   }
 
-  stopVoiceCheckinRecording() {
-    this.voiceIsRecording = false;
-    if (this.voiceAnimId) cancelAnimationFrame(this.voiceAnimId);
+  $('checkinTodayDateBadge').textContent = `Today · ${formatDate(today)}`;
+}
 
-    if (this.voiceMicStream) {
-      this.voiceMicStream.getTracks().forEach(t => t.stop());
-      this.voiceMicStream = null;
-    }
-    if (this.voiceAudioCtx) {
-      this.voiceAudioCtx.close();
-      this.voiceAudioCtx = null;
-    }
-
-    const toggleText = document.getElementById('btnVoiceCheckinText');
-    const toggleIcon = document.getElementById('btnVoiceCheckinIcon');
-    const statusLabel = document.getElementById('voiceRecStatusLabel');
-    if (toggleText) toggleText.textContent = 'Start Recording';
-    if (toggleIcon) toggleIcon.textContent = '🎙️';
-    if (statusLabel) {
-      statusLabel.textContent = 'Completed';
-      statusLabel.className = 'card-badge-status badge-ok';
-    }
-
-    // Process real collected volume samples
-    const vols = this.voiceRecordedVolumes || [];
-    const meanRms = vols.length ? (vols.reduce((a, b) => a + b, 0) / vols.length) : 0.08;
-    const silenceFrames = vols.filter(v => v < 0.02).length;
-    const pauseRatio = vols.length ? (silenceFrames / vols.length) : 0.15;
-    const isHyper = meanRms > 0.15;
-    const isFlat = meanRms < 0.04 && pauseRatio > 0.35;
-
-    const estimatedPitch = isHyper ? 218 : isFlat ? 116 : 162;
-    const pitchSD = isHyper ? 42 : isFlat ? 12 : 24;
-    const wpm = isHyper ? 168 : isFlat ? 96 : 132;
-    const tension = isHyper ? 0.72 : isFlat ? 0.22 : 0.38;
-    const affect = isHyper ? 'HYPERAROUSAL' : isFlat ? 'FLAT_AFFECT' : 'REGULATED';
-
-    this.updateVoiceCheckinCards({
-      pitch: estimatedPitch,
-      pitchSD: pitchSD,
-      wpm: wpm,
-      rms: meanRms,
-      pauseRatio: pauseRatio,
-      tension: tension,
-      affect: affect,
-      transcript: "Speech processed via Web Audio API. Acoustic prosodic signals derived from genuine microphone capture."
+function renderCharts(logs) {
+  const today = localDate();
+  const days = byDay(recentLogs(logs, today));
+  const moodChart = $('sleepMoodChart');
+  moodChart.replaceChildren();
+  if (days.length) {
+    const dates = days.map((d) => d.date);
+    // At least a week, so that one entry does not look like a whole history.
+    const range = { from: [...dates, dayText(dayNumber(today) - 6)].sort()[0], to: [...dates, today].sort().at(-1) };
+    addLineChart(moodChart, {
+      ...range, name: 'Mood, 1 to 10', points: days.map((d) => ({ date: d.date, value: d.mood })),
+      min: 1, max: 10, ticks: [1, 5, 10], format: (v) => `${Math.round(v * 10) / 10} out of 10`,
     });
+    const sleepMax = Math.max(12, ...days.map((d) => d.sleep ?? 0));
+    const sleepStep = sleepMax <= 12 ? 6 : Math.ceil(sleepMax / 2);
+    const sleepTicks = [0, sleepStep, sleepStep * 2];
+    addLineChart(moodChart, {
+      ...range, name: 'Sleep, in hours', points: days.map((d) => ({ date: d.date, value: d.sleep })), series: 'series-b',
+      min: 0, max: sleepTicks[2], ticks: sleepTicks, format: hoursText,
+    });
+    moodChart.append(el('p', { class: 'small muted' }, 'Days without an entry are left empty. Two entries on one day are shown as their average mood.'));
+  } else {
+    moodChart.append(el('p', { class: 'empty' }, hint('logs', logs.length
+      ? `You have no entries from the last ${DAYS_SHOWN} days. Your older ones are in the table below.`
+      : 'Your mood and your hours of sleep will appear here, day by day, after your first entry.')));
   }
 
-  async processUploadedAudioFile(file) {
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AudioCtx();
-      const arrayBuffer = await file.arrayBuffer();
-      const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
-
-      const channelData = audioBuffer.getChannelData(0);
-      let sum = 0;
-      for (let i = 0; i < channelData.length; i++) {
-        sum += channelData[i] * channelData[i];
-      }
-      const rms = Math.sqrt(sum / channelData.length);
-      const isAroused = rms > 0.12;
-
-      const pitch = isAroused ? 210 : 158;
-      const pitchSD = isAroused ? 38 : 22;
-      const wpm = isAroused ? 164 : 128;
-      const tension = isAroused ? 0.68 : 0.32;
-      const affect = isAroused ? 'HYPERAROUSAL' : 'REGULATED';
-
-      this.updateVoiceCheckinCards({
-        pitch: pitch,
-        pitchSD: pitchSD,
-        wpm: wpm,
-        rms: rms,
-        pauseRatio: 0.14,
-        tension: tension,
-        affect: affect,
-        transcript: `Audio file "${file.name}" decoded (${audioBuffer.duration.toFixed(1)}s, ${audioBuffer.sampleRate}Hz). Authentic acoustic prosody computed.`
-      });
-
-      await ctx.close();
-    } catch (err) {
-      console.warn('Audio decode error:', err);
-      alert('Unable to decode audio file. Please ensure it is a valid .wav, .mp3, or .m4a recording.');
-    }
-  }
-
-  updateVoiceCheckinCards(data) {
-    const pitchVal = document.getElementById('voiceCheckinPitchVal');
-    const pitchSDVal = document.getElementById('voiceCheckinPitchSDVal');
-    const wpmVal = document.getElementById('voiceCheckinWpmVal');
-    const rmsVal = document.getElementById('voiceCheckinRmsVal');
-    const pauseVal = document.getElementById('voiceCheckinPauseVal');
-    const tensionVal = document.getElementById('voiceCheckinTensionVal');
-    const affectBadge = document.getElementById('voiceCheckinAffectBadge');
-    const summaryText = document.getElementById('voiceCheckinProsodySummary');
-    const transcriptText = document.getElementById('voiceCheckinTranscriptText');
-
-    if (pitchVal) pitchVal.textContent = `${Math.round(data.pitch)} Hz`;
-    if (pitchSDVal) pitchSDVal.textContent = `${Math.round(data.pitchSD)} SD`;
-    if (wpmVal) wpmVal.textContent = `${Math.round(data.wpm)} WPM`;
-    if (rmsVal) rmsVal.textContent = data.rms.toFixed(2);
-    if (pauseVal) pauseVal.textContent = `${Math.round(data.pauseRatio * 100)}%`;
-    if (tensionVal) tensionVal.textContent = data.tension.toFixed(2);
-
-    if (affectBadge) {
-      affectBadge.textContent = data.affect;
-      affectBadge.className = `badge-mini ${data.affect === 'HYPERAROUSAL' ? 'warn' : data.affect === 'FLAT_AFFECT' ? 'cold' : 'ok'}`;
-    }
-
-    if (summaryText) {
-      if (data.affect === 'HYPERAROUSAL') {
-        summaryText.textContent = `Rapid tempo (${data.wpm} WPM) and elevated pitch variation indicate sympathetic autonomic arousal. Recommended: Somatic physiological sigh or grounding.`;
-      } else if (data.affect === 'FLAT_AFFECT') {
-        summaryText.textContent = `Reduced pitch inflection (${data.pitchSD} SD) and elongated pauses reflect psychomotor deceleration or dorsal vagal fatigue.`;
-      } else {
-        summaryText.textContent = `Steady tempo (${data.wpm} WPM) and balanced pitch indicate regulated ventral vagal autonomic tone.`;
-      }
-    }
-
-    if (transcriptText) {
-      transcriptText.textContent = data.transcript;
-    }
-
-    this.lastVoiceSummaryText = `My voice check-in indicated ${data.affect} prosody with F0=${Math.round(data.pitch)}Hz and tension index ${data.tension.toFixed(2)}.`;
-  }
-
-  // ============================================================
-  // Safety & Support Screen Logic (#safetySupportView)
-  // ============================================================
-  bindSafetySupportView() {
-    const btnGrounding = document.getElementById('btnLaunchGroundingFromSafety');
-    const btnSigh = document.getElementById('btnLaunchSighFromSafety');
-    if (btnGrounding) {
-      btnGrounding.addEventListener('click', () => {
-        const breathingBtn = document.getElementById('navBreathingBtn');
-        if (breathingBtn) breathingBtn.click();
-      });
-    }
-    if (btnSigh) {
-      btnSigh.addEventListener('click', () => {
-        const breathingBtn = document.getElementById('navBreathingBtn');
-        if (breathingBtn) breathingBtn.click();
-      });
-    }
-  }
-
-  // ============================================================
-  // Settings & Privacy Screen Logic (#settingsPrivacyView)
-  // ============================================================
-  bindSettingsPrivacyView() {
-    const consentToggle = document.getElementById('settingsConsentToggle');
-    const exportBtn = document.getElementById('btnSettingsExportData');
-    const deleteBtn = document.getElementById('btnSettingsDeleteData');
-    const resetBtn = document.getElementById('btnSettingsResetSession');
-    const checkMicBtn = document.getElementById('btnSettingsCheckMic');
-
-    if (consentToggle) {
-      consentToggle.addEventListener('change', (e) => {
-        const isGranted = e.target.checked;
-        localStorage.setItem('mindcare_consent_given', isGranted ? 'true' : 'false');
-        this.updateConsentDisplay(isGranted);
-      });
-    }
-
-    if (exportBtn) {
-      exportBtn.addEventListener('click', async () => {
-        try {
-          const res = await fetch('http://localhost:8001/api/patient/PT-1001/export');
-          let data;
-          if (res.ok) {
-            data = await res.json();
-          } else {
-            data = {
-              patient_id: "PT-1001",
-              exported_at: new Date().toISOString(),
-              mood_logs: this.dailyLogs,
-              notice: "Exported from local offline session storage."
-            };
-          }
-          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `mindcare-wellness-export-${new Date().toISOString().slice(0, 10)}.json`;
-          a.click();
-          URL.revokeObjectURL(url);
-        } catch (e) {
-          console.warn('Export fetch error, using client cache:', e);
-          const blob = new Blob([JSON.stringify({ patient_id: "PT-1001", logs: this.dailyLogs }, null, 2)], { type: 'application/json' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `mindcare-wellness-export.json`;
-          a.click();
-          URL.revokeObjectURL(url);
-        }
-      });
-    }
-
-    if (deleteBtn) {
-      deleteBtn.addEventListener('click', async () => {
-        if (!confirm('Are you sure you want to anonymize and delete all your recorded data? This action is irreversible in accordance with GDPR Right to Erasure.')) {
-          return;
-        }
-        try {
-          await fetch('http://localhost:8001/api/patient/PT-1001/data', { method: 'DELETE' });
-        } catch (e) {
-          console.info('Offline delete fallback');
-        }
-        this.dailyLogs = [];
-        this.renderCharts();
-        this.renderLogsTable();
-        alert('All stored patient records and sessions have been permanently anonymized and cleared.');
-      });
-    }
-
-    if (resetBtn) {
-      resetBtn.addEventListener('click', () => {
-        const newSessionId = 'sess_' + Math.random().toString(36).substring(2, 10);
-        localStorage.setItem('mindcare_session_id', newSessionId);
-        const display = document.getElementById('settingsSessionIdDisplay');
-        if (display) display.textContent = newSessionId;
-        alert('Fresh clinical session initiated: ' + newSessionId);
-      });
-    }
-
-    if (checkMicBtn) {
-      checkMicBtn.addEventListener('click', async () => {
-        try {
-          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          stream.getTracks().forEach(t => t.stop());
-          alert('Microphone access verified successfully!');
-        } catch (err) {
-          alert('Microphone access denied or unavailable: ' + err.message);
-        }
-      });
-    }
-  }
-
-  loadSettingsData() {
-    let sessId = localStorage.getItem('mindcare_session_id');
-    if (!sessId) {
-      sessId = 'sess_' + Math.random().toString(36).substring(2, 10);
-      localStorage.setItem('mindcare_session_id', sessId);
-    }
-    const sessDisplay = document.getElementById('settingsSessionIdDisplay');
-    if (sessDisplay) sessDisplay.textContent = sessId;
-
-    const consentGiven = localStorage.getItem('mindcare_consent_given') === 'true';
-    const toggle = document.getElementById('settingsConsentToggle');
-    if (toggle) toggle.checked = consentGiven;
-    this.updateConsentDisplay(consentGiven);
-  }
-
-  updateConsentDisplay(isGranted) {
-    const pill = document.getElementById('settingsConsentPill');
-    const text = document.getElementById('settingsConsentStatusText');
-    if (pill) {
-      pill.textContent = isGranted ? 'GRANTED (ACTIVE)' : 'PENDING (VOLUNTARY)';
-      pill.className = `badge-mini ${isGranted ? 'ok' : 'warn'}`;
-    }
-    if (text) {
-      text.textContent = isGranted
-        ? 'Consent active: Voluntary processing of mood ratings & clinical reflection is authorized.'
-        : 'Consent pending: Please toggle above to authorize voluntary daily mood logs.';
-    }
+  const toneChart = $('sentimentChart');
+  toneChart.replaceChildren();
+  const tone = (parts.patterns?.daily_sentiment ?? []).map((d) => ({ date: d.date, value: d.average }));
+  if (tone.some((d) => d.value !== null)) {
+    addLineChart(toneChart, {
+      name: 'Tone, from −1 (negative words) to 1 (positive words)', points: tone, min: -1, max: 1, ticks: [-1, 0, 1],
+      format: (v) => `${v} (${v > 0.05 ? 'more positive' : v < -0.05 ? 'more negative' : 'neutral'} words)`,
+    });
+  } else {
+    toneChart.append(el('p', { class: 'empty' }, hint('patterns', 'The tone of your chat messages will appear here, day by day, after you have used the chat.')));
   }
 }
 
+function renderPatterns(logs) {
+  const insights = parts.patterns?.insights ?? [];
+  $('patternList').replaceChildren(...(insights.length
+    ? insights.map((text) => el('li', { class: 'note note-info' }, text))
+    : [el('li', { class: 'empty' }, hint('patterns', patternHint(byDay(logs).length)))]));
+}
+
+function renderJournal() {
+  const entries = parts.journal ?? [];
+  $('journalList').replaceChildren(...entries.map((entry) => el('li', { class: 'list-item' },
+    el('strong', {}, entry.title),
+    el('p', { class: 'small muted' }, `${formatDate(entry.created_at)}, ${entry.kind === 'pattern' ? 'something you noticed' : 'from an exercise'}`),
+    formatText(entry.text))));
+  setHidden($('journalList'), !entries.length);
+  setHidden($('journalEmpty'), entries.length > 0);
+  $('journalEmpty').textContent = hint('journal', 'Nothing here yet. What you write in an exercise or notice about yourself will be listed here.');
+}
+
+/** The cells of one entry, for the screen and for paper. */
+function logCells(log) {
+  const onlyHere = !log.log_id; // the server gives every entry a log_id
+  const sleep = [log.sleep_hours === null ? null : hoursText(log.sleep_hours), log.sleep_quality];
+  return [
+    el('td', {}, formatDate(log.log_date), onlyHere ? el('span', { class: 'pill pill-info' }, 'On this device only') : null),
+    el('td', {}, `${log.mood_score} / 10, ${moodLabel(log.mood_score)}`),
+    el('td', {}, sleep.filter(Boolean).join(', ') || NOTHING_YET),
+    el('td', {}, log.stress_level === null ? NOTHING_YET : `${log.stress_level} / 5`),
+    el('td', {}, log.activities.join(', ') || NOTHING_YET),
+    el('td', {}, log.reflection_note ? formatText(log.reflection_note) : NOTHING_YET),
+  ];
+}
+
+function renderTable(logs) {
+  const days = byDay(logs).length;
+  $('logsTableBody').replaceChildren(...logs.map((log) => el('tr', {}, ...logCells(log))));
+  $('logsCount').textContent = logs.length
+    ? `${logs.length} ${logs.length === 1 ? 'entry' : 'entries'} on ${days} ${days === 1 ? 'day' : 'days'}` : '';
+  setHidden($('logsEmpty'), logs.length > 0 && !failed.logs);
+  $('logsEmpty').textContent = failed.logs && logs.length
+    ? 'The latest entries on the server could not be loaded, so this list may be incomplete.'
+    : hint('logs', 'No entries yet. Your first one will appear here.');
+}
+
+// ---------- The daily check-in ----------
+
+function setMoodChosen(chosen) {
+  const slider = $('formMood');
+  slider.dataset.chosen = chosen;
+  const text = chosen ? `${slider.value} / 10, ${moodLabel(Number(slider.value))}` : 'Not chosen yet';
+  $('formMoodValue').textContent = text;
+  slider.setAttribute('aria-valuetext', text);
+}
+
+function filledIn(form) {
+  const chosen = (name) => [...form.querySelectorAll(`input[name="${name}"]:checked`)].map((input) => input.value);
+  return {
+    mood: $('formMood').dataset.chosen === 'true' ? $('formMood').value : null,
+    // A number box reports unreadable text as empty, which must not count as "not answered".
+    sleepHours: $('formSleepHours').validity?.badInput ? 'unreadable' : $('formSleepHours').value,
+    sleepQuality: chosen('sleepQuality')[0],
+    stressLevel: chosen('stressLevel')[0],
+    activities: chosen('activities'),
+    note: $('formNote').value,
+  };
+}
+
+function say(id, kind, ...content) {
+  $(id).className = `note note-${kind}`;
+  $(id).replaceChildren(...content);
+  setHidden($(id), false);
+}
+
+/** Runs the safety check before anything is sent. Returns a gentle message to show with the answer, as a list of 0 or 1. */
+function checkFirst(text, mood = null) {
+  const found = checkBeforeSending(text, { mood });
+  return found.level === 'CHECK_IN' ? [formatText(buildAlert(found).message)] : [];
+}
+
+const mayStore = () => api.signedIn() && store.get('consent') === true;
+
+async function saveMood(event) {
+  event.preventDefault(); // otherwise Enter would reload the page
+  if ($('formSave').disabled) return;
+  const { log, problem, field } = readMoodForm(filledIn($('moodForm')), localDate());
+  if (problem) {
+    say('formMessage', 'warn', problem);
+    $(field === 'mood' ? 'formMood' : 'formSleepHours').focus();
+    return;
+  }
+
+  const gentleNote = checkFirst(log.reflection_note ?? '', log.mood_score);
+  if (!mayStore()) {
+    say('formMessage', 'warn', 'Not saved. We only store entries after you agree to the data notice on the chat page or in Settings.', ...gentleNote);
+    return;
+  }
+
+  $('formSave').disabled = true;
+  say('formMessage', 'info', 'Saving…');
+  let answer;
+  try {
+    answer = await api.saveMoodLog(log);
+  } catch (error) {
+    answer = { log: null, note: error.message };
+  }
+  $('formSave').disabled = false;
+  showAlert(answer.alert); // does not open a second dialog when the browser has already found the same
+
+  if (!answer.log && !answer.queued) {
+    say('formMessage', 'bad', `Not saved. ${answer.note ?? ''} What you filled in is still here, so you can try again.`, ...gentleNote);
+    return;
+  }
+  if (answer.log) say('formMessage', 'info', 'Saved on the server.', ...gentleNote);
+  else if (answer.kept) {
+    say('formMessage', 'warn', 'We can\'t reach the server right now. The entry is saved on this device only, and will be sent when the server is '
+      + 'back and this page is open.', ...gentleNote);
+  } else {
+    say('formMessage', 'warn', 'We can\'t reach the server right now, and this browser does not let us store the entry. It will be sent if the '
+      + 'server comes back while this page stays open. If you close the page, it is lost.', ...gentleNote);
+  }
+  $('moodForm').reset();
+  setMoodChosen(false);
+  render();
+  if (answer.log) window.dispatchEvent(new CustomEvent('mindcare:mood-saved', { detail: { log: answer.log } }));
+}
+
+// ---------- Something the person noticed ----------
+
+async function savePattern(event) {
+  event.preventDefault();
+  const input = $('patternInput');
+  const text = input.value.trim();
+  if (!text || $('patternSave').disabled) return;
+  const gentleNote = checkFirst(text);
+  if (!mayStore()) {
+    say('patternMessage', 'warn', 'Not saved. We only store notes after you agree to the data notice on the chat page or in Settings.', ...gentleNote);
+    return;
+  }
+  $('patternSave').disabled = true;
+  try {
+    const { entry, alert, note } = await api.addJournal({ kind: 'pattern', title: 'Something I noticed', text });
+    showAlert(alert);
+    if (!entry) throw new Error(note);
+    if (parts.journal) parts.journal = [entry, ...parts.journal];
+    input.value = '';
+    say('patternMessage', 'info', 'Saved. You can find it under "My notes".', ...gentleNote);
+    renderJournal();
+  } catch (error) {
+    say('patternMessage', 'bad', `Not saved. ${error.message} Your text is still here, so you can try again.`, ...gentleNote);
+  } finally {
+    $('patternSave').disabled = false;
+  }
+}
+
+// ---------- Printing ----------
+
+function questionnaireLine(name, result) {
+  if (!result) return `${name}: not filled in yet`;
+  return `${name}: ${result.total_score} out of ${result.max_score} (${result.severity_label.toLowerCase()}), `
+    + `filled in on ${formatDate(result.taken_at)}`;
+}
+
+/** questionnaires: the latest results, or null when they could not be loaded. */
+export function buildPrintReport(logs, questionnaires, today) {
+  const sleep = averageSleep(logs);
+  const mood = logs.reduce((sum, log) => sum + log.mood_score, 0) / logs.length;
+  const headings = ['Date', 'Mood', 'Sleep', 'Stress', 'Activities', 'Note'];
+  return [
+    el('h1', {}, 'My mood summary'),
+    el('p', {}, `Printed on ${formatDate(today)}. This summary is self-reported and is not a medical document.`),
+    el('h2', {}, 'Mood entries'),
+    ...(logs.length ? [
+      el('p', {}, `${logs.length} ${logs.length === 1 ? 'entry' : 'entries'} from ${formatDate(logs.at(-1).log_date)} to `
+        + `${formatDate(logs[0].log_date)}. Average mood: ${Math.round(mood * 10) / 10} out of 10. `
+        + (sleep ? `Average sleep: ${hoursText(sleep.hours)}, from ${sleep.entries} ${sleep.entries === 1 ? 'entry' : 'entries'} with sleep hours.`
+          : 'No sleep hours were given.')),
+      el('table', { class: 'table' },
+        el('thead', {}, el('tr', {}, ...headings.map((text) => el('th', { scope: 'col' }, text)))),
+        el('tbody', {}, ...logs.map((log) => el('tr', {}, ...logCells(log))))),
+    ] : [el('p', {}, 'No mood entries yet.')]),
+    el('h2', {}, 'Questionnaires'),
+    ...(questionnaires ? [
+      el('p', {}, questionnaireLine('PHQ-9 (low mood)', questionnaires.phq9)),
+      el('p', {}, questionnaireLine('GAD-7 (worry)', questionnaires.gad7)),
+      el('p', {}, 'These are the latest results. Questionnaires give a rough picture; only a professional can say what it means.'),
+    ] : [el('p', {}, 'The questionnaire results could not be loaded, so they are missing here.')]),
+  ];
+}
+
+async function printSummary() {
+  if (!api.signedIn()) {
+    toast('There is nothing to print yet.');
+    return;
+  }
+  const [questionnaires] = await Promise.all([api.latestQuestionnaires().catch(() => null), load()]);
+  if (!parts.logs) {
+    toast('Your entries could not be loaded, so nothing was printed. Please try again in a moment.', 'error');
+    return;
+  }
+  const logs = allLogs();
+  if (!logs.length && questionnaires && !questionnaires.phq9 && !questionnaires.gad7) {
+    toast('There is nothing to print yet. Add a mood entry first.');
+    return;
+  }
+  $('printReport').replaceChildren(...buildPrintReport(logs, questionnaires, localDate()));
+  window.print();
+}
+
+/** On paper this screen is only the summary, so printing from the browser's own menu needs an explanation. */
+function explainPrinting() {
+  if ($('printReport').childNodes.length) return;
+  $('printReport').replaceChildren(el('p', {}, 'To print your mood summary, close this window and press "Print my summary" on the page.'));
+}
+
+// ---------- Start ----------
+
+export function initDashboard() {
+  const slider = $('formMood');
+  // Clicking the slider where it already stands is a choice too, but changes nothing, so the press itself counts.
+  // A click event does not: the browser also sends one when somebody clicks the words next to the slider.
+  for (const type of ['input', 'pointerdown']) slider.addEventListener(type, () => setMoodChosen(true));
+  slider.addEventListener('keydown', (event) => {
+    if (event.key !== ' ') return;
+    event.preventDefault();
+    setMoodChosen(true);
+  });
+  setMoodChosen(false);
+
+  $('moodForm').noValidate = true; // our own messages are calmer than the browser's
+  $('moodForm').addEventListener('submit', saveMood);
+  $('patternForm').addEventListener('submit', savePattern);
+  $('patternChipsRow').addEventListener('click', (event) => {
+    const chip = event.target?.closest?.('.dash-pattern-chip');
+    if (!chip) return;
+    const text = chip.getAttribute('data-pattern');
+    if (!text) return;
+    const input = $('patternInput');
+    input.value = text;
+    input.focus();
+  });
+  $('dashPrint').addEventListener('click', printSummary);
+
+  const isOpen = () => !$('dashboardView').hidden;
+  const refresh = () => {
+    render();
+    if (isOpen()) load();
+  };
+  window.addEventListener('mindcare:view', (event) => { if (event.detail.view === 'dashboardView') refresh(); });
+  // main.js sends entries that wait on this device, and says so with mindcare:mood-saved.
+  for (const type of ['mindcare:session', 'mindcare:online', 'mindcare:mood-saved']) window.addEventListener(type, refresh);
+  window.addEventListener('mindcare:signed-out', forget);
+  window.addEventListener('mindcare:erased', () => {
+    forget();
+    for (const id of ['moodForm', 'patternForm']) $(id).reset();
+    for (const id of ['formMessage', 'patternMessage']) setHidden($(id), true);
+    setMoodChosen(false);
+  });
+  window.addEventListener('beforeprint', () => { if (isOpen()) explainPrinting(); });
+  window.addEventListener('resize', () => { if (isOpen()) renderCharts(allLogs()); }); // the charts are drawn to fit
+  render();
+}

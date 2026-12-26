@@ -1,450 +1,132 @@
-# ============================================================
-# MindCare AI — NLP Engine
-# Port : 8002
-# Models: spaCy (Model 2) + VADER (Model 3)
-# ============================================================
+"""MindCare AI: language service (port 8002).
 
-import warnings
-warnings.filterwarnings("ignore")
+It lists the symptoms, warning signs and habits a message mentions, and measures its tone. VADER (tone) and spaCy
+(names and base words) are optional: without them those fields are empty, and /health says so.
+"""
+import sys
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated, Any, Dict, List
+
+_HERE = Path(__file__).resolve().parent
+for _folder in (_HERE, _HERE.parent / "shared"):
+    if str(_folder) not in sys.path:
+        sys.path.insert(0, str(_folder))
 
 from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from typing import Optional
-import re
-import unicodedata
-from datetime import datetime
+from pydantic import BaseModel, Field
 
-# ── VADER ───────────────────────────────────────────────────
-from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
+import language_rules as rules
+from settings import run_service, setup_logging
 
-# ── Optional NLTK & spaCy (with zero-crash fallback) ─────────
-try:
-    import spacy
+logger = setup_logging("nlp-engine")
+
+
+def load_vader():
+    """The tone meter, or None. A missing or broken package must not stop the service."""
     try:
-        nlp = spacy.load("en_core_web_sm")
+        from vaderSentiment.vaderSentiment import SentimentIntensityAnalyzer
+        return SentimentIntensityAnalyzer()
     except Exception:
-        nlp = None
-except ImportError:
-    nlp = None
-
-vader = SentimentIntensityAnalyzer()
-
-# ============================================================
-# FastAPI App
-# ============================================================
-
-app = FastAPI(
-    title       = "MindCare NLP Engine",
-    description = "spaCy + VADER text processing pipeline",
-    version     = "1.0.0",
-)
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins  = ["*"],
-    allow_methods  = ["*"],
-    allow_headers  = ["*"],
-)
-
-# ============================================================
-# CLINICAL KNOWLEDGE BASE
-# ============================================================
-
-# Symptoms related to mental health
-SYMPTOM_TERMS = [
-    "insomnia", "fatigue", "hopeless", "hopelessness",
-    "panic", "depersonalization", "derealization",
-    "racing heart", "chest tight", "chest pain",
-    "dizzy", "dizziness", "nausea", "trembling",
-    "sweating", "brain fog", "numb", "numbness",
-    "worthless", "empty", "lonely", "isolated",
-    "crying", "tearful", "anger", "irritable",
-    "exhausted", "restless", "withdrawn",
-    "concentration", "memory", "appetite",
-    "weight loss", "weight gain", "headache",
-]
-
-# Risk behaviors
-RISK_BEHAVIORS = [
-    "drinking more", "alcohol", "drugs",
-    "stopped eating", "not eating", "overeating",
-    "isolating", "avoiding everyone", "quit job",
-    "stopped sleeping", "sleeping too much",
-    "self medicating", "stopped medication",
-]
-
-# Reassurance seeking patterns
-REASSURANCE_PATTERNS = [
-    "am i okay", "is this normal",
-    "will i be okay", "is this serious",
-    "am i going crazy", "is this anxiety",
-    "can anxiety cause", "i googled",
-    "i looked up", "checked symptoms",
-    "went to doctor again", "went to er",
-    "called doctor", "checked my heart",
-    "checked my pulse", "took my blood pressure",
-]
-
-# Second flash patterns
-SECOND_FLASH_PATTERNS = [
-    "what if i faint", "what if i die",
-    "what if i lose control",
-    "what if something is wrong",
-    "need to escape", "have to leave",
-    "need to get out", "make it stop",
-    "tried to stop it", "fought it",
-    "tried to breathe through",
-    "tried to calm down",
-]
-
-# Safety behavior patterns
-SAFETY_BEHAVIOR_PATTERNS = [
-    "sit near exit", "near the door",
-    "always carry", "never go alone",
-    "need someone with me",
-    "won't go without", "avoid",
-    "checking my", "monitor my",
-    "keep checking",
-]
-
-# Five F reaction patterns
-FIVE_F_PATTERNS = {
-    "FIGHT" : [
-        "fought it", "fight the anxiety",
-        "battle the panic", "push through",
-        "force myself",
-    ],
-    "FLIGHT": [
-        "had to leave", "ran away",
-        "escaped", "got out of there",
-        "left immediately",
-    ],
-    "FREEZE": [
-        "froze", "couldn't move",
-        "paralyzed", "stuck", "frozen",
-    ],
-    "FAWN"  : [
-        "called for help", "needed someone",
-        "couldn't be alone", "called mom",
-        "called partner",
-    ],
-    "FIX"   : [
-        "tried breathing", "used technique",
-        "tried grounding", "took pill",
-        "used my tools",
-    ],
-}
-
-# Intent patterns
-INTENT_PATTERNS = {
-    "CRISIS_SIGNAL": [
-        "want to die", "kill myself",
-        "end my life", "suicide",
-        "self harm", "hurt myself",
-        "no reason to live",
-    ],
-    "REASSURANCE_SEEKING": REASSURANCE_PATTERNS,
-    "SECOND_FLASH"       : SECOND_FLASH_PATTERNS,
-    "SAFETY_BEHAVIOR"    : SAFETY_BEHAVIOR_PATTERNS,
-    "VENTING"            : [
-        "i feel", "i'm so", "feeling",
-        "can't cope", "struggling",
-        "overwhelmed", "exhausted",
-        "can't take",
-    ],
-    "HELP_SEEKING": [
-        "what should i do", "how do i",
-        "please help", "can you help",
-        "need advice", "what can i",
-    ],
-    "CHECK_IN": [
-        "feeling better", "good day",
-        "slept well", "less anxious",
-        "doing okay", "improved",
-        "had a good",
-    ],
-    "QUESTIONNAIRE": [
-        "phq", "questionnaire",
-        "assessment", "check my score",
-        "mental health test", "gad",
-    ],
-}
-
-# ============================================================
-# HELPER FUNCTIONS
-# ============================================================
-
-def normalize_text(text: str) -> str:
-    """Stage 1: Normalize unicode and whitespace."""
-    text = unicodedata.normalize("NFKD", text)
-    text = text.lower().strip()
-    text = re.sub(r"\s+", " ", text)
-    return text
+        logger.warning("VADER is not available, so no tone is measured.", exc_info=True)
+        return None
 
 
-def classify_intent(text_lower: str) -> str:
-    """Stage 6: Classify message intent."""
-    for intent, patterns in INTENT_PATTERNS.items():
-        if any(p in text_lower for p in patterns):
-            return intent
-    return "GENERAL"
+def load_spacy():
+    """The English spaCy model, or None. A missing or broken package must not stop the service."""
+    try:
+        import spacy
+        return spacy.load("en_core_web_sm")
+    except Exception as error:
+        logger.warning("spaCy is not available, so names and base words are left out (%s).", type(error).__name__)
+        return None
 
 
-def detect_patterns(text_lower: str) -> list:
-    """Detect all behavioral patterns."""
-    found = []
-
-    if any(p in text_lower
-           for p in REASSURANCE_PATTERNS):
-        found.append("REASSURANCE_SEEKING")
-
-    if any(p in text_lower
-           for p in SECOND_FLASH_PATTERNS):
-        found.append("SECOND_FLASH")
-
-    if any(p in text_lower
-           for p in SAFETY_BEHAVIOR_PATTERNS):
-        found.append("SAFETY_BEHAVIOR")
-
-    for f_type, patterns in FIVE_F_PATTERNS.items():
-        if any(p in text_lower for p in patterns):
-            found.append(f"FIVE_F_{f_type}")
-
-    return found
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.vader, app.state.spacy = load_vader(), load_spacy()
+    yield
 
 
-def extract_symptoms(text_lower: str) -> list:
-    """Extract clinical symptom terms."""
-    return [
-        s for s in SYMPTOM_TERMS
-        if s in text_lower
-    ]
+app = FastAPI(title="MindCare language service", lifespan=lifespan)
+
+Text = Annotated[str, Field(max_length=5000)]
 
 
-def extract_risk_behaviors(text_lower: str) -> list:
-    """Extract risk behavior terms."""
-    return [
-        r for r in RISK_BEHAVIORS
-        if r in text_lower
-    ]
+class AnalyzeRequest(BaseModel):
+    text: Text
 
 
-def get_severity_hint(
-    sentiment: float,
-    symptoms: list,
-    risk_behaviors: list
-) -> str:
-    """Estimate severity from text features."""
-    score = 0
-
-    # Sentiment contribution
-    if sentiment < -0.6:
-        score += 3
-    elif sentiment < -0.3:
-        score += 2
-    elif sentiment < 0:
-        score += 1
-
-    # Symptoms contribution
-    score += min(len(symptoms), 3)
-
-    # Risk behaviors
-    score += min(len(risk_behaviors) * 2, 4)
-
-    if score >= 7:
-        return "SEVERE"
-    elif score >= 4:
-        return "MODERATE"
-    elif score >= 1:
-        return "MILD"
-    else:
-        return "NORMAL"
+class BatchRequest(BaseModel):
+    texts: List[Text] = Field(max_length=50)
 
 
-def detect_polyvagal_hint(text_lower: str) -> str:
-    """Estimate polyvagal state from text."""
-    dorsal_signals = [
-        "feel nothing", "shut down", "numb",
-        "disconnected", "frozen", "empty",
-        "dissociated", "can't move",
-        "nothing matters", "unreal",
-        "depersonalization", "derealization",
-    ]
-    ventral_signals = [
-        "feeling better", "calm", "connected",
-        "laughed", "present", "good day",
-        "peaceful", "relaxed", "grateful",
-        "happy", "content",
-    ]
+def with_few_emojis(text: str, emojis: Dict[str, str]) -> str:
+    """The text with only its first 50 emojis. VADER turns each one into words and needs many seconds for thousands."""
+    kept, seen = [], 0
+    for character in text:
+        seen += character in emojis
+        if seen <= 50 or character not in emojis:
+            kept.append(character)
+    return "".join(kept)
 
-    if any(s in text_lower for s in dorsal_signals):
-        return "DORSAL_VAGAL"
-    if any(s in text_lower for s in ventral_signals):
-        return "VENTRAL_VAGAL"
-    return "SYMPATHETIC"
 
-# ============================================================
-# API MODELS
-# ============================================================
+def tone(text: str) -> Dict[str, Any]:
+    if app.state.vader is None or not text.strip():
+        return {"sentiment_vader": None, "sentiment_label": "UNKNOWN", "sentiment_detail": None}
+    # VADER only understands the straight apostrophe, and phones type the curly one.
+    scores = app.state.vader.polarity_scores(with_few_emojis(text.replace("\u2019", "'"), app.state.vader.emojis))
+    compound = round(scores["compound"], 4)
+    label = "POSITIVE" if compound >= 0.05 else "NEGATIVE" if compound <= -0.05 else "NEUTRAL"
+    detail = {"positive": scores["pos"], "neutral": scores["neu"], "negative": scores["neg"], "compound": compound}
+    return {"sentiment_vader": compound, "sentiment_label": label, "sentiment_detail": detail}
 
-class NLPRequest(BaseModel):
-    text       : str
-    session_id : Optional[str] = None
 
-class NLPResponse(BaseModel):
-    original_text    : str
-    normalized_text  : str
-    tokens           : list
-    entities         : list
-    symptoms         : list
-    risk_behaviors   : list
-    intent           : str
-    patterns_detected: list
-    polyvagal_hint   : str
-    severity_hint    : str
-    sentiment_vader  : float
-    sentiment_label  : str
-    sentiment_detail : dict
-    word_count       : int
-    processed_at     : str
-
-# ============================================================
-# API ROUTES
-# ============================================================
-
-@app.get("/")
-async def root():
+def words_and_names(text: str) -> Dict[str, Any]:
+    if app.state.spacy is None:
+        return {"tokens": [], "entities": []}
+    doc = app.state.spacy(text)  # the original text: names are recognised by their capital letters
     return {
-        "service": "MindCare NLP Engine",
-        "models" : ["spaCy en_core_web_sm",
-                    "VADER SentimentAnalyzer"],
-        "status" : "running",
+        "tokens": [t.lemma_.lower() for t in doc if not (t.is_stop or t.is_punct or t.is_space)],
+        "entities": [{"text": e.text, "label": e.label_} for e in doc.ents],
+    }
+
+
+def analyze(text: str) -> Dict[str, Any]:
+    plain = rules.plain(text)
+    symptoms = rules.find(rules.SYMPTOMS, plain)
+    risk_behaviors = rules.find(rules.RISK_BEHAVIORS, plain)
+    patterns = rules.find(rules.PATTERNS, plain)
+    return {
+        "symptoms": symptoms,
+        "risk_behaviors": risk_behaviors,
+        "intent": rules.intent_of(plain, patterns, symptoms, risk_behaviors),
+        "patterns_detected": patterns,
+        "polyvagal_hint": rules.polyvagal_hint(plain, symptoms),
+        **tone(text),
+        **words_and_names(text),
+        "word_count": len(text.split()),
     }
 
 
 @app.get("/health")
-async def health():
-    return {
-        "status"         : "healthy",
-        "service"        : "nlp-engine",
-        "spacy_model"    : "en_core_web_sm",
-        "vader"          : "ready",
-        "symptom_terms"  : len(SYMPTOM_TERMS),
-        "intent_classes" : len(INTENT_PATTERNS),
-    }
+def health() -> Dict[str, Any]:
+    has_vader, has_spacy = app.state.vader is not None, app.state.spacy is not None
+    missing = [name for name, ready in (("tone", has_vader), ("names", has_spacy)) if not ready]
+    detail = "Everything is ready." if not missing else f"The word rules are ready. Not measured: {' and '.join(missing)}."
+    return {"status": "healthy" if has_vader else "degraded", "service": "nlp-engine", "vader": has_vader, "spacy": has_spacy, "detail": detail}
 
 
-@app.post("/nlp/analyze",
-          response_model=NLPResponse)
-async def analyze(req: NLPRequest):
-
-    text = req.text
-
-    # ── Stage 1: Normalize ──────────────────────────────────
-    normalized = normalize_text(text)
-
-    # ── Stage 2-5: spaCy / Pure-Python pipeline ─────────────
-    if nlp is not None:
-        doc = nlp(normalized)
-        tokens = [
-            token.lemma_
-            for token in doc
-            if not token.is_stop
-            and not token.is_punct
-            and len(token.text) > 2
-        ]
-        entities = [
-            {"text": ent.text, "label": ent.label_}
-            for ent in doc.ents
-        ]
-    else:
-        raw_words = re.findall(r'\b[a-zA-Z]{3,}\b', normalized.lower())
-        stopwords = {"the", "and", "is", "in", "to", "of", "it", "with", "as", "for", "on", "at", "by", "this", "that", "from", "are", "was", "were", "been"}
-        tokens = [w for w in raw_words if w not in stopwords]
-        entities = []
-
-    # ── Clinical extractions ─────────────────────────────────
-    symptoms       = extract_symptoms(normalized)
-    risk_behaviors = extract_risk_behaviors(normalized)
-
-    # ── Stage 6: Intent ──────────────────────────────────────
-    intent = classify_intent(normalized)
-
-    # ── Stage 7: Behavioral patterns ─────────────────────────
-    patterns = detect_patterns(normalized)
-
-    # ── VADER Sentiment ──────────────────────────────────────
-    vs       = vader.polarity_scores(text)
-    compound = round(vs["compound"], 4)
-
-    if compound >= 0.05:
-        label = "POSITIVE"
-    elif compound <= -0.05:
-        label = "NEGATIVE"
-    else:
-        label = "NEUTRAL"
-
-    # ── Polyvagal hint ───────────────────────────────────────
-    pv_hint = detect_polyvagal_hint(normalized)
-
-    # ── Severity hint ────────────────────────────────────────
-    sev_hint = get_severity_hint(
-        compound, symptoms, risk_behaviors
-    )
-
-    return NLPResponse(
-        original_text     = text,
-        normalized_text   = normalized,
-        tokens            = tokens[:20],
-        entities          = entities,
-        symptoms          = symptoms,
-        risk_behaviors    = risk_behaviors,
-        intent            = intent,
-        patterns_detected = patterns,
-        polyvagal_hint    = pv_hint,
-        severity_hint     = sev_hint,
-        sentiment_vader   = compound,
-        sentiment_label   = label,
-        sentiment_detail  = {
-            "positive": round(vs["pos"], 4),
-            "negative": round(vs["neg"], 4),
-            "neutral" : round(vs["neu"], 4),
-            "compound": compound,
-        },
-        word_count        = len(text.split()),
-        processed_at      = datetime.utcnow().isoformat(),
-    )
+# Plain "def" on purpose: FastAPI runs these in a worker thread, so a long text never blocks other requests.
+@app.post("/nlp/analyze")
+def nlp_analyze(request: AnalyzeRequest) -> Dict[str, Any]:
+    return analyze(request.text)
 
 
 @app.post("/nlp/batch")
-async def batch_analyze(texts: list[str]):
-    """Analyze multiple texts at once."""
-    results = []
-    for text in texts:
-        normalized = normalize_text(text)
-        vs         = vader.polarity_scores(text)
-        compound   = round(vs["compound"], 4)
-        intent     = classify_intent(normalized)
-        symptoms   = extract_symptoms(normalized)
+def nlp_batch(request: BatchRequest) -> Dict[str, Any]:
+    return {"results": [analyze(text) for text in request.texts], "count": len(request.texts)}
 
-        results.append({
-            "text"     : text[:60],
-            "intent"   : intent,
-            "sentiment": compound,
-            "symptoms" : symptoms,
-        })
-    return {"results": results, "count": len(results)}
-
-# ============================================================
-# RUN
-# ============================================================
 
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(
-        "main:app",
-        host   = "0.0.0.0",
-        port   = 8002,
-        reload = False,
-    )
+    run_service(app, 8002)

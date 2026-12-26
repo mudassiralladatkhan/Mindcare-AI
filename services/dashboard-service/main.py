@@ -1,397 +1,310 @@
-# ============================================================
-# MindCare AI — Analytics & Clinical Dashboard Service
-# Port : 8006
-# Role : Aggregates longitudinal sentiment curves, PHQ-9 / GAD-7
-#        clinical improvement metrics, and therapist risk triage.
-# ============================================================
+"""MindCare dashboard service (port 8006): what a signed-in therapist can see.
 
-import os
+It reads the database that the gateway writes, and changes only one thing: marking an alert as seen.
+"""
+from __future__ import annotations
+
+import sys
 import uuid
-import logging
-from typing import Dict, Any, List, Optional
-from datetime import datetime, timedelta
+from contextlib import asynccontextmanager
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Annotated, Any, AsyncIterator, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException, Query
+_HERE = Path(__file__).resolve().parent
+for _folder in (_HERE, _HERE.parent / "shared"):
+    if str(_folder) not in sys.path:
+        sys.path.insert(0, str(_folder))
+
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-logger = logging.getLogger("dashboard-service")
+from auth import TherapistLogin, require_therapist
+from database import (ChatSession, CrisisEvent, DailyMoodLog, GAD7Response, Patient, PHQ9Response, create_engine_for,
+                      session_factory, utcnow)
+from settings import allowed_origins, run_service, setup_logging
 
-app = FastAPI(
-    title="MindCare Analytics & Clinical Dashboard Service",
-    description="Microservice providing patient mood trajectories, clinical improvement tracking, and therapist risk triage",
-    version="2.0.0",
-)
+logger = setup_logging("dashboard-service")
 
-CORS_ORIGINS_RAW = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000")
-ALLOWED_ORIGINS = [orig.strip() for orig in CORS_ORIGINS_RAW.split(",") if orig.strip()]
-if "*" in ALLOWED_ORIGINS:
-    ALLOWED_ORIGINS = ["*"]
-
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=ALLOWED_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-    allow_headers=["*"],
-)
-
-# Database Connection setup
-DATABASE_URL = os.getenv("DATABASE_URL")
-if not DATABASE_URL or "localhost:5432" in DATABASE_URL:
-    input_svc_db = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "input-service", "mindcare.db"))
-    local_db = os.path.abspath(os.path.join(os.path.dirname(__file__), "mindcare.db"))
-    db_file = input_svc_db if os.path.exists(input_svc_db) else local_db
-    DATABASE_URL = f"sqlite+aiosqlite:///{db_file}"
-    logger.info(f"Dashboard Service using SQLite database at: {db_file}")
-else:
-    if DATABASE_URL.startswith("postgresql://"):
-        DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+asyncpg://", 1)
-    elif DATABASE_URL.startswith("postgres://"):
-        DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+asyncpg://", 1)
-
-connect_args = {"check_same_thread": False} if "sqlite" in DATABASE_URL else {}
-engine = create_async_engine(DATABASE_URL, echo=False, connect_args=connect_args)
-AsyncSessionLocal = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+DATABASE_PROBLEM = "The database cannot be read right now, so this information is missing. Please try again in a moment."
+RISK_LEVELS = ["NONE", "MILD", "MODERATE", "SEVERE", "CRITICAL"]  # calmest first
+MOOD_ENTRIES_SHOWN = 30
 
 
-# ── Schemas ─────────────────────────────────────────────────
-class MoodDataPoint(BaseModel):
-    date: str
-    day: str
-    sentiment_polarity: float
-    polyvagal_state: str
-    phq9_score: Optional[int] = None
-    gad7_score: Optional[int] = None
-    sleep_hours: Optional[float] = None
-    stress_level: Optional[int] = None
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    # The gateway creates the tables. If it has not started yet, requests here answer 503 until it has.
+    engine = create_engine_for()
+    app.state.sessions = session_factory(engine)
+    app.state.login = TherapistLogin()
+    yield
+    await engine.dispose()
 
 
-class PatientDashboardResponse(BaseModel):
-    patient_id: str
-    weekly_trajectory: List[MoodDataPoint]
-    current_phq9: Optional[int] = None
-    current_gad7: Optional[int] = None
-    phq9_baseline: Optional[int] = None
-    phq9_drop: int = 0
-    clinical_improvement_milestone: bool = False
-    somatic_streak_days: int = 0
-    dominant_polyvagal_state: str = "PENDING_CHECKIN"
-    is_empty_state: bool = False
-    empty_state_notice: Optional[str] = None
-    is_demo_fixture: bool = False
+app = FastAPI(title="MindCare dashboard service", lifespan=lifespan)
+app.add_middleware(CORSMiddleware, allow_origins=allowed_origins(), allow_methods=["GET", "POST"],
+                   allow_headers=["Authorization", "Content-Type"])
 
 
-class TherapistTriageItem(BaseModel):
-    patient_id: str
-    name: Optional[str] = "Anonymous Patient"
-    primary_condition: str
-    risk_level: str
-    phq9_score: Optional[int] = None
-    gad7_score: Optional[int] = None
-    polyvagal_state: str
-    crisis_flag: bool
-    last_active: str
-    is_demo_fixture: bool = False
+@app.exception_handler(SQLAlchemyError)
+async def database_failed(_request: Request, error: SQLAlchemyError) -> JSONResponse:
+    # An empty list here would look like "nobody is at risk", so a failure must be visible.
+    logger.error("Database problem: %s", error)
+    return JSONResponse(status_code=503, content={"detail": DATABASE_PROBLEM})
 
 
-# ── Database Helpers ────────────────────────────────────────
-async def query_patient_real_data(patient_id: str):
-    """
-    Query real persisted daily mood logs and assessment records for the specified patient.
-    """
-    async with AsyncSessionLocal() as session:
+async def open_database(request: Request) -> AsyncIterator[AsyncSession]:
+    async with request.app.state.sessions() as db:
         try:
-            # 1. Query daily mood logs
-            log_res = await session.execute(
-                text("SELECT date, mood_score, sleep_hours, sleep_quality, stress_level FROM daily_mood_logs WHERE patient_id = :pid ORDER BY date DESC LIMIT 14"),
-                {"pid": patient_id}
-            )
-            mood_rows = log_res.fetchall()
-
-            # 2. Query latest PHQ-9 score
-            phq_res = await session.execute(
-                text("SELECT total_score, created_at FROM phq9_responses WHERE patient_id = :pid ORDER BY created_at DESC LIMIT 2"),
-                {"pid": patient_id}
-            )
-            phq_rows = phq_res.fetchall()
-
-            # 3. Query latest GAD-7 score
-            gad_res = await session.execute(
-                text("SELECT total_score, created_at FROM gad7_responses WHERE patient_id = :pid ORDER BY created_at DESC LIMIT 1"),
-                {"pid": patient_id}
-            )
-            gad_rows = gad_res.fetchall()
-
-            return {
-                "mood_logs": mood_rows,
-                "phq_rows": phq_rows,
-                "gad_rows": gad_rows
-            }
-        except Exception as e:
-            logger.warning(f"Database query error for patient {patient_id}: {e}")
-            return None
+            await db.connection()
+        except Exception as error:  # a failed PostgreSQL connection is not always reported as a SQLAlchemyError
+            logger.error("Cannot connect to the database: %s", error)
+            raise HTTPException(status_code=503, detail=DATABASE_PROBLEM) from None
+        yield db
 
 
-# ── API Routes ──────────────────────────────────────────────
-@app.get("/")
-async def root():
+Database = Annotated[AsyncSession, Depends(open_database)]
+
+
+def therapist_only(authorization: Annotated[Optional[str], Header()] = None) -> None:
+    require_therapist(authorization)
+
+
+# Every route added to this router needs a therapist token.
+therapist = APIRouter(prefix="/api/dashboard", dependencies=[Depends(therapist_only)])
+
+
+def label_for(patient_id: uuid.UUID) -> str:
+    """People have no names here. A short piece of their random id is enough to tell them apart."""
+    return f"Patient {patient_id.hex[:6].upper()}"
+
+
+def risk_from_score(score: int) -> str:
+    """The usual cut-off points, which are the same for PHQ-9 and GAD-7."""
+    return "SEVERE" if score >= 15 else "MODERATE" if score >= 10 else "MILD" if score >= 5 else "NONE"
+
+
+def self_harm_answer(phq9: PHQ9Response) -> Optional[int]:
+    return phq9.answers[8] if len(phq9.answers) == 9 else None
+
+
+def risk_level(open_levels: List[str], last_alert: Optional[CrisisEvent], phq9: Optional[PHQ9Response],
+               gad7: Optional[GAD7Response], chat: Optional[ChatSession]) -> str:
+    """The most worrying sign we have about a person.
+
+    This only decides who comes first in the list. It is not a clinical score and must not be shown as one.
+    """
+    signs = ["NONE"] + ["CRITICAL" if level == "CRITICAL" else "SEVERE" for level in open_levels]
+    if phq9:
+        signs.append(risk_from_score(phq9.total_score))
+        if self_harm_answer(phq9):
+            signs.append("SEVERE")
+    if gad7:
+        signs.append(risk_from_score(gad7.total_score))
+    if chat and chat.severity in RISK_LEVELS:
+        all_seen = last_alert is not None and not open_levels
+        signs.append("SEVERE" if chat.severity == "CRITICAL" and all_seen else chat.severity)
+    return max(signs, key=RISK_LEVELS.index)
+
+
+def triage_row(patient: Patient, open_levels: List[str], last_alert: Optional[CrisisEvent], phq9: Optional[PHQ9Response],
+               first_phq9: Optional[PHQ9Response], gad7: Optional[GAD7Response], chat: Optional[ChatSession]) -> Dict[str, Any]:
     return {
-        "service": "MindCare Dashboard Service",
-        "port": 8006,
-        "status": "running",
-        "database_connected": True,
-        "endpoints": [
-            "/health",
-            "/api/dashboard/patient/{patient_id}/mood-trend",
-            "/api/dashboard/therapist/triage",
-            "/api/dashboard/therapist/crisis-log",
-        ],
+        "patient_id": str(patient.patient_id),
+        "label": label_for(patient.patient_id),
+        "risk_level": risk_level(open_levels, last_alert, phq9, gad7, chat),
+        "open_alerts": len(open_levels),
+        "last_alert": last_alert and {
+            "event_id": str(last_alert.event_id), "level": last_alert.level, "category": last_alert.category,
+            "trigger_type": last_alert.trigger_type, "created_at": last_alert.created_at,
+        },
+        "condition": chat.condition if chat else None,
+        "severity": chat.severity if chat else None,
+        "polyvagal_state": chat.polyvagal_state if chat else None,
+        "phq9": phq9 and {
+            "score": phq9.total_score, "severity": phq9.severity_label, "self_harm_answer": self_harm_answer(phq9),
+            "taken_at": phq9.taken_at, "change_since_first": score_change(first_phq9, phq9),
+        },
+        "gad7": gad7 and {"score": gad7.total_score, "severity": gad7.severity_label, "taken_at": gad7.taken_at},
+        "last_active": patient.last_active,
     }
+
+
+def score_change(first: Optional[PHQ9Response], latest: Optional[PHQ9Response]) -> Optional[int]:
+    """Below zero means fewer symptoms than the first time. None when there is nothing to compare."""
+    if first is None or latest is None or first.response_id == latest.response_id:
+        return None
+    return latest.total_score - first.total_score
+
+
+def most_urgent_first(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    long_ago = datetime.min.replace(tzinfo=timezone.utc)
+    return sorted(rows, reverse=True, key=lambda row: (
+        RISK_LEVELS.index(row["risk_level"]), row["last_alert"]["created_at"] if row["last_alert"] else long_ago, row["last_active"]))
+
+
+def event_row(event: CrisisEvent) -> Dict[str, Any]:
+    return {
+        "event_id": str(event.event_id), "patient_id": str(event.patient_id), "label": label_for(event.patient_id),
+        "source": event.source, "category": event.category, "level": event.level, "trigger_type": event.trigger_type,
+        "trigger_text": event.trigger_text, "created_at": event.created_at, "acknowledged_at": event.acknowledged_at,
+    }
+
+
+def checkin_streak(days: List[date], today: date) -> int:
+    """How many days in a row have a check-in, up to today or yesterday. Several check-ins on one day count once.
+
+    Days are the person's own calendar days and today is in UTC. India is ahead of UTC, so "tomorrow" can be right.
+    """
+    checked_in = {day for day in days if day <= today + timedelta(days=1)}
+    if not checked_in or max(checked_in) < today - timedelta(days=1):
+        return 0
+    day, streak = max(checked_in), 0
+    while day in checked_in:
+        streak += 1
+        day -= timedelta(days=1)
+    return streak
+
+
+async def first_per_person(db: AsyncSession, table: Any, order: Any, *conditions: Any) -> Dict[uuid.UUID, Any]:
+    """The first row of each person in the given order, with one query for everybody."""
+    place = func.row_number().over(partition_by=table.patient_id, order_by=order).label("place")
+    numbered = select(table, place).where(*conditions).subquery()
+    rows = await db.scalars(select(aliased(table, numbered)).where(numbered.c.place == 1))
+    return {row.patient_id: row for row in rows}
+
+
+class LoginRequest(BaseModel):
+    password: str = Field(max_length=5000)
 
 
 @app.get("/health")
-async def health():
-    db_ok = False
+async def health(request: Request) -> Dict[str, str]:
     try:
-        async with AsyncSessionLocal() as session:
-            await session.execute(text("SELECT 1"))
-            db_ok = True
-    except Exception as e:
-        logger.warning(f"Health DB check failed: {e}")
+        async with request.app.state.sessions() as db:
+            await db.execute(select(Patient.patient_id).limit(1))  # a real table: an empty database is not usable
+        connected = True
+    except Exception as error:
+        logger.warning("Health check could not read the database: %s", error)
+        connected = False
+    return {"status": "healthy" if connected else "degraded", "service": "dashboard-service",
+            "database": "connected" if connected else "unavailable"}
 
+
+@app.get("/api/dashboard/status")
+async def status() -> Dict[str, bool]:
+    return {"sign_in_ready": TherapistLogin.enabled()}
+
+
+@app.post("/api/dashboard/login")
+async def login(body: LoginRequest, request: Request) -> Dict[str, str]:
+    return {"access_token": request.app.state.login.sign_in(body.password)}
+
+
+@therapist.get("/therapist/triage")
+async def triage(db: Database) -> Dict[str, Any]:
+    patients = (await db.scalars(select(Patient))).all()
+    open_levels: Dict[uuid.UUID, List[str]] = {}
+    for patient_id, level in await db.execute(
+            select(CrisisEvent.patient_id, CrisisEvent.level).where(CrisisEvent.acknowledged_at.is_(None))):
+        open_levels.setdefault(patient_id, []).append(level)
+    last_alert = await first_per_person(db, CrisisEvent, CrisisEvent.created_at.desc())
+    phq9 = await first_per_person(db, PHQ9Response, PHQ9Response.taken_at.desc())
+    first_phq9 = await first_per_person(db, PHQ9Response, PHQ9Response.taken_at)
+    gad7 = await first_per_person(db, GAD7Response, GAD7Response.taken_at.desc())
+    # A chat that was only just opened has no analysis yet and must not hide what the one before it showed.
+    chat = await first_per_person(db, ChatSession, ChatSession.started_at.desc(), ChatSession.severity.is_not(None))
+    rows = [triage_row(p, open_levels.get(p.patient_id, []), last_alert.get(p.patient_id), phq9.get(p.patient_id),
+                       first_phq9.get(p.patient_id), gad7.get(p.patient_id), chat.get(p.patient_id)) for p in patients]
+    return {"patients": most_urgent_first(rows), "total": len(rows)}
+
+
+@therapist.get("/patient/{patient_id}/mood-trend")
+async def mood_trend(patient_id: uuid.UUID, db: Database) -> Dict[str, Any]:
+    if await db.get(Patient, patient_id) is None:
+        raise HTTPException(status_code=404, detail="This person was not found. They may have deleted their data.")
+    logs = (await db.scalars(select(DailyMoodLog).where(DailyMoodLog.patient_id == patient_id)
+                             .order_by(DailyMoodLog.log_date.desc(), DailyMoodLog.created_at.desc())
+                             .limit(MOOD_ENTRIES_SHOWN))).all()
+    log_dates = (await db.scalars(select(DailyMoodLog.log_date).where(DailyMoodLog.patient_id == patient_id).distinct())).all()
+    phq9 = (await db.scalars(select(PHQ9Response).where(PHQ9Response.patient_id == patient_id).order_by(PHQ9Response.taken_at))).all()
+    gad7 = (await db.scalars(select(GAD7Response).where(GAD7Response.patient_id == patient_id).order_by(GAD7Response.taken_at))).all()
+    change = score_change(phq9[0], phq9[-1]) if phq9 else None
     return {
-        "status": "healthy" if db_ok else "degraded",
-        "service": "dashboard-service",
-        "port": 8006,
-        "database_connected": db_ok,
+        "patient_id": str(patient_id),
+        "label": label_for(patient_id),
+        "days": [{"date": log.log_date, "mood_score": log.mood_score, "sleep_hours": log.sleep_hours,
+                  "stress_level": log.stress_level} for log in reversed(logs)],
+        "phq9": [{"taken_at": r.taken_at, "score": r.total_score} for r in phq9],
+        "gad7": [{"taken_at": r.taken_at, "score": r.total_score} for r in gad7],
+        "phq9_first": phq9[0].total_score if phq9 else None,
+        "phq9_latest": phq9[-1].total_score if phq9 else None,
+        "phq9_change": change,
+        "improved_by_5_or_more": change is not None and change <= -5,
+        "checkin_streak_days": checkin_streak(list(log_dates), utcnow().date()),
     }
 
 
-@app.get("/api/dashboard/patient/{patient_id}/mood-trend", response_model=PatientDashboardResponse)
-async def get_patient_mood_trend(
-    patient_id: str,
-    demo_fixture: bool = Query(False, description="Explicitly load synthetic development fixtures")
-):
-    """
-    Returns authentic 7-day longitudinal sentiment polarity curve,
-    progress towards clinical improvement milestone, and somatic streak from real persisted data.
-    If no data exists, renders a transparent empty state rather than fabricated numbers.
-    """
-    real_data = await query_patient_real_data(patient_id)
-
-    if real_data and (real_data["mood_logs"] or real_data["phq_rows"]):
-        # Build authentic trajectory from real records
-        days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        trajectory: List[MoodDataPoint] = []
-        for row in reversed(real_data["mood_logs"][:7]):
-            d_str = str(row[0])
-            try:
-                d_obj = datetime.strptime(d_str[:10], "%Y-%m-%d")
-                day_name = days[d_obj.weekday()]
-            except Exception:
-                day_name = "Day"
-            
-            # Mood score 1-10 mapped to polarity -1.0 to 1.0
-            mood_val = row[1] or 5
-            polarity = round((mood_val - 5.5) / 4.5, 2)
-            poly_state = "VENTRAL_VAGAL" if mood_val >= 6 else "SYMPATHETIC" if (row[4] or 1) >= 3 else "DORSAL_VAGAL"
-            
-            trajectory.append(MoodDataPoint(
-                date=d_str[:10],
-                day=day_name,
-                sentiment_polarity=polarity,
-                polyvagal_state=poly_state,
-                sleep_hours=row[2],
-                stress_level=row[4]
-            ))
-
-        # PHQ-9 Baseline & Drop
-        current_phq9 = real_data["phq_rows"][0][0] if real_data["phq_rows"] else None
-        baseline_phq9 = real_data["phq_rows"][-1][0] if len(real_data["phq_rows"]) > 1 else current_phq9
-        phq9_drop = (baseline_phq9 - current_phq9) if (baseline_phq9 is not None and current_phq9 is not None) else 0
-
-        current_gad7 = real_data["gad_rows"][0][0] if real_data["gad_rows"] else None
-
-        return PatientDashboardResponse(
-            patient_id=patient_id,
-            weekly_trajectory=trajectory,
-            current_phq9=current_phq9,
-            current_gad7=current_gad7,
-            phq9_baseline=baseline_phq9,
-            phq9_drop=phq9_drop,
-            clinical_improvement_milestone=(phq9_drop >= 5),
-            somatic_streak_days=len(trajectory),
-            dominant_polyvagal_state=trajectory[-1].polyvagal_state if trajectory else "VENTRAL_VAGAL",
-            is_empty_state=False,
-            is_demo_fixture=False
-        )
-
-    # If demo fixture explicitly requested for dev demonstration
-    if demo_fixture:
-        now = datetime.utcnow()
-        days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
-        trajectory = [
-            MoodDataPoint(
-                date=(now - timedelta(days=6 - i)).strftime("%Y-%m-%d"),
-                day=days[i % 7],
-                sentiment_polarity=round(-0.4 + (i * 0.175), 2),
-                polyvagal_state="VENTRAL_VAGAL" if i >= 3 else "SYMPATHETIC",
-                phq9_score=18 - i,
-                gad7_score=15 - i,
-                sleep_hours=6.0 + (i * 0.25),
-                stress_level=max(1, 4 - (i // 2))
-            )
-            for i in range(7)
-        ]
-        return PatientDashboardResponse(
-            patient_id=patient_id,
-            weekly_trajectory=trajectory,
-            current_phq9=12,
-            current_gad7=9,
-            phq9_baseline=18,
-            phq9_drop=6,
-            clinical_improvement_milestone=True,
-            somatic_streak_days=4,
-            dominant_polyvagal_state="VENTRAL_VAGAL",
-            is_empty_state=False,
-            is_demo_fixture=True,
-            empty_state_notice="Displaying seeded development fixture for interface demonstration."
-        )
-
-    # Truthful Transparent Empty State
-    return PatientDashboardResponse(
-        patient_id=patient_id,
-        weekly_trajectory=[],
-        current_phq9=None,
-        current_gad7=None,
-        phq9_baseline=None,
-        phq9_drop=0,
-        clinical_improvement_milestone=False,
-        somatic_streak_days=0,
-        dominant_polyvagal_state="AWAITING_INPUT",
-        is_empty_state=True,
-        empty_state_notice="No mood check-ins or assessment scores recorded yet for this patient. Please complete a daily check-in or assessment to view your longitudinal trajectory.",
-        is_demo_fixture=False
-    )
+@therapist.get("/therapist/crisis-log")
+async def crisis_log(db: Database, open_only: bool = False) -> Dict[str, Any]:
+    query = select(CrisisEvent).order_by(CrisisEvent.created_at.desc())
+    if open_only:
+        query = query.where(CrisisEvent.acknowledged_at.is_(None))
+    return {"events": [event_row(event) for event in await db.scalars(query)]}
 
 
-@app.get("/api/dashboard/therapist/triage", response_model=List[TherapistTriageItem])
-async def get_therapist_triage(
-    demo_fixtures: bool = Query(False, description="Set True to load clearly labelled development fixtures")
-):
-    """
-    Returns risk-stratified patient triage board for clinicians
-    (Critical, Severe, Moderate, Mild, Normal).
-    """
-    real_items: List[TherapistTriageItem] = []
+@therapist.post("/therapist/crisis-log/{event_id}/acknowledge")
+async def acknowledge(event_id: uuid.UUID, db: Database) -> Dict[str, Any]:
+    event = await db.get(CrisisEvent, event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="This alert was not found. The person may have deleted their data.")
+    if event.acknowledged_at is None:  # a second click keeps the time of the first
+        event.acknowledged_at = utcnow()
+        await db.commit()
+    return {"event_id": str(event.event_id), "acknowledged_at": event.acknowledged_at}
 
-    try:
-        async with AsyncSessionLocal() as session:
-            # Query recent sessions with severity or crisis flags
-            res = await session.execute(
-                text("""
-                    SELECT s.patient_id, s.condition, s.severity, s.polyvagal_state, s.crisis_flag, s.started_at,
-                           p.name
-                    FROM sessions s
-                    LEFT JOIN patients p ON s.patient_id = p.patient_id
-                    WHERE s.started_at IS NOT NULL
-                    ORDER BY s.started_at DESC LIMIT 10
-                """)
-            )
-            rows = res.fetchall()
-            for r in rows:
-                real_items.append(TherapistTriageItem(
-                    patient_id=str(r[0]),
-                    name=r[6] or f"Patient {str(r[0])[:6]}",
-                    primary_condition=r[1] or "Clinical Ingestion",
-                    risk_level=r[2] or "MILD",
-                    polyvagal_state=r[3] or "SYMPATHETIC",
-                    crisis_flag=bool(r[4]),
-                    last_active="Active recently",
-                    is_demo_fixture=False
-                ))
-    except Exception as e:
-        logger.warning(f"Error querying therapist triage: {e}")
 
-    if real_items:
-        return real_items
-
-    if not demo_fixtures:
-        return []
-
-    # Clearly labelled development fixtures
-    return [
-        TherapistTriageItem(
-            patient_id="PT-9041 [DEV_FIXTURE]",
-            name="Simulated Patient 9041",
-            primary_condition="Panic Disorder",
-            risk_level="CRITICAL",
-            phq9_score=21,
-            gad7_score=19,
-            polyvagal_state="SYMPATHETIC",
-            crisis_flag=True,
-            last_active="10 mins ago",
-            is_demo_fixture=True
-        ),
-        TherapistTriageItem(
-            patient_id="PT-8812 [DEV_FIXTURE]",
-            name="Simulated Patient 8812",
-            primary_condition="Major Depression",
-            risk_level="SEVERE",
-            phq9_score=16,
-            gad7_score=12,
-            polyvagal_state="DORSAL_VAGAL",
-            crisis_flag=False,
-            last_active="1 hour ago",
-            is_demo_fixture=True
-        ),
-        TherapistTriageItem(
-            patient_id="PT-7640 [DEV_FIXTURE]",
-            name="Simulated Patient 7640",
-            primary_condition="Severe Burnout / Stress",
-            risk_level="MODERATE",
-            phq9_score=11,
-            gad7_score=14,
-            polyvagal_state="SYMPATHETIC",
-            crisis_flag=False,
-            last_active="3 hours ago",
-            is_demo_fixture=True
-        )
+@app.get("/api/dashboard/sample")
+async def sample() -> Dict[str, Any]:
+    """Invented people, built with the same code as the real list so that both always have the same shape."""
+    now = utcnow()
+    people = [Patient(patient_id=uuid.UUID(int=n), last_active=now - timedelta(hours=n)) for n in (1, 2, 3)]
+    ids = [p.patient_id for p in people]
+    urgent = CrisisEvent(event_id=uuid.UUID(int=1), patient_id=ids[0], source="chat", category="SELF", level="CRITICAL",
+                         trigger_type="EXPLICIT", trigger_text="(invented example of a message that raised an alert)",
+                         created_at=now - timedelta(hours=1))
+    seen = CrisisEvent(event_id=uuid.UUID(int=2), patient_id=ids[1], source="chat", category="THIRD_PARTY", level="HIGH",
+                       trigger_type="THIRD_PARTY_REPORT", trigger_text="(invented example of a message about a worried friend)",
+                       created_at=now - timedelta(days=2), acknowledged_at=now - timedelta(days=1))
+    first = PHQ9Response(response_id=uuid.UUID(int=1), answers=[2, 2, 2, 2, 2, 2, 2, 2, 0], total_score=16,
+                         severity_label="Moderately severe", taken_at=now - timedelta(days=30))
+    latest = PHQ9Response(response_id=uuid.UUID(int=2), answers=[2, 1, 1, 2, 1, 1, 1, 1, 0], total_score=10,
+                          severity_label="Moderate", taken_at=now - timedelta(days=2))
+    anxiety = GAD7Response(total_score=7, severity_label="Mild", taken_at=now - timedelta(days=3))
+    rows = [
+        triage_row(people[0], ["CRITICAL"], urgent, None, None, None,
+                   ChatSession(condition="Depression", severity="CRITICAL", polyvagal_state="DORSAL_VAGAL")),
+        triage_row(people[1], [], seen, latest, first, None,
+                   ChatSession(condition="Stress", severity="MODERATE", polyvagal_state="SYMPATHETIC")),
+        triage_row(people[2], [], None, None, None, anxiety,
+                   ChatSession(condition="Anxiety", severity="MILD", polyvagal_state="SYMPATHETIC")),
     ]
+    events = [event_row(urgent), event_row(seen)]
+    for row in rows + events:
+        number = uuid.UUID(row["patient_id"]).int
+        row.update(patient_id=f"sample-{number}", label=f"Sample patient {number}")
+    return {"sample": True, "notice": "These people are invented, to show how this page works. Nobody here is real.",
+            "patients": rows, "events": events}
 
 
-@app.get("/api/dashboard/therapist/crisis-log")
-async def get_crisis_event_log():
-    """
-    Returns audited crisis trigger log with timestamps and actions taken from database.
-    """
-    events = []
-    try:
-        async with AsyncSessionLocal() as session:
-            res = await session.execute(
-                text("SELECT event_id, patient_id, timestamp, trigger_text, trigger_type, action_taken, acknowledged FROM crisis_events ORDER BY timestamp DESC LIMIT 20")
-            )
-            rows = res.fetchall()
-            for r in rows:
-                events.append({
-                    "event_id": str(r[0]),
-                    "patient_id": str(r[1]),
-                    "timestamp": r[2].isoformat() if hasattr(r[2], "isoformat") else str(r[2]),
-                    "trigger_text": r[3],
-                    "trigger_type": r[4],
-                    "action_taken": r[5],
-                    "acknowledged": bool(r[6]),
-                })
-    except Exception as e:
-        logger.warning(f"Error querying crisis events: {e}")
-
-    return events
+app.include_router(therapist)
 
 
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8006, reload=False)
+    run_service(app, 8006)

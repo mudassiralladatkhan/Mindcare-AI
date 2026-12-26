@@ -1,0 +1,22 @@
+# Kept out of every image: private data, things that are mounted or installed later, and files only developers need.
+.git
+.env
+.env.*
+data
+models
+dev
+.code-review-graph
+.venv
+venv
+tests
+frontend/tests
+frontend/dist
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+**/test_*.py
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/*.log
+**/.jwt_secret

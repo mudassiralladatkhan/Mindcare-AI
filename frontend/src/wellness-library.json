@@ -1,0 +1,281 @@
+{
+  "categories": [
+    "BREATHWORK",
+    "SOMATIC",
+    "JOURNALING"
+  ],
+  "exercises": [
+    {
+      "id": "physio_sigh",
+      "title": "Double Breath In, Long Breath Out",
+      "category": "BREATHWORK",
+      "duration_mins": 2,
+      "target_need": "ACUTE_PANIC",
+      "description": "Two breaths in through the nose, then one long, slow breath out. It is also called a physiological sigh.",
+      "steps": [
+        "Breathe in through your nose for about 3 seconds.",
+        "Without breathing out, take a small extra sip of air.",
+        "Breathe out slowly through your mouth for about 6 seconds.",
+        "Repeat gently for up to 2 minutes. Stop sooner if you have had enough."
+      ],
+      "rationale": "Many people feel calmer when they breathe out for longer than they breathe in. It also gives your mind one simple thing to follow.",
+      "caution": "Stop and breathe normally if you feel dizzy, light-headed or uncomfortable.",
+      "breathing": {
+        "phases": [
+          {
+            "label": "Breathe in",
+            "seconds": 3,
+            "action": "inhale"
+          },
+          {
+            "label": "Sip in a little more",
+            "seconds": 1,
+            "action": "inhale"
+          },
+          {
+            "label": "Breathe out slowly",
+            "seconds": 6,
+            "action": "exhale"
+          }
+        ],
+        "cycles": 12
+      }
+    },
+    {
+      "id": "box_breathing",
+      "title": "Box Breathing (4-4-4-4)",
+      "category": "BREATHWORK",
+      "duration_mins": 4,
+      "target_need": "WORK_STRESS",
+      "description": "Breathe in, hold, breathe out and rest, for 4 seconds each.",
+      "steps": [
+        "Breathe in through your nose for 4 seconds.",
+        "Hold your breath gently for 4 seconds. Keep your throat and shoulders loose.",
+        "Breathe out through your mouth for 4 seconds.",
+        "Rest with empty lungs for 4 seconds, then start again."
+      ],
+      "rationale": "A slow, even rhythm gives your attention something steady to rest on when there is a lot going on.",
+      "caution": "Stop and breathe normally if you feel dizzy, light-headed or uncomfortable. Skip the breath holding if you are pregnant, have a heart or lung condition, or have ever fainted, unless your doctor has said it is fine.",
+      "breathing": {
+        "phases": [
+          {
+            "label": "Breathe in",
+            "seconds": 4,
+            "action": "inhale"
+          },
+          {
+            "label": "Hold gently",
+            "seconds": 4,
+            "action": "hold"
+          },
+          {
+            "label": "Breathe out",
+            "seconds": 4,
+            "action": "exhale"
+          },
+          {
+            "label": "Rest",
+            "seconds": 4,
+            "action": "rest"
+          }
+        ],
+        "cycles": 15
+      }
+    },
+    {
+      "id": "vagus_478",
+      "title": "4-7-8 Breathing for Bedtime",
+      "category": "BREATHWORK",
+      "duration_mins": 2,
+      "target_need": "RACING_THOUGHTS_SLEEP",
+      "description": "Breathe in for 4 seconds, hold for 7 and breathe out for 8. Some people like it before sleep.",
+      "steps": [
+        "Sit or lie down somewhere comfortable.",
+        "Breathe in quietly through your nose for 4 seconds.",
+        "Hold your breath gently for 7 seconds.",
+        "Breathe out slowly through your mouth for 8 seconds.",
+        "Do this 4 times, then breathe normally."
+      ],
+      "rationale": "Counting slowly gives a busy mind something simple to do, and a long breath out can feel settling.",
+      "caution": "Stop and breathe normally if you feel dizzy, light-headed or uncomfortable. Skip the breath holding if you are pregnant, have a heart or lung condition, or have ever fainted, unless your doctor has said it is fine. If 7 seconds feels too long, hold for less.",
+      "breathing": {
+        "phases": [
+          {
+            "label": "Breathe in",
+            "seconds": 4,
+            "action": "inhale"
+          },
+          {
+            "label": "Hold gently",
+            "seconds": 7,
+            "action": "hold"
+          },
+          {
+            "label": "Breathe out slowly",
+            "seconds": 8,
+            "action": "exhale"
+          }
+        ],
+        "cycles": 4
+      }
+    },
+    {
+      "id": "sensory_54321",
+      "title": "5-4-3-2-1 Grounding",
+      "category": "SOMATIC",
+      "duration_mins": 3,
+      "target_need": "ACUTE_PANIC",
+      "description": "Use your senses, one at a time, to bring your attention back to the place you are in.",
+      "steps": [
+        "Name 5 things you can see around you.",
+        "Notice 4 things you can feel, such as your chair, your clothes or the floor.",
+        "Listen for 3 sounds.",
+        "Notice 2 things you can smell.",
+        "Do 1 small thing, such as taking a sip of water or rolling your wrists."
+      ],
+      "rationale": "Looking for real things around you can make it easier to step back from frightening thoughts.",
+      "caution": null,
+      "breathing": null
+    },
+    {
+      "id": "polyvagal_orienting",
+      "title": "Look Around the Room Slowly",
+      "category": "SOMATIC",
+      "duration_mins": 3,
+      "target_need": "LOW_ENERGY",
+      "description": "Let your eyes and head move slowly around the room and notice where you are.",
+      "steps": [
+        "Let your eyes wander slowly around the room. Rest them on something you like looking at.",
+        "Slowly turn your head to the left, only as far as is comfortable. Take an easy breath.",
+        "Slowly turn your head to the right and do the same.",
+        "Let your shoulders drop."
+      ],
+      "rationale": "A small, slow movement is an easy place to start when you have little energy.",
+      "caution": "Move gently. Skip the head turns if you have a neck injury or if they make you dizzy.",
+      "breathing": null
+    },
+    {
+      "id": "tipp_cold_dive",
+      "title": "Cool Water on Your Face",
+      "category": "SOMATIC",
+      "duration_mins": 2,
+      "target_need": "ACUTE_PANIC",
+      "description": "Use cool water or a damp cloth on your face to take the edge off a very strong feeling.",
+      "steps": [
+        "Splash cool water on your face, or hold a cool, damp cloth over your cheeks and closed eyes for 15 to 30 seconds.",
+        "Keep breathing normally. You do not need to hold your breath.",
+        "Dry your face and notice how you feel.",
+        "Repeat once or twice if it helps."
+      ],
+      "rationale": "Something cool on your skin is a strong, clear feeling, and it can pull your attention away from panic for a moment.",
+      "caution": "Cold water on the face can slow the heartbeat. Do not do this if you have a heart condition, have ever fainted, are pregnant, or have an eating disorder, unless your doctor has said it is fine. Use cool water, not ice. Stop if you feel faint.",
+      "breathing": null
+    },
+    {
+      "id": "pmr_muscle_release",
+      "title": "Tense and Relax Your Muscles",
+      "category": "SOMATIC",
+      "duration_mins": 8,
+      "target_need": "WORK_STRESS",
+      "description": "Gently tense one group of muscles at a time, then let it go. It is also called progressive muscle relaxation.",
+      "steps": [
+        "Sit or lie down comfortably.",
+        "Curl your toes and tense your feet gently for 5 seconds. Let go and rest for 10 seconds.",
+        "Do the same with your legs, then your stomach.",
+        "Make fists and tense your arms for 5 seconds. Let go and rest for 10 seconds.",
+        "Lift your shoulders towards your ears for 5 seconds, then let them drop.",
+        "Scrunch up your face gently for 5 seconds, then let your jaw hang loose.",
+        "Go through the whole body once more, slowly."
+      ],
+      "rationale": "Tensing a muscle first can make it easier to notice what relaxed feels like, and to let go of tension you did not know you were holding.",
+      "caution": "Tense gently, never to the point of pain or cramp. Skip any area that is injured, sore or recently operated on. If you have high blood pressure or are pregnant, ask your doctor first.",
+      "breathing": null
+    },
+    {
+      "id": "cbt_thought_defusion",
+      "title": "Question a Worrying Thought",
+      "category": "JOURNALING",
+      "duration_mins": 5,
+      "target_need": "WORK_STRESS",
+      "description": "Write down a worrying thought and look at it as a thought, not as a fact.",
+      "steps": [
+        "What happened just before you felt bad? Write it in one line.",
+        "What did your mind tell you? Write the thought down.",
+        "What supports this thought? What does not fit with it?",
+        "What would you say to a friend who had this thought?",
+        "Write a version of the thought that is fairer and more complete."
+      ],
+      "rationale": "This is based on the thought record, a common exercise in cognitive behavioural therapy (CBT). Writing a thought down can give you a little distance from it.",
+      "caution": null,
+      "breathing": null
+    },
+    {
+      "id": "worry_container",
+      "title": "Park Your Worries for Tomorrow",
+      "category": "JOURNALING",
+      "duration_mins": 4,
+      "target_need": "RACING_THOUGHTS_SLEEP",
+      "description": "Write your worries down and choose a time tomorrow to come back to them.",
+      "steps": [
+        "Write down the one or two worries that are loudest right now.",
+        "Choose a time tomorrow, about 15 minutes long, when you will think about them.",
+        "Write that time next to them.",
+        "Close the notebook and tell yourself: \"This has a time. I can rest until then.\""
+      ],
+      "rationale": "Knowing that a worry is written down and has its own time can make it easier to leave it alone for the night.",
+      "caution": null,
+      "breathing": null
+    },
+    {
+      "id": "ventral_gratitude",
+      "title": "Three Small Good Moments",
+      "category": "JOURNALING",
+      "duration_mins": 4,
+      "target_need": "LOW_ENERGY",
+      "description": "Remember a few small, comforting moments from the last day or so.",
+      "steps": [
+        "Think of one small thing that felt comfortable, such as warm tea, clean sheets or sunlight.",
+        "Stay with that memory for about 30 seconds.",
+        "Write down one or two people or animals you feel at ease with.",
+        "Write down one more small thing that went all right. If nothing comes to mind, that is okay too."
+      ],
+      "rationale": "On a hard day it is easy to miss the small things that were all right. Writing them down helps you notice them.",
+      "caution": null,
+      "breathing": null
+    },
+    {
+      "id": "somatic_shakeout",
+      "title": "Shake Out Your Arms and Legs",
+      "category": "SOMATIC",
+      "duration_mins": 2,
+      "target_need": "QUICK_RESET",
+      "description": "Loosen up by gently shaking one arm or leg at a time.",
+      "steps": [
+        "Stand up, or stay seated if that is easier. Shake your right hand for 10 seconds.",
+        "Shake your left hand, then your right leg, then your left leg.",
+        "Bounce gently on your heels and let your jaw go loose.",
+        "Stop and notice how your arms and legs feel."
+      ],
+      "rationale": "A short burst of movement is a simple way to break up a long spell of sitting or worrying.",
+      "caution": "Hold on to something steady if your balance is poor. Skip any arm, leg or joint that is injured or painful.",
+      "breathing": null
+    },
+    {
+      "id": "panoramic_vision",
+      "title": "Soft, Wide View",
+      "category": "SOMATIC",
+      "duration_mins": 2,
+      "target_need": "QUICK_RESET",
+      "description": "Give your eyes a break from the screen by taking in the whole room at once.",
+      "steps": [
+        "Look away from your screen and pick a spot straight ahead.",
+        "Let your eyes relax. Without moving them, notice what is at the far left and far right.",
+        "Notice the ceiling and the floor at the same time.",
+        "Keep this soft, wide view for about 60 seconds and breathe normally."
+      ],
+      "rationale": "Looking up from close work rests your eyes and gives you a short pause.",
+      "caution": null,
+      "breathing": null
+    }
+  ]
+}

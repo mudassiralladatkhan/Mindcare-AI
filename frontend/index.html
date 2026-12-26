@@ -2,1943 +2,914 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MindCare AI — Clinical Mental Health Companion & Diagnostic Engine</title>
-    <meta name="description" content="MindCare AI is an evidence-based clinical intelligence platform combining BERT diagnostic classification, Polyvagal theory, CBT, DBT, and ByeByePanic somatic desensitization." />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MindCare AI: a supportive space to reflect</title>
+    <meta name="description" content="MindCare AI is an automated support tool for reflection. It is not a therapist and it does not diagnose. If you are in danger in India, call 112." />
     <link rel="icon" type="image/svg+xml" href="/mindcare-icon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.js"></script>
   </head>
-  <body class="theme-dark">
-    <!-- Top Navigation Header -->
-    <header class="app-header" id="appHeader">
-      <div class="header-left">
-        <div class="brand-logo" id="brandLogo">
-          <div class="logo-icon-wrap">
-            <svg class="logo-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <circle cx="16" cy="16" r="14" stroke="url(#logo-grad)" stroke-width="2.5" opacity="0.8" />
-              <path d="M7 16h4l2.5-5 5 10 3-7 2.5 3h4" stroke="url(#logo-grad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
-              <defs>
-                <linearGradient id="logo-grad" x1="4" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
-                  <stop stop-color="#2dd4bf" />
-                  <stop offset="0.5" stop-color="#38bdf8" />
-                  <stop offset="1" stop-color="#818cf8" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <span class="pulse-ring"></span>
-          </div>
-          <div class="brand-text">
-            <span class="brand-title">MindCare <span class="gradient-text">AI</span></span>
-            <span class="brand-tag">PSYCHIATRIC INTAKE & PROTOCOL CORE</span>
-          </div>
-        </div>
+  <!-- Forms use method="dialog" so that, if a script fails, the browser neither reloads the page nor puts what someone
+       wrote into the address bar. Each form is handled by its own script. -->
+  <body>
+    <a id="skipLink" class="skip-link" href="#main">Skip to the main content</a>
 
-        <div class="system-status-chip" id="systemStatusChip" title="Real-time Gateway Connection">
-          <span class="status-dot" id="statusDot"></span>
-          <span class="status-label" id="statusLabelText">Checking Gateway...</span>
-          <span class="status-latency" id="statusLatencyText">--ms</span>
-        </div>
-      </div>
-
-      <nav class="header-nav">
-        <button class="nav-tab-btn" id="navPatientDashboardBtn" data-view="patientDashboardView">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-          <span>Dashboard</span>
-        </button>
-        <button class="nav-tab-btn active" id="navChatBtn" data-view="chatView">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-          <span>AI Companion</span>
-        </button>
-        <button class="nav-tab-btn" id="navVoiceCheckinBtn" data-view="voiceCheckinView">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-          <span>Voice Check-in</span>
-        </button>
-        <button class="nav-tab-btn" id="navWellnessBtn" data-view="wellnessLibraryView">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
-          <span>Wellness Toolkit</span>
-        </button>
-        <button class="nav-tab-btn" id="navSafetySupportBtn" data-view="safetySupportView">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-          <span>Safety & Support</span>
-        </button>
-        <button class="nav-tab-btn" id="navSettingsPrivacyBtn" data-view="settingsPrivacyView">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          <span>Settings</span>
-        </button>
-        <button class="nav-tab-btn" id="navPipelineBtn" data-view="pipelineView" title="Inspect working 7-stage architecture">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
-          <span>Architecture</span>
-        </button>
-        <button class="nav-tab-btn" id="navTherapistPortalBtn" data-view="therapistPortalView" title="Therapist triage portal">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span>Therapist</span>
-        </button>
-        <button class="nav-emergency-btn" id="navEmergencyBtn" title="Immediate Crisis Helplines">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-          <span>Helplines (112)</span>
-        </button>
-      </nav>
-    </header>
-
-    <!-- Emergency Crisis Sticky Top Alert Banner (Hidden by default, triggered on critical detection) -->
-    <div class="emergency-banner hidden" id="emergencyBanner" role="alert">
-      <div class="emergency-content">
-        <div class="emergency-badge">
-          <span class="alert-beacon"></span>
-          <span>IMMEDIATE SAFETY SUPPORT</span>
-        </div>
-        <p class="emergency-text">
-          You are not alone. Please reach out right now to free, confidential 24/7 care:
-          <strong>iCall (9152987821)</strong> &bull; 
-          <strong>Vandrevala (1860-2662-345)</strong> &bull; 
-          <strong>Emergency (112)</strong>
+    <div class="top-bar">
+      <header class="app-header">
+        <p class="brand">
+          <img src="/mindcare-icon.svg" alt="" width="32" height="32" />
+          <span>MindCare AI</span>
         </p>
-        <div class="emergency-actions">
-          <a href="tel:9152987821" class="emergency-call-btn">Call iCall</a>
-          <a href="tel:112" class="emergency-call-btn call-primary">Call 112</a>
-          <button class="emergency-dismiss-btn" id="dismissEmergencyBtn" title="Acknowledge banner">&times;</button>
+        <p id="statusChip" class="status-chip" role="status">
+          <span id="statusDot" class="status-dot is-checking" aria-hidden="true"></span>
+          <span id="statusText">Checking the connection</span>
+        </p>
+        <button id="helplinesButton" class="btn btn-danger" type="button">Get help now</button>
+        <button id="menuToggle" class="btn btn-secondary menu-toggle" type="button" aria-expanded="false" aria-controls="mainNav">Menu</button>
+        <nav id="mainNav" class="main-nav" aria-label="Main">
+          <button type="button" data-view="chatView" aria-current="page">Chat</button>
+          <button type="button" data-view="dashboardView">Dashboard</button>
+          <button type="button" data-view="voiceView">Voice</button>
+          <button type="button" data-view="wellnessView">Exercises</button>
+          <button type="button" data-view="safetyView">Helplines</button>
+          <button type="button" data-view="settingsView">Settings</button>
+          <button type="button" data-view="howView">How it works</button>
+          <button type="button" data-view="therapistView">Therapist</button>
+        </nav>
+      </header>
+
+      <div id="alertBanner" class="alert-banner" role="alert" hidden>
+        <div class="alert-banner-words">
+          <p id="alertBannerTitle" class="card-title"></p>
+          <div id="alertBannerText"></div>
+        </div>
+        <div class="row">
+          <div id="alertBannerActions" class="row"></div>
+          <button id="alertBannerDismiss" class="btn btn-secondary btn-small" type="button">Hide<span class="visually-hidden"> this message</span></button>
         </div>
       </div>
     </div>
 
-    <!-- Main Workspace Container (Chat + Clinical Panel) -->
-    <main class="app-workspace" id="mainWorkspace">
-      <!-- Left Column: Patient Chatbot & Live Treatment Engine -->
-      <section class="chat-section" aria-label="Interactive Clinical Chat">
-        <!-- Chat Messages Container -->
-        <div class="chat-messages-container" id="chatMessagesContainer">
-          <!-- Initial Welcome Card (Psychiatric Consultation Intake Flow) -->
-          <div class="message-card system-welcome" id="welcomeMessageCard">
-            <div class="welcome-header">
-              <div class="welcome-icon">🧠</div>
-              <div>
-                <h2>MindCare AI Psychiatric Intake Consultation</h2>
-                <p class="welcome-sub">Step-by-step clinical dialogue, DSM-5 symptom inquiry, and tailored therapeutic intervention</p>
-              </div>
-            </div>
-            
-            <!-- Research & Educational Prototype Notice Callout -->
-            <div class="clinical-notice-box">
-              <div class="notice-icon">⚠️</div>
-              <div class="notice-text">
-                <strong>Research & Educational Prototype Notice:</strong>
-                Outputs from this AI system are experimental classifications and do <strong>not</strong> constitute a clinical diagnosis or medical advice. Crisis checks rely on automated heuristics and cannot guarantee safety. For emergency support, call <strong>112</strong> immediately.
-              </div>
-            </div>
+    <noscript>
+      <div class="note note-bad">
+        <p>
+          <strong>This page needs JavaScript, and it is switched off in your browser. You can still get help from a person.</strong>
+          In danger, call <a href="tel:112">112</a>. To talk to someone, free, day or night, call Tele-MANAS on
+          <a href="tel:14416">14416</a> or the Vandrevala Foundation on <a href="tel:+919999666555">+91 9999 666 555</a>.
+        </p>
+      </div>
+    </noscript>
 
-            <!-- Real Psychiatric Intake Process Explanation -->
-            <div class="consultation-flow-guide">
-              <div class="flow-step-item active" id="flowStep1Badge">
-                <span class="step-num">1</span>
-                <div>
-                  <strong>Chief Complaint & Empathic Listening</strong>
-                  <span>Share your thoughts, physical sensations, or distress in your own words.</span>
-                </div>
-              </div>
-              <div class="flow-step-item" id="flowStep2Badge">
-                <span class="step-num">2</span>
-                <div>
-                  <strong>In-Chat Symptom & Criteria Screening</strong>
-                  <span>We'll explore your sleep, panic triggers, duration, and feelings conversationally.</span>
-                </div>
-              </div>
-              <div class="flow-step-item" id="flowStep3Badge">
-                <span class="step-num">3</span>
-                <div>
-                  <strong>Diagnostic Synthesis & Protocol</strong>
-                  <span>Once clear, we'll formulate your clinical condition and guide you through somatic exercises and curated videos.</span>
-                </div>
-              </div>
-            </div>
-
-            <p class="welcome-prompt-callout">
-              Please take a deep breath and tell me: what has been happening in your mind and body lately?
-            </p>
-          </div>
+    <main id="main" class="page" tabindex="-1">
+      <!-- ============ Chat ============ -->
+      <section id="chatView" class="view" aria-labelledby="chatHeading">
+        <div class="view-head">
+          <h1 id="chatHeading" tabindex="-1">Chat</h1>
+          <button id="newChat" class="btn btn-secondary btn-small" type="button">Start a new chat</button>
         </div>
 
-        <!-- Typing Indicator -->
-        <div class="typing-indicator hidden" id="typingIndicator">
-          <span class="typing-dot"></span>
-          <span class="typing-dot"></span>
-          <span class="typing-dot"></span>
-          <span class="typing-text" id="typingIndicatorText">MindCare AI is listening and formulating clinical response...</span>
-        </div>
+        <div class="chat-layout">
+          <div class="stack">
+            <section id="consentCard" class="card stack" aria-labelledby="consentHeading">
+              <h2 id="consentHeading" class="card-title">Before you start</h2>
+              <p>Please read this first. You decide whether the app may store what you write.</p>
+              <ul>
+                <li><strong>Replies are automatic.</strong> A computer program writes them, not a person. They can be wrong or miss what you mean.</li>
+                <li><strong>This is stored:</strong> your messages and the replies, mood check-ins, questionnaire answers, notes, feedback on exercises, and alerts.</li>
+                <li><strong>It is not encrypted.</strong> It is kept on the computer that runs this app, and the people who run it may be able to read it.</li>
+                <li><strong>The therapist screen</strong> shows alerts, including the words that set them off, questionnaire scores and mood check-ins. You appear there as a code, not by name.</li>
+                <li><strong>You can delete everything</strong> at any time under Settings, and you can withdraw your agreement there.</li>
+              </ul>
+              <div id="consentExternalAiRow" hidden>
+                <label><input id="consentExternalAi" type="checkbox" aria-describedby="consentExternalAiHint" /> Let an outside AI service (OpenAI) help write replies</label>
+                <p id="consentExternalAiHint" class="muted small">Optional. If you tick this, your messages in this chat are also sent to that company. Leave it empty to keep them out.</p>
+              </div>
+              <div class="row">
+                <button id="consentAgree" class="btn btn-primary" type="button">I agree, start the chat</button>
+                <button id="consentLater" class="btn btn-secondary" type="button">Not now</button>
+              </div>
+              <p id="consentMessage" role="status"></p>
+              <p class="muted small">You can use the helplines and the exercises without agreeing.</p>
+            </section>
 
-        <!-- Chat Input Bar -->
-        <div class="chat-input-wrapper">
-          <!-- Optional Self-Reported Mood Check-in Widget (Stage 1) -->
-          <div class="mood-checkin-widget" id="moodCheckinWidget">
-            <div class="mood-checkin-toggle-row">
-              <button type="button" class="mood-checkin-toggle-btn" id="toggleMoodCheckinBtn" aria-expanded="false">
-                <span class="icon">✨</span>
-                <span>Optional Self-Reported Mood Check-in</span>
-                <span class="status-chip" id="moodCheckinSummaryBadge">Neutral (5/10)</span>
-                <svg class="chevron-icon" id="moodChevronIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
-              </button>
-              <label class="include-checkin-toggle" title="Toggle whether to transmit self-reported mood check-in with your message">
-                <input type="checkbox" id="includeMoodCheckinToggle" checked />
-                <span>Include with message</span>
-              </label>
+            <div id="chatWelcome" class="card stack">
+              <h2 class="card-title">Hello. What is on your mind?</h2>
+              <p>Write as much or as little as you like, in your own words. MindCare AI is an automated support tool for reflection, not a therapist. It will ask a few questions and may suggest a simple exercise.</p>
             </div>
-            <div class="mood-checkin-drawer hidden" id="moodCheckinDrawer">
-              <div class="checkin-field">
-                <div class="field-header">
-                  <label for="moodSlider">Current Mood Rating (1 = Severe Distress &bull; 10 = Calm & Regulated):</label>
-                  <span class="mood-val-display" id="moodValDisplay">5 / 10 &bull; Neutral</span>
+
+            <div id="chatMessages" class="chat-log" role="log" aria-label="Your chat" tabindex="0"></div>
+            <p id="typingIndicator" class="muted" hidden>Writing a reply <span class="typing-dots" aria-hidden="true"><i></i><i></i><i></i></span></p>
+            <p id="chatNotice" role="status"></p>
+
+            <div class="card stack">
+              <form id="chatForm" class="stack" method="dialog">
+                <label class="visually-hidden" for="chatInput">Your message</label>
+                <textarea id="chatInput" rows="2" maxlength="5000" placeholder="Write here in your own words" aria-describedby="chatSmallPrint"></textarea>
+                <div class="row">
+                  <button id="chatSend" class="btn btn-primary" type="submit">Send</button>
+                  <button id="chatMic" class="btn btn-secondary" type="button" aria-pressed="false" aria-describedby="chatMicPrivacy">Speak instead</button>
+                  <button id="moodToggle" class="btn btn-quiet" type="button" aria-expanded="false" aria-controls="moodDrawer">Add how I feel</button>
+                  <span id="moodSummary" class="muted small">No mood added</span>
                 </div>
-                <div class="mood-scale-slider-wrap">
-                  <input type="range" id="moodSlider" min="1" max="10" value="5" class="mood-slider" />
-                  <div class="mood-scale-anchors">
-                    <span>1 🥀 Crisis / Exhausted</span>
-                    <span>3 ⚡ Anxious</span>
-                    <span>5 🌪️ Stressed</span>
-                    <span>7 🌿 Regulated</span>
-                    <span>10 ☀️ Thriving</span>
+              </form>
+              <p id="chatMicStatus" class="small" role="status"></p>
+
+              <div id="moodDrawer" class="stack" hidden>
+                <div class="field">
+                  <label for="moodSlider">How is your mood right now?</label>
+                  <input id="moodSlider" type="range" min="1" max="10" step="1" aria-describedby="moodValue" />
+                  <p class="range-ends muted small" aria-hidden="true"><span>1, very low</span><span>10, very good</span></p>
+                  <p id="moodValue">Not chosen yet</p>
+                </div>
+                <div class="field">
+                  <span id="moodEnergyLabel">Energy</span>
+                  <div id="moodEnergy" class="row" role="group" aria-labelledby="moodEnergyLabel">
+                    <button class="choice" type="button" data-value="LOW" aria-pressed="false">Low</button>
+                    <button class="choice" type="button" data-value="MEDIUM" aria-pressed="false">Medium</button>
+                    <button class="choice" type="button" data-value="HIGH" aria-pressed="false">High</button>
                   </div>
+                </div>
+                <div class="field">
+                  <span id="moodConcernLabel">What is it mostly about?</span>
+                  <div id="moodConcern" class="row" role="group" aria-labelledby="moodConcernLabel">
+                    <button class="choice" type="button" data-value="Panic or worry" aria-pressed="false">Panic or worry</button>
+                    <button class="choice" type="button" data-value="Study or work stress" aria-pressed="false">Study or work stress</button>
+                    <button class="choice" type="button" data-value="Low mood" aria-pressed="false">Low mood</button>
+                    <button class="choice" type="button" data-value="Trouble sleeping" aria-pressed="false">Trouble sleeping</button>
+                    <button class="choice" type="button" data-value="Something else" aria-pressed="false">Something else</button>
+                  </div>
+                </div>
+                <div class="row">
+                  <button id="moodClear" class="btn btn-secondary btn-small" type="button">Remove my mood</button>
+                  <span class="muted small">Your mood is sent only if you choose one here.</span>
                 </div>
               </div>
-              <div class="checkin-row-grid">
-                <div class="checkin-field">
-                  <label>Energy Level:</label>
-                  <div class="pill-selector" id="energySelector">
-                    <button type="button" class="checkin-pill" data-val="LOW">Low</button>
-                    <button type="button" class="checkin-pill active" data-val="MEDIUM">Medium</button>
-                    <button type="button" class="checkin-pill" data-val="HIGH">High</button>
-                  </div>
-                </div>
-                <div class="checkin-field">
-                  <label>Primary Focus / Concern:</label>
-                  <div class="pill-selector tag-selector" id="tagSelector">
-                    <button type="button" class="checkin-pill" data-val="Panic Surge">⚡ Panic Surge</button>
-                    <button type="button" class="checkin-pill" data-val="Work Stress">💼 Work Stress</button>
-                    <button type="button" class="checkin-pill" data-val="Depressive Fatigue">🌧️ Depressive Fatigue</button>
-                    <button type="button" class="checkin-pill" data-val="Sleep Disruption">🌙 Sleep Disruption</button>
-                    <button type="button" class="checkin-pill active" data-val="General Check-in">🌿 General Check-in</button>
-                  </div>
-                </div>
-              </div>
+
+              <p id="chatSmallPrint" class="muted small">
+                Replies are automatic and can be wrong. They are not medical advice. In an emergency, call <a href="tel:112">112</a>.
+                <button class="btn-link" type="button" data-open="disclaimerModal">What this app can and cannot do</button>
+              </p>
+              <p id="chatMicPrivacy" class="muted small">
+                Speaking uses your browser's own speech service. Chrome and Edge may send your voice to Google or Microsoft to turn it into text. If you do not want that, please type.
+              </p>
             </div>
           </div>
 
-          <div class="input-card">
-            <textarea
-              id="chatInput"
-              class="chat-textarea"
-              placeholder="Describe what you are experiencing in your body, thoughts, or emotions in your own words..."
-              rows="1"
-            ></textarea>
-            <div class="input-actions">
-              <button
-                type="button"
-                class="voice-btn"
-                id="voiceInputBtn"
-                title="Voice Input (Speech-to-Text)"
-                aria-label="Voice input"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-                  <line x1="12" y1="19" x2="12" y2="23"/>
-                  <line x1="8" y1="23" x2="16" y2="23"/>
-                </svg>
-                <span class="voice-wave hidden" id="voiceWave">
-                  <span></span><span></span><span></span>
-                </span>
-              </button>
-              <button
-                type="button"
-                class="send-btn"
-                id="sendBtn"
-                aria-label="Send message"
-              >
-                <span>Send</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <line x1="22" y1="2" x2="11" y2="13"/>
-                  <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-                </svg>
-              </button>
-            </div>
-          </div>
-          <div class="input-disclaimer">
-            ⚠️ <strong>Clinical Notice:</strong> MindCare AI is an experimental supportive prototype, not a certified medical or diagnostic device. Outputs do not constitute clinical diagnoses. Crisis checks rely on heuristics and do not guarantee safety. In an emergency, call 112 immediately.
-          </div>
+          <aside id="insightsPanel" class="stack" aria-label="About this chat">
+            <section id="stageCard" class="card stack" aria-labelledby="stageHeading">
+              <h2 id="stageHeading" class="card-title">Where we are</h2>
+              <ol id="stageSteps" class="steps">
+                <li data-stage="1">Getting to know</li>
+                <li data-stage="2">Understanding more</li>
+                <li data-stage="3">Support</li>
+              </ol>
+              <p id="stageLabel"></p>
+              <p id="stageHint" class="muted small"></p>
+            </section>
+
+            <section id="signalsCard" class="card stack" aria-labelledby="signalsHeading">
+              <h2 id="signalsHeading" class="card-title">What the app noticed</h2>
+              <p class="muted small">A computer's guess from your words. It does not say whether you have a condition.</p>
+              <p id="signalsEmpty" class="empty">Nothing yet. This fills in after your first message.</p>
+              <div id="signalsBody" class="stack" hidden>
+                <dl class="facts">
+                  <div><dt>Topic</dt><dd id="signalCondition">–</dd></div>
+                  <div><dt>Where this comes from</dt><dd id="signalSource">–</dd></div>
+                  <div id="signalConfidenceRow">
+                    <dt>How strongly the AI model leans to this topic</dt>
+                    <dd><meter id="signalConfidenceBar" class="meter" min="0" max="1" aria-label="How strongly the AI model leans to this topic"></meter> <span id="signalConfidence">–</span></dd>
+                  </div>
+                  <div><dt>How strong it sounds</dt><dd id="signalSeverity">–</dd></div>
+                  <div><dt>Things you mentioned</dt><dd id="signalSymptoms">–</dd></div>
+                  <div><dt>Warning signs</dt><dd id="signalWarnings">–</dd></div>
+                </dl>
+                <p id="signalObservation"></p>
+                <p id="signalAdvice"></p>
+              </div>
+            </section>
+
+            <section id="stateCard" class="card stack" aria-labelledby="stateHeading">
+              <h2 id="stateHeading" class="card-title">How your body may be reacting</h2>
+              <ul class="steps">
+                <li data-state="VENTRAL_VAGAL">Calm and connected</li>
+                <li data-state="SYMPATHETIC">Alert or on edge</li>
+                <li data-state="DORSAL_VAGAL">Shut down or numb</li>
+              </ul>
+              <p id="stateUnknown" class="muted small">Not known yet</p>
+            </section>
+
+            <section id="questionnaireCard" class="card stack" aria-labelledby="questionnaireCardHeading">
+              <h2 id="questionnaireCardHeading" class="card-title">Questionnaires</h2>
+              <p class="muted small">Two short, widely used sets of questions. Only your own answers count here, never the chat.</p>
+              <div class="stack">
+                <h3>Low mood (PHQ-9)</h3>
+                <p id="phq9Result">Not known yet</p>
+                <meter id="phq9Meter" class="meter" min="0" max="27" aria-label="Your last PHQ-9 score"></meter>
+                <button id="phq9Take" class="btn btn-secondary btn-small" type="button">Answer 9 questions</button>
+              </div>
+              <div class="stack">
+                <h3>Worry (GAD-7)</h3>
+                <p id="gad7Result">Not known yet</p>
+                <meter id="gad7Meter" class="meter" min="0" max="21" aria-label="Your last GAD-7 score"></meter>
+                <button id="gad7Take" class="btn btn-secondary btn-small" type="button">Answer 7 questions</button>
+              </div>
+            </section>
+
+            <section id="combineCard" class="card stack" aria-labelledby="combineHeading">
+              <h2 id="combineHeading" class="card-title">Words, voice and mood together</h2>
+              <p id="combineEmpty" class="empty">Nothing yet. This fills in after your first message.</p>
+              <div id="combineBody" class="stack" hidden>
+                <dl class="facts">
+                  <div><dt>What was used</dt><dd id="combineInputs">–</dd></div>
+                  <div><dt>Signs of distress</dt><dd id="combineDistress">–</dd></div>
+                  <div><dt>How far they disagree</dt><dd id="combineDisagreement">–</dd></div>
+                  <div><dt>How unsure the app is</dt><dd id="combineUncertainty">–</dd></div>
+                  <div><dt>How much each one counted</dt><dd id="combineWeights">–</dd></div>
+                </dl>
+                <button id="openComparison" class="btn btn-secondary btn-small" type="button">Compare them side by side</button>
+              </div>
+            </section>
+
+            <section id="breathingCard" class="card stack" aria-labelledby="breathingCardHeading">
+              <h2 id="breathingCardHeading" class="card-title">A moment to breathe</h2>
+              <p>Slow breaths with a long breath out help many people feel calmer.</p>
+              <button id="openBreathing" class="btn btn-primary" type="button">Open the breathing guide</button>
+            </section>
+
+            <section id="emergencyCard" class="card stack" aria-labelledby="emergencyHeading">
+              <h2 id="emergencyHeading" class="card-title">Talk to a person</h2>
+              <div id="emergencyList" class="stack"></div>
+            </section>
+          </aside>
         </div>
       </section>
 
-      <!-- Right Column: Real-time Clinical Intelligence & Metrics Panel -->
-      <aside class="metrics-panel" aria-label="Clinical Metrics Dashboard">
-        <!-- Intake Phase Indicator Card -->
-        <div class="panel-card consultation-phase-card">
-          <div class="panel-card-header">
-            <h3>Consultation Phase</h3>
-            <span class="pulse-indicator live" id="intakePhasePill">STAGE 1: INTAKE</span>
-          </div>
-          <div class="intake-stage-tracker" id="intakeStageTracker">
-            <div class="stage-step-pill active" id="pillStage1">1. Exploration</div>
-            <div class="stage-step-pill" id="pillStage2">2. In-Chat Criteria</div>
-            <div class="stage-step-pill" id="pillStage3">3. Formulation</div>
-            <div class="stage-step-pill" id="pillStage4">4. Intervention</div>
-          </div>
-          <p class="phase-description" id="phaseDescriptionText">
-            Actively exploring chief complaint, symptom onset, and somatic sensations through empathetic clinical inquiry.
-          </p>
-        </div>
-
-        <!-- Active Diagnostic Overview Card -->
-        <div class="panel-card diagnostic-card" id="diagnosticCard">
-          <div class="panel-card-header">
-            <h3>Diagnostic State</h3>
-            <span class="pulse-indicator live" id="liveDiagStatus">ASSESSING</span>
-          </div>
-
-          <div class="diagnostic-row">
-            <span class="diag-label">Identified Condition:</span>
-            <span class="diag-value condition-badge" id="diagConditionBadge">Awaiting Intake</span>
-          </div>
-
-          <div class="diagnostic-row">
-            <span class="diag-label">Diagnostic Confidence:</span>
-            <div class="confidence-bar-wrap">
-              <div class="confidence-bar" id="confidenceBar"></div>
-              <span class="confidence-text" id="confidenceText">20%</span>
-            </div>
-          </div>
-
-          <div class="diagnostic-row">
-            <span class="diag-label">Severity Level:</span>
-            <span class="severity-pill" id="diagSeverityPill">EXPLORING</span>
-          </div>
-
-          <div class="diagnostic-row">
-            <span class="diag-label">Autonomic State:</span>
-            <span class="polyvagal-pill" id="diagPolyvagalPill">BASELINE EVAL</span>
-          </div>
-        </div>
-
-        <!-- Polyvagal Gauge Card -->
-        <div class="panel-card polyvagal-card">
-          <div class="panel-card-header">
-            <h3>Autonomic Nervous System</h3>
-            <span class="info-tooltip" title="Polyvagal Theory describes how our nervous system shifts between safety, fight-or-flight, and shutdown.">ℹ️</span>
-          </div>
-          <div class="polyvagal-visual" id="polyvagalVisual">
-            <div class="vagal-zone ventral active" id="zoneVentral">
-              <div class="zone-icon">🌿</div>
-              <div class="zone-info">
-                <strong>Ventral Vagal</strong>
-                <span>Safe, Social, Regulated</span>
-              </div>
-            </div>
-            <div class="vagal-zone sympathetic" id="zoneSympathetic">
-              <div class="zone-icon">⚡</div>
-              <div class="zone-info">
-                <strong>Sympathetic</strong>
-                <span>Fight / Flight / Racing Heart</span>
-              </div>
-            </div>
-            <div class="vagal-zone dorsal" id="zoneDorsal">
-              <div class="zone-icon">❄️</div>
-              <div class="zone-info">
-                <strong>Dorsal Vagal</strong>
-                <span>Freeze / Numb / Shutdown</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- In-Chat Diagnostic Assessment Card (Replaces separate manual quiz modal) -->
-        <div class="panel-card assessments-card">
-          <div class="panel-card-header">
-            <h3>In-Chat Criteria Screened</h3>
-            <span class="badge-mini" id="criteriaStatusBadge">Conversationally Screened</span>
-          </div>
-          <p class="scorecard-subtext">Clinical criteria are evaluated dynamically within your conversation turns:</p>
-          <div class="score-meters">
-            <div class="score-meter-item">
-              <div class="score-header">
-                <span>Depressive Criteria (PHQ-9)</span>
-                <span class="score-val" id="phq9ScoreVal">0 / 27</span>
-              </div>
-              <div class="meter-bar-track">
-                <div class="meter-bar-fill phq9" id="phq9MeterFill" style="width: 0%"></div>
-              </div>
-              <span class="score-label" id="phq9Label">Evaluating in chat...</span>
-            </div>
-
-            <div class="score-meter-item">
-              <div class="score-header">
-                <span>Anxiety Criteria (GAD-7)</span>
-                <span class="score-val" id="gad7ScoreVal">0 / 21</span>
-              </div>
-              <div class="meter-bar-track">
-                <div class="meter-bar-fill gad7" id="gad7MeterFill" style="width: 0%"></div>
-              </div>
-              <span class="score-label" id="gad7Label">Evaluating in chat...</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Active Coping Tool Quick-Launch Card -->
-        <div class="panel-card quick-exercise-card">
-          <div class="panel-card-header">
-            <h3>Somatic Breath Tool</h3>
-            <span class="badge-mini">Shaan Kassam Protocol</span>
-          </div>
-          <p class="exercise-card-desc">Rapidly reset your autonomic nervous system using the double-inhale Physiological Sigh.</p>
-          <button class="exercise-launch-btn" id="launchSighBtn">
-            <span class="btn-icon">🫁</span>
-            <span>Start Physiological Sigh Guide</span>
-          </button>
-        </div>
-
-        <!-- Indian Helpline Directory -->
-        <div class="panel-card helpline-directory-card">
-          <div class="panel-card-header">
-            <h3>Emergency Directory</h3>
-            <span class="badge-helpline">24/7 Free</span>
-          </div>
-          <ul class="helpline-list">
-            <li>
-              <span>iCall Psychosocial</span>
-              <a href="tel:9152987821">9152987821</a>
-            </li>
-            <li>
-              <span>Vandrevala Foundation</span>
-              <a href="tel:18602662345">1860-2662-345</a>
-            </li>
-            <li>
-              <span>NIMHANS Helpline</span>
-              <a href="tel:08046110007">080-46110007</a>
-            </li>
-            <li>
-              <span>National Emergency</span>
-              <a href="tel:112" class="emergency-bold">112</a>
-            </li>
-          </ul>
-        <!-- Multimodal Fusion & Uncertainty Handling Card (Stage 5) -->
-        <div class="panel-card fusion-card" id="multimodalFusionCard">
-          <div class="panel-card-header">
-            <h3>Multimodal Fusion & Uncertainty</h3>
-            <span class="badge-mini" id="fusionStatusBadge">Bayesian Fused</span>
-          </div>
-          <div class="fusion-metric-grid">
-            <div class="fusion-metric-item">
-              <span class="metric-label">Calibrated Confidence</span>
-              <span class="metric-val" id="fusionConfidenceVal">--%</span>
-            </div>
-            <div class="fusion-metric-item">
-              <span class="metric-label">Epistemic Uncertainty</span>
-              <span class="metric-val" id="fusionUncertaintyVal">--</span>
-            </div>
-            <div class="fusion-metric-item">
-              <span class="metric-label">Cross-modal Discordance</span>
-              <span class="metric-val" id="fusionDiscordanceVal">0.00</span>
-            </div>
-            <div class="fusion-metric-item">
-              <span class="metric-label">Signal Weights</span>
-              <span class="metric-val-sub" id="fusionWeightsVal">Text: 0.60 | Voice: 0.25 | Mood: 0.15</span>
-            </div>
-          </div>
-          <div class="uncertainty-bar-wrap">
-            <div class="uncertainty-bar" id="uncertaintyBar" style="width: 20%;"></div>
-          </div>
-          <p class="fusion-observation" id="fusionObservationText">
-            Awaiting user input across text, voice, or self-reported check-in.
-          </p>
-          <div class="fusion-disclaimer-tag">
-            🛡️ Avoids unsupported clinical claims &bull; Non-diagnostic
-          </div>
-        </div>
-
-        <!-- Voice Prosody & Acoustic Features Card (Stage 4) -->
-        <div class="panel-card voice-metrics-card" id="voiceMetricsCard">
-          <div class="panel-card-header">
-            <div>
-              <h3>Acoustic Voice Prosody</h3>
-              <p class="panel-card-sub">Extracts pitch, tempo, volume & vocal tension</p>
-            </div>
-            <span class="badge-mini" id="voiceArousalBadge">Awaiting Audio</span>
-          </div>
-          <div class="voice-features-grid">
-            <div class="voice-feature-item">
-              <span class="v-label">Pitch (F0):</span>
-              <span class="v-val" id="voicePitchVal">-- Hz</span>
-            </div>
-            <div class="voice-feature-item">
-              <span class="v-label">Pitch Variability:</span>
-              <span class="v-val" id="voicePitchSDVal">-- SD</span>
-            </div>
-            <div class="voice-feature-item">
-              <span class="v-label">Speaking Rate:</span>
-              <span class="v-val" id="voiceWpmVal">-- WPM</span>
-            </div>
-            <div class="voice-feature-item">
-              <span class="v-label">Energy (RMS):</span>
-              <span class="v-val" id="voiceEnergyVal">--</span>
-            </div>
-            <div class="voice-feature-item">
-              <span class="v-label">Pause Ratio:</span>
-              <span class="v-val" id="voicePauseVal">--%</span>
-            </div>
-            <div class="voice-feature-item">
-              <span class="v-label">Vocal Tension:</span>
-              <span class="v-val" id="voiceTensionVal">--</span>
-            </div>
-          </div>
-
-          <div class="voice-card-actions">
-            <input type="file" id="voiceAudioFileInput" accept="audio/*,.wav,.mp3,.m4a,.ogg" style="display: none;" />
-            <button type="button" class="btn-voice-tool" id="btnUploadAudioFile" title="Upload an audio recording to extract prosodic features">
-              <span>📁 Upload Audio File</span>
-            </button>
-            <button type="button" class="btn-voice-tool primary" id="btnOpenTriModalComparison" title="Compare Text-Only vs. Audio-Only vs. Multimodal Fused predictions">
-              <span>⚖️ Tri-Modal Analysis</span>
-            </button>
-          </div>
-          <div class="voice-signal-disclaimer">
-            <span>⚠️ Acoustic signals are uncertain physiological cues, not clinical diagnostic proof.</span>
-          </div>
-        </div>
-      </aside>
-    </main>
-
-    <!-- Patient Longitudinal Mood Dashboard View (Feature B: Longitudinal Mood Intelligence) -->
-    <section class="page-view hidden" id="patientDashboardView">
-      <div class="dashboard-grid">
-        <div class="panel-card-header">
+      <!-- ============ Dashboard ============ -->
+      <section id="dashboardView" class="view dash-view" aria-labelledby="dashboardHeading" hidden>
+        <div class="dash-head">
           <div>
-            <h2>Longitudinal Mood Intelligence & Lifestyle Tracking</h2>
-            <p>Direct daily self-reporting of mood, sleep, stress, and lifestyle context to uncover personal regulation rhythms</p>
+            <h1 id="dashboardHeading" tabindex="-1">Longitudinal Mood Intelligence &amp; Lifestyle Tracking</h1>
+            <p class="muted">Direct daily self-reporting of mood, sleep, stress, and lifestyle context to uncover personal regulation rhythms. Until there is enough, you will see “–”.</p>
           </div>
-          <button class="btn-primary" id="exportClinicalReportBtn">🖨️ Export Clinical Summary (PDF)</button>
+          <button id="dashPrint" class="btn btn-secondary btn-small" type="button">Print my summary</button>
         </div>
 
-        <!-- Anti-Pathologizing Direct-Reporting Distinction Banner -->
-        <div class="mood-intelligence-banner">
-          <div class="banner-badge">DIRECT SELF-REPORTING EMPOWERMENT</div>
-          <p class="banner-text">
-            <strong>The Key Distinction:</strong> You record how you feel directly each day rather than claiming an AI model has discovered a hidden mental health condition. Tracking your natural rhythm, sleep, and stressors provides longitudinal context that cannot be obtained reliably from a single sentence.
+        <div class="dash-banner">
+          <span class="dash-banner-badge">Direct Self-Reporting</span>
+          <p class="dash-banner-text">
+            <strong>The key distinction:</strong> You record how you feel directly each day rather than claiming an AI model has discovered a hidden condition. Tracking your sleep, stress, and daily habits gives context that cannot be read reliably from a single message.
           </p>
         </div>
 
-        <!-- KPI Hero Cards -->
-        <div class="dashboard-hero-cards">
-          <div class="kpi-card">
-            <span class="kpi-title">Today's Self-Reported Mood</span>
-            <span class="kpi-value" id="kpiCurrentMoodVal">7 / 10</span>
-            <span class="kpi-subtext" id="kpiCurrentMoodLabel">Regulated Baseline</span>
+        <div class="dash-kpi-grid">
+          <div class="card dash-kpi-card dash-kpi-mood">
+            <h2 class="dash-kpi-title">Latest mood</h2>
+            <p id="kpiMood" class="kpi">–</p>
+            <p id="kpiMoodNote" class="muted small"></p>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-title">Average Sleep Duration</span>
-            <span class="kpi-value" id="kpiAvgSleepVal">7.4 hrs</span>
-            <span class="kpi-subtext">Restful restorative range</span>
+          <div class="card dash-kpi-card dash-kpi-sleep">
+            <h2 class="dash-kpi-title">Average sleep</h2>
+            <p id="kpiSleep" class="kpi">–</p>
+            <p id="kpiSleepNote" class="muted small"></p>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-title">Breathwork & Somatic Streak</span>
-            <span class="kpi-value" id="kpiStreakVal">4 Days</span>
-            <span class="kpi-subtext">Vagal brake habit forming</span>
+          <div class="card dash-kpi-card dash-kpi-streak">
+            <h2 class="dash-kpi-title">Days in a row</h2>
+            <p id="kpiStreak" class="kpi">–</p>
+            <p id="kpiStreakNote" class="muted small"></p>
           </div>
-          <div class="kpi-card">
-            <span class="kpi-title">Dominant Nervous System State</span>
-            <span class="kpi-value" style="font-size: 1.35rem; color: #10b981;" id="kpiDominantStateVal">VENTRAL VAGAL</span>
-            <span class="kpi-subtext">74% regulated this week</span>
+          <div class="card dash-kpi-card dash-kpi-state">
+            <h2 class="dash-kpi-title">Most common state in your chats</h2>
+            <p id="kpiState" class="kpi dash-kpi-state-val">–</p>
+            <p id="kpiStateNote" class="muted small"></p>
           </div>
         </div>
 
-        <!-- Daily Mood & Lifestyle Self-Reporting Check-in Form Card -->
-        <div class="daily-checkin-card" id="dailyMoodCheckinCard">
-          <div class="checkin-card-header">
+        <section class="card dash-checkin-card stack" aria-labelledby="moodFormHeading">
+          <div class="dash-card-head">
             <div>
-              <h3>Daily Rhythm Check-In</h3>
-              <p>Record your state today. Take 60 seconds to connect with your body and notice your internal weather.</p>
+              <h2 id="moodFormHeading" class="card-title">Daily Rhythm Check-In</h2>
+              <p class="muted small">Only the mood is needed. Take a minute to check in and skip anything you do not want to answer.</p>
             </div>
-            <span class="checkin-date-badge" id="checkinTodayDateBadge">Today</span>
+            <span id="checkinTodayDateBadge" class="pill pill-info">Today</span>
           </div>
-
-          <form id="dailyMoodForm" class="daily-mood-form">
-            <div class="form-grid-row">
-              <!-- Mood Slider -->
-              <div class="form-group mood-slider-group">
-                <label for="dashboardMoodSlider">
-                  <span>How do you feel today? (Mood Rating)</span>
-                  <strong class="slider-val-tag" id="dashboardMoodValText">7 / 10 &bull; Regulated / Calm</strong>
-                </label>
-                <input type="range" id="dashboardMoodSlider" min="1" max="10" value="7" class="custom-range-slider" />
-                <div class="slider-tick-labels">
-                  <span>1 (Severe Distress)</span>
-                  <span>5 (Moderate)</span>
-                  <span>10 (Thriving & Grounded)</span>
+          <form id="moodForm" class="stack" method="dialog">
+            <div class="dash-form-grid">
+              <div class="field dash-mood-box">
+                <div class="dash-label-row">
+                  <label for="formMood">How was today? (Mood rating)</label>
+                  <output id="formMoodValue" for="formMood" class="pill pill-info">Not chosen yet</output>
                 </div>
+                <input id="formMood" type="range" min="1" max="10" step="1" aria-describedby="formMoodValue" />
+                <p class="range-ends muted small" aria-hidden="true"><span>1, very low</span><span>5, in between</span><span>10, very good</span></p>
               </div>
-
-              <!-- Sleep Hours & Quality -->
-              <div class="form-group">
-                <label for="dashboardSleepHoursInput">
-                  <span>Sleep Duration & Quality</span>
-                  <span class="form-sub-hint">Hours slept last night</span>
-                </label>
-                <div class="sleep-input-row">
-                  <input type="number" id="dashboardSleepHoursInput" min="0" max="18" step="0.5" value="7.5" class="custom-num-input" />
-                  <span class="num-unit">hours</span>
+              <div class="field">
+                <label for="formSleepHours">Sleep duration &amp; quality</label>
+                <div class="dash-sleep-row">
+                  <input id="formSleepHours" type="number" min="0" max="24" step="any" inputmode="decimal" placeholder="e.g. 7.5" />
+                  <span class="dash-unit muted small">hours last night</span>
                 </div>
-                <div class="quality-pills-row" id="sleepQualitySelector">
-                  <button type="button" class="pill-btn active" data-quality="DEEP_RESTFUL">Deep & Restful</button>
-                  <button type="button" class="pill-btn" data-quality="NORMAL">Normal</button>
-                  <button type="button" class="pill-btn" data-quality="BROKEN">Broken / Restless</button>
-                  <button type="button" class="pill-btn" data-quality="INSOMNIAC">Insomniac</button>
-                </div>
+                <fieldset class="field dash-sub-fieldset">
+                  <legend class="visually-hidden">How did you sleep?</legend>
+                  <div class="row dash-pills-row">
+                    <label class="dash-pill-choice"><input type="radio" name="sleepQuality" value="Well" /> Well</label>
+                    <label class="dash-pill-choice"><input type="radio" name="sleepQuality" value="Okay" /> Okay</label>
+                    <label class="dash-pill-choice"><input type="radio" name="sleepQuality" value="Restless" /> Restless</label>
+                    <label class="dash-pill-choice"><input type="radio" name="sleepQuality" value="Hardly at all" /> Hardly at all</label>
+                  </div>
+                </fieldset>
               </div>
             </div>
 
-            <div class="form-grid-row">
-              <!-- Stress Level -->
-              <div class="form-group">
-                <label>
-                  <span>Perceived Stress Level (1 to 5)</span>
-                  <span class="form-sub-hint">Sympathetic arousal today</span>
-                </label>
-                <div class="stress-pills-row" id="stressLevelSelector">
-                  <button type="button" class="pill-btn" data-stress="1">1 (Calm)</button>
-                  <button type="button" class="pill-btn active" data-stress="2">2 (Mild)</button>
-                  <button type="button" class="pill-btn" data-stress="3">3 (Moderate)</button>
-                  <button type="button" class="pill-btn" data-stress="4">4 (High)</button>
-                  <button type="button" class="pill-btn" data-stress="5">5 (Severe)</button>
+            <div class="dash-form-grid">
+              <fieldset class="field">
+                <legend>How stressful was today? <span class="muted small dash-legend-hint">(1 calm to 5 very stressful)</span></legend>
+                <div class="row dash-pills-row">
+                  <label class="dash-pill-choice"><input type="radio" name="stressLevel" value="1" /> 1, calm</label>
+                  <label class="dash-pill-choice"><input type="radio" name="stressLevel" value="2" /> 2</label>
+                  <label class="dash-pill-choice"><input type="radio" name="stressLevel" value="3" /> 3</label>
+                  <label class="dash-pill-choice"><input type="radio" name="stressLevel" value="4" /> 4</label>
+                  <label class="dash-pill-choice"><input type="radio" name="stressLevel" value="5" /> 5, very stressful</label>
                 </div>
-              </div>
-
-              <!-- Activities Multi-select -->
-              <div class="form-group">
-                <label>
-                  <span>Lifestyle Context & Activities</span>
-                  <span class="form-sub-hint">What influenced your day?</span>
-                </label>
-                <div class="activity-pills-row" id="lifestyleActivitiesSelector">
-                  <button type="button" class="activity-pill active" data-activity="Exercise">🏃 Exercise</button>
-                  <button type="button" class="activity-pill active" data-activity="Meditation">🧘 Breathwork</button>
-                  <button type="button" class="activity-pill" data-activity="Work Pressure">💼 Work Deadlines</button>
-                  <button type="button" class="activity-pill active" data-activity="Social">👥 Socializing</button>
-                  <button type="button" class="activity-pill" data-activity="Nature Walk">🌲 Nature Walk</button>
-                  <button type="button" class="activity-pill" data-activity="Late Screen Time">📱 Late Screen Time</button>
-                  <button type="button" class="activity-pill" data-activity="Caffeine Surge">☕ High Caffeine</button>
+              </fieldset>
+              <fieldset class="field">
+                <legend>What was part of your day? <span class="muted small dash-legend-hint">(choose any that apply)</span></legend>
+                <div class="row dash-pills-row">
+                  <label class="dash-pill-choice"><input type="checkbox" name="activities" value="Exercise" /> Exercise</label>
+                  <label class="dash-pill-choice"><input type="checkbox" name="activities" value="Time outdoors" /> Time outdoors</label>
+                  <label class="dash-pill-choice"><input type="checkbox" name="activities" value="Breathing or meditation" /> Breathing or meditation</label>
+                  <label class="dash-pill-choice"><input type="checkbox" name="activities" value="Time with others" /> Time with others</label>
+                  <label class="dash-pill-choice"><input type="checkbox" name="activities" value="Study or work pressure" /> Study or work pressure</label>
+                  <label class="dash-pill-choice"><input type="checkbox" name="activities" value="Late screen time" /> Late screen time</label>
+                  <label class="dash-pill-choice"><input type="checkbox" name="activities" value="A lot of coffee or tea" /> A lot of coffee or tea</label>
                 </div>
-              </div>
+              </fieldset>
             </div>
 
-            <!-- Reflection Note -->
-            <div class="form-group">
-              <label for="dashboardReflectionInput">
-                <span>Personal Daily Reflection Note (Optional)</span>
-                <span class="form-sub-hint">Anything notable about your emotional or somatic state today</span>
-              </label>
-              <textarea id="dashboardReflectionInput" rows="2" class="custom-textarea" placeholder="e.g., Felt chest tightness during morning standup, but did 2 mins of physiological sighs and felt grounded by lunch."></textarea>
+            <div class="field">
+              <label for="formNote">Anything you want to remember?</label>
+              <textarea id="formNote" rows="3" maxlength="5000" placeholder="Optional reflection on what shaped your mood, energy, or calm today."></textarea>
             </div>
-
-            <div class="checkin-submit-row">
-              <button type="button" class="btn-primary" id="btnSaveDailyMoodLog">
-                <span>💾 Save Today's Mood Log</span>
-              </button>
-              <span class="checkin-save-toast hidden" id="checkinSaveToast">✓ Saved to protected longitudinal timeline</span>
+            <div class="dash-submit-row">
+              <button id="formSave" class="btn btn-primary" type="submit">Save today</button>
+              <p id="formMessage" role="status"></p>
             </div>
           </form>
-        </div>
+        </section>
 
-        <!-- Interactive Pattern Discovery Prompt Card -->
-        <div class="pattern-discovery-card" id="patternDiscoveryCard">
-          <div class="pattern-header">
-            <div class="pattern-sparkle-icon">✨</div>
-            <div>
-              <h3>Interactive Pattern Discovery</h3>
-              <p class="pattern-question-text">
-                "Do you notice a pattern in how your daily rhythm shapes your nervous system?"
-              </p>
-            </div>
-          </div>
-          <div class="pattern-body">
-            <p class="pattern-sub">
-              Your entries reveal meaningful rhythms. Tap any observation that resonates with your lived experience:
-            </p>
-            <div class="pattern-chips-row" id="patternChipsRow">
-              <button type="button" class="pattern-chip active" data-pattern="Poor sleep directly spikes my morning anxiety">
-                💤 Poor sleep (&lt;6.5h) directly spikes morning anxiety
-              </button>
-              <button type="button" class="pattern-chip" data-pattern="Somatic breathwork days correlate with 40% lower stress">
-                🫁 Somatic breathwork days correlate with 40% lower stress
-              </button>
-              <button type="button" class="pattern-chip" data-pattern="High screen time past 11 PM precedes low mood">
-                📱 High screen time past 11 PM precedes fatigue & rumination
-              </button>
-              <button type="button" class="pattern-chip" data-pattern="Social outings restore my ventral vagal baseline">
-                👥 Meaningful social connection restores ventral calm
-              </button>
-            </div>
-
-            <div class="pattern-reflection-input-row">
-              <input type="text" id="userPatternReflectionInput" class="custom-text-input" placeholder="Add your own personal pattern observation or note..." />
-              <button type="button" class="btn-secondary" id="btnSavePatternReflection">Record Insight</button>
-            </div>
-            <div class="pattern-reflection-history" id="patternReflectionHistory">
-              <!-- Dynamically populated -->
-            </div>
-          </div>
-        </div>
-
-        <!-- Charts Grid: Sleep vs Mood Correlation & Longitudinal Sentiment Curve -->
-        <div class="charts-two-col-grid">
-          <!-- Chart 1: Sleep Duration vs Mood Rating Correlation -->
-          <div class="chart-card">
-            <div class="chart-header">
+        <div class="dash-charts-grid">
+          <section class="card dash-chart-card stack" aria-labelledby="sleepMoodHeading">
+            <div class="dash-card-head">
               <div>
-                <h3>Sleep Duration vs. Mood Score Correlation</h3>
-                <p class="chart-sub">Comparing hours of restorative sleep with daily reported mood stability</p>
+                <h2 id="sleepMoodHeading" class="card-title">Sleep and mood</h2>
+                <p class="muted small">Hours slept alongside daily mood score from your own entries</p>
               </div>
-              <div class="chart-legend">
-                <div class="legend-item"><span class="legend-dot sleep"></span> Sleep (Hours)</div>
-                <div class="legend-item"><span class="legend-dot mood"></span> Mood Score (1–10)</div>
+              <div class="dash-legend" aria-hidden="true">
+                <span class="dash-legend-item"><span class="dash-legend-dot is-a"></span> Mood (1–10)</span>
+                <span class="dash-legend-item"><span class="dash-legend-dot is-b"></span> Sleep (hours)</span>
               </div>
             </div>
-            <div class="svg-chart-container" id="sleepMoodChartSvgContainer">
-              <!-- Rendered by dashboard.js -->
-            </div>
-          </div>
-
-          <!-- Chart 2: 7-Day Sentiment Polarity & Polyvagal State Curve -->
-          <div class="chart-card">
-            <div class="chart-header">
+            <div id="sleepMoodChart" class="stack dash-chart-frame"></div>
+          </section>
+          <section class="card dash-chart-card stack" aria-labelledby="sentimentHeading">
+            <div class="dash-card-head">
               <div>
-                <h3>7-Day Linguistic Sentiment Polarity Curve</h3>
-                <p class="chart-sub">Directional trend of session language from intake dialogue</p>
+                <h2 id="sentimentHeading" class="card-title">Tone of your messages, last 7 days</h2>
+                <p class="muted small">A word count guesses whether your words sound positive or negative. It can be wrong.</p>
               </div>
-              <div class="chart-legend">
-                <div class="legend-item"><span class="legend-dot sentiment"></span> Sentiment (-1.0 to +1.0)</div>
-                <div class="legend-item"><span class="legend-dot phq9"></span> Regulated Threshold</div>
+              <div class="dash-legend" aria-hidden="true">
+                <span class="dash-legend-item"><span class="dash-legend-dot is-a"></span> Tone (−1 to +1)</span>
               </div>
             </div>
-            <div class="svg-chart-container" id="moodChartSvgContainer">
-              <!-- Rendered by dashboard.js -->
-            </div>
-          </div>
+            <div id="sentimentChart" class="stack dash-chart-frame"></div>
+          </section>
         </div>
 
-        <!-- Recent Logs History Table Card -->
-        <div class="history-table-card">
-          <div class="panel-card-header">
-            <h3>Recent Daily Self-Report Logs</h3>
-            <span class="badge-mini ok" id="totalLogsCountBadge">7 Days Tracked</span>
+        <div class="dash-lower-grid">
+          <section class="card dash-pattern-card stack" aria-labelledby="patternHeading">
+            <div class="dash-card-head">
+              <div>
+                <h2 id="patternHeading" class="card-title">Patterns in your entries</h2>
+                <p class="muted small">Do you notice a pattern in how your daily rhythm shapes how you feel?</p>
+              </div>
+            </div>
+            <ul id="patternList" class="list dash-pattern-list"></ul>
+            <div class="dash-chips-block">
+              <p class="muted small">Tap a starter prompt to edit and save as your own note:</p>
+              <div id="patternChipsRow" class="row dash-chips-row">
+                <button type="button" class="dash-pattern-chip" data-pattern="Less sleep seems to affect my mood the next morning">Less sleep affects my morning mood</button>
+                <button type="button" class="dash-pattern-chip" data-pattern="Days with breathing or meditation feel calmer">Breathing days feel calmer</button>
+                <button type="button" class="dash-pattern-chip" data-pattern="Late screen time makes it harder to wind down">Late screen time disrupts rest</button>
+                <button type="button" class="dash-pattern-chip" data-pattern="Spending time with others helps steady my mood">Time with others helps</button>
+              </div>
+            </div>
+            <form id="patternForm" class="stack" method="dialog">
+              <div class="field">
+                <label for="patternInput">Have you noticed something yourself?</label>
+                <div class="dash-pattern-input-row">
+                  <input id="patternInput" type="text" maxlength="1000" autocomplete="off" placeholder="Write a personal observation to save in your notes…" />
+                  <button id="patternSave" class="btn btn-secondary" type="submit">Save my note</button>
+                </div>
+              </div>
+              <p id="patternMessage" role="status"></p>
+            </form>
+          </section>
+          <section class="card stack" aria-labelledby="journalHeading">
+            <h2 id="journalHeading" class="card-title">My notes</h2>
+            <p id="journalEmpty" class="empty">No notes to show yet.</p>
+            <ul id="journalList" class="list"></ul>
+          </section>
+        </div>
+
+        <section class="card dash-history-card stack" aria-labelledby="logsHeading">
+          <div class="view-head">
+            <h2 id="logsHeading" class="card-title">My check-ins</h2>
+            <span id="logsCount" class="pill pill-info"></span>
           </div>
-          <div class="table-responsive">
-            <table class="triage-table">
+          <p id="logsEmpty" class="empty">No check-ins to show yet.</p>
+          <div class="table-wrap" tabindex="0" role="group" aria-labelledby="logsHeading">
+            <table class="table dash-table">
+              <caption class="visually-hidden">Your saved check-ins, newest first</caption>
               <thead>
                 <tr>
-                  <th>Date</th>
-                  <th>Mood Score</th>
-                  <th>Sleep</th>
-                  <th>Stress</th>
-                  <th>Activities</th>
-                  <th>Reflection Note</th>
+                  <th scope="col">Date</th>
+                  <th scope="col">Mood</th>
+                  <th scope="col">Sleep</th>
+                  <th scope="col">Stress</th>
+                  <th scope="col">Part of the day</th>
+                  <th scope="col">Note</th>
                 </tr>
               </thead>
-              <tbody id="dailyMoodLogsTableBody">
-                <!-- Populated by dashboard.js -->
-              </tbody>
+              <tbody id="logsTableBody"></tbody>
             </table>
           </div>
+        </section>
+
+        <div id="printReport" class="print-only"></div>
+      </section>
+
+      <!-- ============ Voice check-in ============ -->
+      <section id="voiceView" class="view" aria-labelledby="voiceHeading" hidden>
+        <h1 id="voiceHeading" tabindex="-1">Voice check-in</h1>
+        <p>Record yourself for ten seconds or more, or choose a recording, and see how your voice sounded. The recording stays in this browser. It is not uploaded or saved.</p>
+
+        <div class="grid grid-wide">
+          <section class="card stack" aria-labelledby="recordHeading">
+            <h2 id="recordHeading" class="card-title">Record or choose a file</h2>
+            <p id="vcStatus" role="status">Ready</p>
+            <canvas id="vcCanvas" width="600" height="120" role="img" aria-label="Sound wave of your voice while you record"></canvas>
+            <meter id="vcLevel" class="meter" min="0" max="1" aria-label="How loud your voice is now"></meter>
+            <div class="row">
+              <button id="vcToggle" class="btn btn-primary" type="button">Start recording</button>
+              <button id="vcUpload" class="btn btn-secondary" type="button">Choose a recording</button>
+              <input id="vcFile" type="file" accept="audio/*" aria-label="Recording to look at" hidden />
+            </div>
+            <p id="vcMessage" role="status"></p>
+          </section>
+
+          <section class="card stack" aria-labelledby="measuredHeading">
+            <h2 id="measuredHeading" class="card-title">What was measured</h2>
+            <dl class="facts">
+              <div><dt>Pitch</dt><dd id="vcPitch">–</dd></div>
+              <div><dt>How much the pitch changes</dt><dd id="vcVariation">–</dd></div>
+              <div><dt>Pauses</dt><dd id="vcPauses">–</dd></div>
+              <div><dt>Loudness</dt><dd id="vcLoudness">–</dd></div>
+              <div><dt>Length</dt><dd id="vcDuration">–</dd></div>
+            </dl>
+            <p id="vcImpression">Not known yet</p>
+            <p class="muted small">These numbers describe sound, not feelings. A cold, a noisy room or your microphone can change them.</p>
+            <div><button id="vcToChat" class="btn btn-secondary" type="button">Write about this in the chat</button></div>
+          </section>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- Dedicated Screen: Voice Check-In & Acoustic Prosody -->
-    <section class="page-view hidden" id="voiceCheckinView">
-      <div class="screen-view-container">
-        <div class="screen-header-banner">
-          <div class="screen-header-text">
-            <h1>Voice Check-In & Acoustic Prosody</h1>
-            <p>Measure real-time physiological vocal cues (F0 pitch, speaking rate, energy, vocal tension) processed directly in your browser.</p>
-          </div>
-          <div class="header-banner-badge">
-            <span class="badge-mini ok" id="voicePermStatusBadge">Microphone Ready</span>
-          </div>
-        </div>
+      <!-- ============ Exercises ============ -->
+      <section id="wellnessView" class="view" aria-labelledby="wellnessHeading" hidden>
+        <h1 id="wellnessHeading" tabindex="-1">Exercises</h1>
+        <p>Short exercises for breathing, grounding and writing. They are general self-help ideas, not treatment. Stop if one makes you feel worse.</p>
 
-        <div class="voice-checkin-grid">
-          <!-- Left Column: Audio Recording & Visualizer -->
-          <div class="waveform-canvas-card">
-            <div class="card-header-row">
-              <span class="card-title-text">Live Audio Waveform & Input</span>
-              <span class="card-badge-status" id="voiceRecStatusLabel">Idle</span>
-            </div>
-
-            <!-- Waveform Canvas Box -->
-            <div class="waveform-canvas-box">
-              <canvas id="voiceCheckinCanvas" class="waveform-canvas"></canvas>
-            </div>
-
-            <!-- Live VU Meter -->
-            <div class="vu-meter-row">
-              <div class="telemetry-label" style="display:flex; justify-content:space-between; margin-bottom:0.25rem;">
-                <span>Volume Level (RMS)</span>
-                <span id="voiceLiveRmsText">0.00</span>
-              </div>
-              <div class="vu-meter-bar-track">
-                <div class="vu-meter-bar-fill" id="voiceLiveVuFill"></div>
-              </div>
-            </div>
-
-            <!-- Recording Controls -->
-            <div class="voice-controls-row">
-              <button type="button" class="btn-primary-action" id="btnVoiceCheckinToggle">
-                <span id="btnVoiceCheckinIcon">🎙️</span>
-                <span id="btnVoiceCheckinText">Start Recording</span>
-              </button>
-              <button type="button" class="btn-outline-action" id="btnVoiceCheckinUpload">
-                📁 Upload Audio (.wav/.mp3)
-              </button>
-              <input type="file" id="voiceCheckinFileInput" accept="audio/*" class="hidden" />
-            </div>
-
-            <!-- Transcription / Fallback Preview -->
-            <div class="telemetry-cell" style="margin-top:0.5rem;">
-              <span class="telemetry-label">Speech Transcription Status</span>
-              <p id="voiceCheckinTranscriptText" style="font-size:0.86rem; color:var(--text-main); margin-top:0.35rem; font-style:italic;">
-                No speech recorded yet. Tap "Start Recording" or upload an audio file to analyze.
-              </p>
-            </div>
-
-            <div class="clinical-notice-box" style="margin-top:0.5rem; background:#f0fdfa; border-color:#99f6e4; color:#0f766e;">
-              <div class="notice-icon" style="color:#0d9488;">🔒</div>
-              <div class="notice-text">
-                <strong>Informed Consent & Local Processing:</strong>
-                All audio features are computed directly within your browser's Web Audio API buffer. Raw audio data is never transmitted to third parties without your explicit permission.
-              </div>
-            </div>
-          </div>
-
-          <!-- Right Column: Measured Acoustic Parameters -->
-          <div class="metric-card" style="display:flex; flex-direction:column; justify-content:space-between;">
-            <div>
-              <div class="card-header-row">
-                <span class="card-title-text">Measured Acoustic Parameters</span>
-                <span class="badge-mini ok" id="voiceCheckinAffectBadge">REGULATED</span>
-              </div>
-
-              <div class="telemetry-grid" style="margin-bottom:1rem;">
-                <div class="telemetry-cell">
-                  <span class="telemetry-label">Mean F0 Pitch</span>
-                  <span class="telemetry-val" id="voiceCheckinPitchVal">-- Hz</span>
-                </div>
-                <div class="telemetry-cell">
-                  <span class="telemetry-label">Pitch Variability (SD)</span>
-                  <span class="telemetry-val" id="voiceCheckinPitchSDVal">-- Hz</span>
-                </div>
-                <div class="telemetry-cell">
-                  <span class="telemetry-label">Speaking Rate</span>
-                  <span class="telemetry-val" id="voiceCheckinWpmVal">-- WPM</span>
-                </div>
-                <div class="telemetry-cell">
-                  <span class="telemetry-label">Mean RMS Energy</span>
-                  <span class="telemetry-val" id="voiceCheckinRmsVal">--</span>
-                </div>
-                <div class="telemetry-cell">
-                  <span class="telemetry-label">Pause-to-Speech Ratio</span>
-                  <span class="telemetry-val" id="voiceCheckinPauseVal">--%</span>
-                </div>
-                <div class="telemetry-cell">
-                  <span class="telemetry-label">Vocal Tension / Strain</span>
-                  <span class="telemetry-val" id="voiceCheckinTensionVal">--</span>
-                </div>
-              </div>
-
-              <div class="telemetry-cell" style="margin-bottom:1rem;">
-                <span class="telemetry-label">Autonomic Prosody Interpretation</span>
-                <p id="voiceCheckinProsodySummary" style="font-size:0.84rem; color:var(--text-secondary); margin-top:0.35rem; line-height:1.45;">
-                  Awaiting microphone or audio file input. Prosodic analysis maps pitch kinetics and pause frequency to Polyvagal autonomic arousal states.
-                </p>
-              </div>
-            </div>
-
-            <button type="button" class="btn-outline-action" id="btnSendVoiceToChat" style="width:100%; text-align:center;">
-              💬 Transfer Voice Findings to AI Companion
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Dedicated Screen: Crisis & Professional Support -->
-    <section class="page-view hidden" id="safetySupportView">
-      <div class="screen-view-container">
-        <div class="screen-header-banner">
-          <div class="screen-header-text">
-            <h1>Crisis & Professional Support Directory</h1>
-            <p>Immediate, confidential, and verified mental health resources available 24/7 across India and globally.</p>
-          </div>
-          <span class="badge-mini" style="background:#fef2f2; border-color:#fecaca; color:#dc2626; font-weight:700;">24/7 Free Care</span>
-        </div>
-
-        <div class="safety-resources-grid">
-          <!-- Resource 1: National Emergency -->
-          <div class="safety-card priority-card">
-            <div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-                <span class="badge-mini" style="background:#dc2626; color:#fff; font-weight:800;">EMERGENCY</span>
-                <span style="font-size:0.75rem; color:#dc2626; font-weight:700;">Immediate Dispatch</span>
-              </div>
-              <h3 class="safety-card-name">112 — National Emergency Services</h3>
-              <p class="safety-card-desc">For acute medical emergencies, active self-harm crises, ambulance, or immediate hospital rescue across all states in India.</p>
-            </div>
-            <a href="tel:112" class="safety-call-action-btn emergency-btn">
-              📞 Call 112 (Immediate Ambulance / Rescue)
-            </a>
-          </div>
-
-          <!-- Resource 2: iCall TISS -->
-          <div class="safety-card">
-            <div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-                <span class="badge-mini ok">TISS Mumbai</span>
-                <span style="font-size:0.75rem; color:var(--text-dim);">Mon–Sat, 8 AM–10 PM</span>
-              </div>
-              <h3 class="safety-card-name">iCall Psychosocial Helpline</h3>
-              <p class="safety-card-desc">Free, confidential telephonic counseling provided by trained mental health professionals at the Tata Institute of Social Sciences.</p>
-            </div>
-            <a href="tel:9152987821" class="safety-call-action-btn">
-              📞 Call iCall: 9152987821
-            </a>
-          </div>
-
-          <!-- Resource 3: Vandrevala Foundation -->
-          <div class="safety-card">
-            <div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-                <span class="badge-mini ok">24/7 Available</span>
-                <span style="font-size:0.75rem; color:var(--text-dim);">Toll-Free & Confidential</span>
-              </div>
-              <h3 class="safety-card-name">Vandrevala Foundation</h3>
-              <p class="safety-card-desc">Round-the-clock professional crisis intervention, emotional counseling, and suicide prevention support in multiple languages.</p>
-            </div>
-            <a href="tel:18602662345" class="safety-call-action-btn">
-              📞 Call Vandrevala: 1860-2662-345
-            </a>
-          </div>
-
-          <!-- Resource 4: NIMHANS -->
-          <div class="safety-card">
-            <div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-                <span class="badge-mini ok">Premier Institute</span>
-                <span style="font-size:0.75rem; color:var(--text-dim);">Govt of India (24/7)</span>
-              </div>
-              <h3 class="safety-card-name">NIMHANS Mental Health Helpline</h3>
-              <p class="safety-card-desc">National Institute of Mental Health and Neuro Sciences official helpline providing specialized clinical psychiatric triage.</p>
-            </div>
-            <a href="tel:08046110007" class="safety-call-action-btn">
-              📞 Call NIMHANS: 080-46110007
-            </a>
-          </div>
-
-          <!-- Resource 5: SNEHI -->
-          <div class="safety-card">
-            <div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-                <span class="badge-mini ok">Crisis Support</span>
-                <span style="font-size:0.75rem; color:var(--text-dim);">Daily 10 AM–10 PM</span>
-              </div>
-              <h3 class="safety-card-name">SNEHI Suicide Prevention</h3>
-              <p class="safety-card-desc">Confidential emotional first-aid and de-escalation for individuals experiencing intense distress, loneliness, or crisis thoughts.</p>
-            </div>
-            <a href="tel:04424640050" class="safety-call-action-btn">
-              📞 Call SNEHI: 044-24640050
-            </a>
-          </div>
-
-          <!-- Resource 6: International Resources -->
-          <div class="safety-card">
-            <div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-                <span class="badge-mini">Global Network</span>
-                <span style="font-size:0.75rem; color:var(--text-dim);">Befrienders Worldwide</span>
-              </div>
-              <h3 class="safety-card-name">International Crisis Centers</h3>
-              <p class="safety-card-desc">If you are accessing MindCare AI from outside India, find your localized national suicide helpline immediately through Befrienders Worldwide or Find A Helpline.</p>
-            </div>
-            <a href="https://findahelpline.com/" target="_blank" rel="noopener noreferrer" class="safety-call-action-btn">
-              🌐 Open FindAHelpline.com
-            </a>
-          </div>
-        </div>
-
-        <!-- De-escalation & Clinical Boundary Notice -->
-        <div class="settings-card">
-          <h3 style="font-size:1.05rem; margin-bottom:0.5rem; color:var(--text-main);">Clinical Safety Boundaries & Non-Diagnostic Disclosure</h3>
-          <p style="font-size:0.86rem; line-height:1.55; color:var(--text-muted); margin-bottom:1rem;">
-            MindCare AI is an experimental supportive digital wellness prototype designed for self-reflection, nervous system regulation, and psychoeducation.
-            It does <strong>not</strong> provide medical diagnoses, clinical psychiatric treatment, or legally binding risk guarantees.
-            If you or someone you know is in acute danger, please pause using this software and contact the emergency telephone numbers above immediately.
-          </p>
-          <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-            <button type="button" class="btn-outline-action" id="btnLaunchGroundingFromSafety">
-              🫁 Practice 5-4-3-2-1 Grounding
-            </button>
-            <button type="button" class="btn-outline-action" id="btnLaunchSighFromSafety">
-              🌬️ 2-Minute Physiological Sigh
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Dedicated Screen: Settings & Privacy -->
-    <section class="page-view hidden" id="settingsPrivacyView">
-      <div class="screen-view-container">
-        <div class="screen-header-banner">
-          <div class="screen-header-text">
-            <h1>Settings, Privacy & Data Governance</h1>
-            <p>Exercise control over your informed consent, microphone permissions, active session, and data rights.</p>
-          </div>
-          <span class="badge-mini ok" id="settingsGdprStatusBadge">GDPR Compliant</span>
-        </div>
-
-        <div class="settings-sections-list">
-          <!-- Section 1: Informed Consent -->
-          <div class="settings-card">
-            <div class="settings-row">
-              <div class="settings-row-text">
-                <h3>Informed Consent for Wellness Processing</h3>
-                <p>Authorize voluntary processing of self-reported mood ratings and conversational reflection. Never checked automatically.</p>
-              </div>
-              <label class="switch-toggle-label">
-                <input type="checkbox" id="settingsConsentToggle" />
-                <span class="switch-slider"></span>
-              </label>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-text">
-                <h3>Consent Status</h3>
-                <p id="settingsConsentStatusText">Consent is currently pending. Please enable above to record daily logs.</p>
-              </div>
-              <span class="badge-mini" id="settingsConsentPill">PENDING</span>
-            </div>
-          </div>
-
-          <!-- Section 2: Audio Permissions -->
-          <div class="settings-card">
-            <div class="settings-row">
-              <div class="settings-row-text">
-                <h3>Microphone Access for Acoustic Prosody</h3>
-                <p>Permissions are requested on demand when you use Voice Check-in. Audio remains in browser memory.</p>
-              </div>
-              <button type="button" class="btn-outline-action" id="btnSettingsCheckMic">
-                Test Microphone
-              </button>
-            </div>
-          </div>
-
-          <!-- Section 3: Session Management -->
-          <div class="settings-card">
-            <div class="settings-row">
-              <div class="settings-row-text">
-                <h3>Active Clinical Session ID</h3>
-                <p id="settingsSessionIdDisplay" style="font-family:var(--font-mono); font-size:0.8rem; color:var(--text-main);">--</p>
-              </div>
-              <button type="button" class="btn-outline-action" id="btnSettingsResetSession">
-                🔄 Start New Session
-              </button>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-text">
-                <h3>Active Patient ID</h3>
-                <p id="settingsPatientIdDisplay" style="font-family:var(--font-mono); font-size:0.8rem; color:var(--text-main);">PT-1001</p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Section 4: GDPR Data Export & Deletion -->
-          <div class="settings-card">
-            <div class="settings-row">
-              <div class="settings-row-text">
-                <h3>Export Personal Wellness Data (GDPR Right to Portability)</h3>
-                <p>Download a complete JSON export of all your persisted mood entries, assessment scores, and session logs.</p>
-              </div>
-              <button type="button" class="btn-primary-action" id="btnSettingsExportData">
-                📥 Export JSON Data
-              </button>
-            </div>
-            <div class="settings-row">
-              <div class="settings-row-text">
-                <h3>Delete Stored Records (GDPR Right to Erasure)</h3>
-                <p>Permanently anonymize and mark your patient records and session history as deleted.</p>
-              </div>
-              <button type="button" class="btn-outline-action" id="btnSettingsDeleteData" style="color:var(--red-600); border-color:#fca5a5;">
-                🗑️ Anonymize & Delete My Data
-              </button>
-            </div>
-          </div>
-
-          <!-- Section 5: Architecture Health Verification -->
-          <div class="settings-card">
-            <h3 style="font-size:0.95rem; margin-bottom:0.75rem; color:var(--text-main);">Microservice System Diagnostics</h3>
-            <div class="telemetry-grid">
-              <div class="telemetry-cell">
-                <span class="telemetry-label">Gateway & Orchestrator (8001)</span>
-                <span class="telemetry-val" id="diagInputSvcStatus">Online</span>
-              </div>
-              <div class="telemetry-cell">
-                <span class="telemetry-label">NLP Engine (8002)</span>
-                <span class="telemetry-val" id="diagNlpSvcStatus">Available</span>
-              </div>
-              <div class="telemetry-cell">
-                <span class="telemetry-label">BERT ML Classifier (8003)</span>
-                <span class="telemetry-val" id="diagBertSvcStatus">Trained Safetensors</span>
-              </div>
-              <div class="telemetry-cell">
-                <span class="telemetry-label">Crisis Detection Engine (8005)</span>
-                <span class="telemetry-val" id="diagCrisisSvcStatus">Independent Rules</span>
-              </div>
-              <div class="telemetry-cell">
-                <span class="telemetry-label">Protocol Engine (8004)</span>
-                <span class="telemetry-val" id="diagProtocolSvcStatus">CBT / DBT / Polyvagal</span>
-              </div>
-              <div class="telemetry-cell">
-                <span class="telemetry-label">Dashboard Service (8006)</span>
-                <span class="telemetry-val" id="diagDashboardSvcStatus">SQLite / Postgres</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Therapist Clinical Portal View (Phase 4 View) -->
-    <section class="page-view hidden" id="therapistPortalView">
-      <div class="therapist-portal-container">
-        <div class="panel-card-header">
-          <div>
-            <h2>Therapist Clinical Portal & Risk Triage</h2>
-            <p>Audited clinical triaging across registered patients, crisis alerts, and symptom severity</p>
-          </div>
-        </div>
-
-        <!-- Explicit Clinical Disclaimer Banner for Therapists -->
-        <div class="clinical-notice-box" style="border-color: rgba(245, 158, 11, 0.4); background: rgba(245, 158, 11, 0.08);">
-          <div class="notice-icon" style="color: #fbbf24;">⚠️</div>
-          <div class="notice-text" style="color: #fef3c7;">
-            <strong>CLINICAL DECISION SUPPORT NOTICE (NON-DIAGNOSTIC):</strong>
-            All risk categories (Normal, Mild, Moderate, Severe, Critical) and crisis flags are algorithmic outputs derived from text heuristics and BERT classification. This repository provides no evidence of prospective clinical trial validation or SaMD certification. These indicators MUST NOT replace independent licensed psychiatric assessment, suicide risk assessment protocols, or clinical judgment.
-          </div>
-        </div>
-
-        <div class="triage-table-card">
-          <table class="triage-table">
-            <thead>
-              <tr>
-                <th>Patient ID</th>
-                <th>Condition</th>
-                <th>Risk Triage</th>
-                <th>Scores</th>
-                <th>Autonomic State</th>
-                <th>Crisis Status</th>
-                <th>Last Active</th>
-              </tr>
-            </thead>
-            <tbody id="therapistTriageTableBody">
-              <!-- Populated by dashboard.js -->
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-    <!-- Working Pipeline Architecture View (7-Stage Clinical Pipeline) -->
-    <section class="page-view hidden" id="pipelineView">
-      <div class="pipeline-container">
-        <!-- Pipeline Header & Live Controls -->
-        <div class="pipeline-header-card">
-          <div class="pipeline-header-info">
-            <div class="pipeline-status-badge">
-              <span class="status-pulse-dot"></span>
-              <span>All 7 Pipeline Stages Online & Synchronized</span>
-            </div>
-            <h2>Clinical Mental Health Intelligence Pipeline</h2>
-            <p>
-              Interactive real-time execution flow matching the clinical architecture: independent safety screening, acoustic prosody extraction, Bayesian multimodal fusion, and uncertainty quantification.
-            </p>
-          </div>
-          <div class="pipeline-presets-bar">
-            <span class="preset-label">Test Simulation Presets:</span>
-            <div class="preset-buttons-group">
-              <button type="button" class="pipeline-preset-btn active" data-preset="panic">
-                <span>⚡ Panic & Acoustic Surge</span>
-              </button>
-              <button type="button" class="pipeline-preset-btn" data-preset="depression">
-                <span>🌧️ Depressive Fatigue</span>
-              </button>
-              <button type="button" class="pipeline-preset-btn crisis-preset-btn" data-preset="crisis">
-                <span>🚨 Crisis Signal (Orange Failover)</span>
-              </button>
-              <button type="button" class="pipeline-preset-btn" data-preset="regulated">
-                <span>🌿 Regulated Baseline</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 7-Stage Interactive Flowchart Diagram -->
-        <div class="pipeline-diagram-wrapper">
-          <div class="pipeline-flow-diagram">
-
-            <!-- Stage 1: User Interface -->
-            <div class="pipeline-node" id="nodeStage1">
-              <div class="node-header">
-                <div class="node-icon">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
-                    <line x1="8" y1="21" x2="16" y2="21"/>
-                    <line x1="12" y1="17" x2="12" y2="21"/>
-                  </svg>
-                </div>
-                <div class="node-titles">
-                  <h4 class="node-title">User interface</h4>
-                  <p class="node-subtitle">Text &bull; Voice &bull; Optional self-reported mood check-in</p>
-                </div>
-                <span class="node-step-tag">STAGE 1</span>
-              </div>
-              <div class="node-telemetry" id="stage1Telemetry">
-                <span class="telemetry-chip active">📝 Text: Ready</span>
-                <span class="telemetry-chip active">🎙️ Voice: Live AnalyserNode</span>
-                <span class="telemetry-chip active">✨ Check-in: Mood (1-10)</span>
-              </div>
-            </div>
-
-            <!-- Arrow 1 -> 2 -->
-            <div class="pipeline-connector">
-              <div class="connector-line"></div>
-              <svg class="connector-arrow" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="12 18 4 6 20 6"/>
-              </svg>
-            </div>
-
-            <!-- Stage 2: API Gateway and Input Validation -->
-            <div class="pipeline-node" id="nodeStage2">
-              <div class="node-header">
-                <div class="node-icon">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                  </svg>
-                </div>
-                <div class="node-titles">
-                  <h4 class="node-title">API gateway and input validation</h4>
-                  <p class="node-subtitle">Authentication &bull; Consent &bull; Session ownership</p>
-                </div>
-                <span class="node-step-tag">STAGE 2</span>
-              </div>
-              <div class="node-telemetry" id="stage2Telemetry">
-                <span class="telemetry-chip active" id="chipSession">🔑 Session: Active</span>
-                <span class="telemetry-chip active" id="chipConsent">📜 Consent: Verified</span>
-                <span class="telemetry-chip active" id="chipSanitization">🛡️ XSS / Schema: Validated</span>
-              </div>
-            </div>
-
-            <!-- Arrow 2 -> 3 -->
-            <div class="pipeline-connector">
-              <div class="connector-line"></div>
-              <svg class="connector-arrow" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="12 18 4 6 20 6"/>
-              </svg>
-            </div>
-
-            <!-- Stage 3: Independent Safety Checks (HIGHLIGHT ORANGE) -->
-            <div class="pipeline-node highlight-orange" id="nodeStage3">
-              <div class="node-header">
-                <div class="node-icon node-icon-orange">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-                    <line x1="12" y1="9" x2="12" y2="13"/>
-                    <line x1="12" y1="17" x2="12.01" y2="17"/>
-                  </svg>
-                </div>
-                <div class="node-titles">
-                  <h4 class="node-title">Independent safety checks</h4>
-                  <p class="node-subtitle">Crisis signals, explicit screening status, safe handling of failures</p>
-                </div>
-                <span class="node-step-tag orange-tag" id="stage3StatusBadge">SCREENING: PASSED</span>
-              </div>
-              <div class="node-telemetry" id="stage3Telemetry">
-                <span class="telemetry-chip chip-orange" id="chipCrisisSignals">Crisis Signals: None Detected</span>
-                <span class="telemetry-chip chip-orange" id="chipRuleBased">Architecture: INDEPENDENT_RULE_BASED</span>
-                <span class="telemetry-chip chip-orange" id="chipFailover">Failover: Safe Local Heuristics Active</span>
-              </div>
-            </div>
-
-            <!-- Arrow 3 -> 4 (Branching) -->
-            <div class="pipeline-connector-fork">
-              <div class="fork-stem"></div>
-              <div class="fork-branches">
-                <div class="fork-branch-line left"></div>
-                <div class="fork-branch-line right"></div>
-              </div>
-              <div class="fork-arrows">
-                <svg class="connector-arrow" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 18 4 6 20 6"/></svg>
-                <svg class="connector-arrow" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 18 4 6 20 6"/></svg>
-              </div>
-            </div>
-
-            <!-- Stage 4: Parallel Branches (Text Analysis & Voice Analysis) -->
-            <div class="pipeline-parallel-row">
-              <!-- Left Branch: Text Analysis -->
-              <div class="pipeline-node branch-node" id="nodeStage4Text">
-                <div class="node-header">
-                  <div class="node-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                      <polyline points="14 2 14 8 20 8"/>
-                      <line x1="16" y1="13" x2="8" y2="13"/>
-                      <line x1="16" y1="17" x2="8" y2="17"/>
-                      <polyline points="10 9 9 9 8 9"/>
-                    </svg>
-                  </div>
-                  <div class="node-titles">
-                    <h4 class="node-title">Text analysis</h4>
-                    <p class="node-subtitle">BERT, intent and emotion-related signals</p>
-                  </div>
-                </div>
-                <div class="node-telemetry" id="stage4TextTelemetry">
-                  <span class="telemetry-chip" id="chipTextCondition">Condition: Panic Disorder</span>
-                  <span class="telemetry-chip" id="chipTextSentiment">Polarity: -0.62 (Distress)</span>
-                  <span class="telemetry-chip" id="chipTextConfidence">Confidence: 91.5%</span>
-                </div>
-              </div>
-
-              <!-- Right Branch: Voice Analysis -->
-              <div class="pipeline-node branch-node" id="nodeStage4Voice">
-                <div class="node-header">
-                  <div class="node-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
-                      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-                      <line x1="12" y1="19" x2="12" y2="23"/>
-                      <line x1="8" y1="23" x2="16" y2="23"/>
-                    </svg>
-                  </div>
-                  <div class="node-titles">
-                    <h4 class="node-title">Voice analysis</h4>
-                    <p class="node-subtitle">Speech transcription and acoustic features</p>
-                  </div>
-                </div>
-                <div class="node-telemetry" id="stage4VoiceTelemetry">
-                  <span class="telemetry-chip" id="chipVoicePitch">Pitch (F0): 224 Hz</span>
-                  <span class="telemetry-chip" id="chipVoiceTempo">Tempo: 168 WPM</span>
-                  <span class="telemetry-chip" id="chipVoiceState">Arousal: HYPERAROUSAL</span>
-                </div>
-              </div>
-            </div>
-
-            <!-- Arrow 4 -> 5 (Merge) -->
-            <div class="pipeline-connector-join">
-              <div class="join-branches">
-                <div class="join-branch-line left"></div>
-                <div class="join-branch-line right"></div>
-              </div>
-              <div class="join-stem"></div>
-              <svg class="connector-arrow" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="12 18 4 6 20 6"/>
-              </svg>
-            </div>
-
-            <!-- Stage 5: Multimodal Fusion & Uncertainty Handling (HIGHLIGHT BLUE) -->
-            <div class="pipeline-node highlight-blue" id="nodeStage5">
-              <div class="node-header">
-                <div class="node-icon node-icon-blue">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="18" cy="5" r="3"/>
-                    <circle cx="6" cy="12" r="3"/>
-                    <circle cx="18" cy="19" r="3"/>
-                    <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/>
-                    <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>
-                  </svg>
-                </div>
-                <div class="node-titles">
-                  <h4 class="node-title">Multimodal fusion and uncertainty handling</h4>
-                  <p class="node-subtitle">Combine available signals, account for missing inputs, and avoid unsupported clinical claims</p>
-                </div>
-                <span class="node-step-tag blue-tag" id="stage5StatusBadge">BAYESIAN FUSION ACTIVE</span>
-              </div>
-              <div class="node-telemetry" id="stage5Telemetry">
-                <span class="telemetry-chip chip-blue" id="chipFusionConfidence">Calibrated Confidence: 89.2%</span>
-                <span class="telemetry-chip chip-blue" id="chipEpistemicUncertainty">Epistemic Uncertainty (U): 0.16 (Low)</span>
-                <span class="telemetry-chip chip-blue" id="chipDiscordance">Signal Discordance (D): 0.11</span>
-                <span class="telemetry-chip chip-blue" id="chipNonDiagnostic">Boundary: Non-Diagnostic Disclaimer Enforced</span>
-              </div>
-            </div>
-
-            <!-- Arrow 5 -> 6 -->
-            <div class="pipeline-connector">
-              <div class="connector-line"></div>
-              <svg class="connector-arrow" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="12 18 4 6 20 6"/>
-              </svg>
-            </div>
-
-            <!-- Stage 6: Wellness Response & Safety Review -->
-            <div class="pipeline-node" id="nodeStage6">
-              <div class="node-header">
-                <div class="node-icon">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
-                  </svg>
-                </div>
-                <div class="node-titles">
-                  <h4 class="node-title">Wellness response and safety review</h4>
-                  <p class="node-subtitle">Reviewed exercises &bull; Supportive conversation &bull; Appropriate resources</p>
-                </div>
-                <span class="node-step-tag">STAGE 6</span>
-              </div>
-              <div class="node-telemetry" id="stage6Telemetry">
-                <span class="telemetry-chip active" id="chipResponseExercise">Exercise: Somatic Physiological Sigh</span>
-                <span class="telemetry-chip active" id="chipResponseFramework">Framework: Polyvagal Somatics & DSM-5</span>
-                <span class="telemetry-chip active" id="chipResponseResources">Helpline Directory: Attached</span>
-              </div>
-            </div>
-
-            <!-- Arrow 6 -> 7 -->
-            <div class="pipeline-connector">
-              <div class="connector-line"></div>
-              <svg class="connector-arrow" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="12 18 4 6 20 6"/>
-              </svg>
-            </div>
-
-            <!-- Stage 7: Protected Database & Mood Dashboard -->
-            <div class="pipeline-node" id="nodeStage7">
-              <div class="node-header">
-                <div class="node-icon">
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <ellipse cx="12" cy="5" rx="9" ry="3"/>
-                    <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/>
-                    <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/>
-                  </svg>
-                </div>
-                <div class="node-titles">
-                  <h4 class="node-title">Protected database and mood dashboard</h4>
-                  <p class="node-subtitle">User-authorized history, self-reported trends and minimal necessary logging</p>
-                </div>
-                <span class="node-step-tag">STAGE 7</span>
-              </div>
-              <div class="node-telemetry" id="stage7Telemetry">
-                <span class="telemetry-chip active" id="chipDbPersistence">Database: SQLite / PostgreSQL Async</span>
-                <span class="telemetry-chip active" id="chipSessionOwnership">Ownership: Verified by Session ID</span>
-                <span class="telemetry-chip active" id="chipMinLogging">Privacy: Minimal Logging Enforced</span>
-              </div>
-            </div>
-
-          </div>
-        </div>
-
-        <!-- Pipeline Execution Trace Live Drawer -->
-        <div class="pipeline-trace-card">
-          <div class="trace-header">
-            <div class="trace-title-group">
-              <h3>Real-Time Pipeline Trace Log</h3>
-              <span class="trace-latency-badge" id="traceTotalLatency">Total Latency: --ms</span>
-            </div>
-            <button type="button" class="btn-secondary" id="toggleRawTraceBtn">Show Raw JSON Payload</button>
-          </div>
-          <div class="trace-stages-list" id="traceStagesList">
-            <div class="trace-step-row">
-              <span class="step-badge">STAGE 1</span>
-              <span class="step-name">User Interface: Input Ingestion</span>
-              <span class="step-status ok">COMPLETED</span>
-              <span class="step-ms">0ms</span>
-            </div>
-            <div class="trace-step-row">
-              <span class="step-badge">STAGE 2</span>
-              <span class="step-name">API Gateway: Validation & Consent Check</span>
-              <span class="step-status ok">COMPLETED</span>
-              <span class="step-ms">1ms</span>
-            </div>
-            <div class="trace-step-row">
-              <span class="step-badge orange-badge">STAGE 3</span>
-              <span class="step-name">Independent Safety Screening: Heuristic Rule Engine</span>
-              <span class="step-status ok">PASSED</span>
-              <span class="step-ms">2ms</span>
-            </div>
-            <div class="trace-step-row">
-              <span class="step-badge">STAGE 4</span>
-              <span class="step-name">Parallel Text & Voice Prosody Analysis</span>
-              <span class="step-status ok">COMPLETED</span>
-              <span class="step-ms">6ms</span>
-            </div>
-            <div class="trace-step-row">
-              <span class="step-badge blue-badge">STAGE 5</span>
-              <span class="step-name">Multimodal Bayesian Fusion & Uncertainty Quantification</span>
-              <span class="step-status ok">COMPLETED</span>
-              <span class="step-ms">3ms</span>
-            </div>
-            <div class="trace-step-row">
-              <span class="step-badge">STAGE 6</span>
-              <span class="step-name">Clinical Wellness Response Formulation & Safety Review</span>
-              <span class="step-status ok">COMPLETED</span>
-              <span class="step-ms">8ms</span>
-            </div>
-            <div class="trace-step-row">
-              <span class="step-badge">STAGE 7</span>
-              <span class="step-name">Protected Database Audit & Longitudinal Mood Update</span>
-              <span class="step-status ok">COMPLETED</span>
-              <span class="step-ms">4ms</span>
-            </div>
-          </div>
-          <pre class="raw-trace-json hidden" id="rawTraceJson"></pre>
-        </div>
-      </div>
-    </section>
-
-    <!-- Curated Wellness Recommendations Library (Feature C) -->
-    <section class="page-view hidden" id="wellnessLibraryView">
-      <div class="wellness-library-container">
-        <!-- Hero Header -->
-        <div class="panel-card-header">
-          <div>
-            <h2>Curated Wellness & Somatic Regulation Library</h2>
-            <p>Personalized nervous system practices, polyvagal down-regulators, and cognitive defusion exercises</p>
-          </div>
-          <button class="btn-primary" id="btnQuickRecommendTop">✨ Recommended For You</button>
-        </div>
-
-        <!-- Non-prescriptive Empowering Framing Notice -->
-        <div class="wellness-framing-banner">
-          <div class="banner-badge">EMPOWERING SELF-REGULATION</div>
-          <p class="banner-text">
-            <strong>Self-Guided Resilience:</strong> These activities provide grounded somatic, physiological, and cognitive tools to help restore nervous system balance — without making the protocol engine responsible for diagnosing or prescribing medical treatment.
-          </p>
-        </div>
-
-        <!-- Smart Recommender Interactive Filter Bar -->
-        <div class="wellness-recommender-card">
-          <div class="recommender-header">
-            <span class="recommender-icon">🎯</span>
-            <div>
-              <h3>Smart Wellness Activity Recommender</h3>
-              <p>Tell us your current goal, available time, and modality preference. Future suggestions adapt to your feedback.</p>
-            </div>
-          </div>
-          <div class="recommender-controls-grid">
-            <div class="filter-control-item">
-              <label for="recommenderGoalSelect">Current Goal / Expressed Need:</label>
-              <select id="recommenderGoalSelect" class="custom-select">
-                <option value="ACUTE_PANIC">⚡ Acute Panic & Chest Tightness De-escalation</option>
-                <option value="RACING_THOUGHTS_SLEEP">🌙 Racing Thoughts & Sleep Preparation</option>
-                <option value="WORK_STRESS">💼 Work Overwhelm & Cognitive Burnout</option>
-                <option value="LOW_ENERGY">🌧️ Low Energy & Depressive Fatigue</option>
-                <option value="QUICK_RESET">⏱️ 2-Minute Nervous System Reset</option>
+        <section class="card stack" aria-labelledby="findHeading">
+          <h2 id="findHeading" class="card-title">Find one that fits</h2>
+          <div class="grid">
+            <div class="field">
+              <label for="wellnessNeed">I would like help with</label>
+              <select id="wellnessNeed">
+                <option value="QUICK_RESET">A quick reset</option>
+                <option value="ACUTE_PANIC">Moments of panic</option>
+                <option value="WORK_STRESS">Study or work stress</option>
+                <option value="RACING_THOUGHTS_SLEEP">Racing thoughts and sleep</option>
+                <option value="LOW_ENERGY">Low energy</option>
               </select>
             </div>
-            <div class="filter-control-item">
-              <label for="recommenderTimeSelect">Time Available:</label>
-              <select id="recommenderTimeSelect" class="custom-select">
-                <option value="2">2 Minutes (Micro-Reset)</option>
-                <option value="5" selected>5 Minutes (Standard Practice)</option>
-                <option value="10">10+ Minutes (Deep Integration)</option>
+            <div class="field">
+              <label for="wellnessTime">I have</label>
+              <select id="wellnessTime">
+                <option value="2">2 minutes</option>
+                <option value="5" selected>5 minutes</option>
+                <option value="10">10 minutes</option>
+                <option value="20">20 minutes</option>
               </select>
             </div>
-            <div class="filter-control-item">
-              <label for="recommenderCategorySelect">Modality Preference:</label>
-              <select id="recommenderCategorySelect" class="custom-select">
-                <option value="">Any Modality (AI Balanced)</option>
-                <option value="BREATHWORK">🫁 Breathwork & Vagal Reset</option>
-                <option value="SOMATIC">🧘 Somatic & Sensory Grounding</option>
-                <option value="JOURNALING">📝 Cognitive Reframing & Journaling</option>
+            <div class="field">
+              <label for="wellnessKind">Kind of exercise</label>
+              <select id="wellnessKind">
+                <option value="">Any kind</option>
+                <option value="BREATHWORK">Breathing</option>
+                <option value="SOMATIC">Body and senses</option>
+                <option value="JOURNALING">Writing</option>
               </select>
             </div>
-            <div class="filter-control-item submit-item">
-              <button type="button" class="btn-primary" id="btnRunWellnessRecommender">
-                <span>Find Best Match</span>
-              </button>
-            </div>
           </div>
+          <div><button id="wellnessFind" class="btn btn-primary" type="button">Suggest an exercise</button></div>
+          <div id="wellnessPick" class="stack" aria-live="polite"></div>
+        </section>
 
-          <!-- Spotlight Recommendation Result (Populated by recommendation) -->
-          <div class="spotlight-recommendation-box" id="spotlightRecommendationBox">
-            <div class="spotlight-badge">RECOMMENDED FOR YOUR NERVOUS SYSTEM</div>
-            <div class="spotlight-content-row">
-              <div class="spotlight-main">
-                <h4 id="spotlightTitle">Physiological Sigh (Rapid Vagal Reset)</h4>
-                <p id="spotlightDescription">Two quick inhales through the nose followed by an extended, slow sigh out through the mouth.</p>
-                <div class="spotlight-meta">
-                  <span class="spotlight-pill cat" id="spotlightCategory">BREATHWORK</span>
-                  <span class="spotlight-pill time" id="spotlightDuration">⏱️ 2 mins</span>
-                  <span class="spotlight-pill goal" id="spotlightGoal">🎯 Acute Panic De-escalation</span>
-                </div>
-                <p class="spotlight-rationale" id="spotlightRationale">
-                  <strong>Why this helps:</strong> Fastest physiological method to pop collapsed alveoli and activate the parasympathetic vagal brake.
-                </p>
-              </div>
-              <div class="spotlight-action">
-                <button type="button" class="btn-primary launch-pulse-btn" id="btnLaunchSpotlightExercise">
-                  <span>Start Practice Now &rarr;</span>
-                </button>
-              </div>
+        <section class="stack" aria-labelledby="libraryHeading">
+          <h2 id="libraryHeading">All exercises</h2>
+          <div class="view-head">
+            <div id="libraryTabs" class="row" role="group" aria-label="Show one kind of exercise">
+              <button class="choice" type="button" data-category="ALL" aria-pressed="true">All</button>
+              <button class="choice" type="button" data-category="BREATHWORK" aria-pressed="false">Breathing</button>
+              <button class="choice" type="button" data-category="SOMATIC" aria-pressed="false">Body and senses</button>
+              <button class="choice" type="button" data-category="JOURNALING" aria-pressed="false">Writing</button>
+            </div>
+            <div class="field">
+              <label for="librarySearch">Search exercises</label>
+              <input id="librarySearch" type="search" autocomplete="off" />
             </div>
           </div>
+          <p id="libraryCount" class="muted small" role="status"></p>
+          <div id="libraryGrid" class="grid"></div>
+        </section>
+      </section>
+
+      <!-- ============ Helplines ============ -->
+      <section id="safetyView" class="view" aria-labelledby="safetyHeading" hidden>
+        <h1 id="safetyHeading" tabindex="-1">Get help from a person</h1>
+        <div class="note note-bad stack">
+          <p><strong>In danger now, or already hurt?</strong> Call <a href="tel:112">112</a> for police or an ambulance anywhere in India.</p>
+          <p><strong>Want to talk to someone?</strong> Free, day or night: Tele-MANAS on <a href="tel:14416">14416</a>, or the Vandrevala Foundation on <a href="tel:+919999666555">+91 9999 666 555</a>.</p>
         </div>
 
-        <!-- Category Filter Tabs -->
-        <div class="library-category-bar">
-          <div class="category-tabs-group" id="libraryCategoryTabs">
-            <button type="button" class="lib-cat-btn active" data-cat="ALL">All Exercises (12)</button>
-            <button type="button" class="lib-cat-btn" data-cat="BREATHWORK">🫁 Breathwork (3)</button>
-            <button type="button" class="lib-cat-btn" data-cat="SOMATIC">🧘 Somatics & Grounding (5)</button>
-            <button type="button" class="lib-cat-btn" data-cat="JOURNALING">📝 Cognitive & Journaling (4)</button>
+        <section class="stack" aria-labelledby="helplinesHeading">
+          <h2 id="helplinesHeading">Helplines in India</h2>
+          <div id="helplineGrid" class="grid"></div>
+          <div id="internationalHelp">
+            <p>Outside India? <a href="https://findahelpline.com" target="_blank" rel="noopener noreferrer">Find A Helpline (opens a new tab)</a> lists free, confidential crisis lines by country.</p>
           </div>
-          <div class="search-input-wrap">
-            <input type="text" id="librarySearchInput" class="custom-search-input" placeholder="Search exercises, techniques..." />
-          </div>
+        </section>
+
+        <div class="grid grid-wide">
+          <section class="card stack" aria-labelledby="dangerHeading">
+            <h2 id="dangerHeading" class="card-title">If someone is in danger right now</h2>
+            <ul>
+              <li>Call 112, or go to the nearest hospital.</li>
+              <li>Stay with them, or ask someone near them to stay, if that is safe.</li>
+              <li>Move medicines, sharp things and other dangers out of reach, if you can do it safely.</li>
+              <li>Ask them directly whether they are thinking about suicide. Asking does not put the idea in their head.</li>
+              <li>Listen, and do not promise to keep it a secret.</li>
+            </ul>
+          </section>
+          <section class="card stack" aria-labelledby="calmHeading">
+            <h2 id="calmHeading" class="card-title">Something to do while you wait or decide</h2>
+            <p>These can help a hard moment pass. They do not replace calling someone.</p>
+            <div class="row">
+              <button id="safetyGrounding" class="btn btn-secondary" type="button">Use my five senses</button>
+              <button id="safetyBreathing" class="btn btn-secondary" type="button">Breathe slowly</button>
+            </div>
+          </section>
+        </div>
+        <p class="muted">This app cannot call anyone for you, and nobody may be watching it. An alert shows you these numbers and is listed on the therapist screen, where nobody may be looking.</p>
+      </section>
+
+      <!-- ============ Settings ============ -->
+      <section id="settingsView" class="view" aria-labelledby="settingsHeading" hidden>
+        <h1 id="settingsHeading" tabindex="-1">Settings and privacy</h1>
+
+        <div class="grid grid-wide">
+          <section class="card stack" aria-labelledby="permissionHeading">
+            <h2 id="permissionHeading" class="card-title">Your permission</h2>
+            <label><input id="settingsConsent" type="checkbox" role="switch" aria-describedby="settingsConsentText" /> Store what I write in this app</label>
+            <p id="settingsConsentText" role="status"></p>
+            <div id="settingsExternalAiRow" hidden>
+              <label><input id="settingsExternalAi" type="checkbox" role="switch" aria-describedby="settingsExternalAiHint" /> Let an outside AI service (OpenAI) help write replies</label>
+              <p id="settingsExternalAiHint" class="muted small">When this is on, your chat messages are also sent to that company.</p>
+            </div>
+          </section>
+
+          <section class="card stack" aria-labelledby="microphoneHeading">
+            <h2 id="microphoneHeading" class="card-title">Microphone</h2>
+            <p>The voice check-in keeps recordings in this browser. The “Speak instead” button in the chat is different: it uses your browser's speech service, and Chrome and Edge may send your voice to Google or Microsoft.</p>
+            <div><button id="settingsMicTest" class="btn btn-secondary" type="button">Test the microphone</button></div>
+            <p id="settingsMicResult" role="status"></p>
+          </section>
+
+          <section class="card stack" aria-labelledby="chatSettingsHeading">
+            <h2 id="chatSettingsHeading" class="card-title">This chat</h2>
+            <dl class="facts">
+              <div><dt>Your code</dt><dd id="settingsPersonId">–</dd></div>
+              <div><dt>Chat code</dt><dd id="settingsChatId">–</dd></div>
+            </dl>
+            <div><button id="settingsNewChat" class="btn btn-secondary" type="button">Start a new chat</button></div>
+          </section>
+
+          <section class="card stack" aria-labelledby="dataHeading">
+            <h2 id="dataHeading" class="card-title">Your data</h2>
+            <p>Your data is stored without encryption on the computer that runs this app. You can download a copy or delete all of it. Deleting cannot be undone.</p>
+            <div class="row">
+              <button id="settingsExport" class="btn btn-secondary" type="button">Download my data</button>
+              <button id="settingsDelete" class="btn btn-danger" type="button">Delete all my data</button>
+            </div>
+            <p id="settingsMessage" role="status"></p>
+          </section>
         </div>
 
-        <!-- Curated Exercises Grid -->
-        <div class="curated-exercises-grid" id="curatedExercisesGrid">
-          <!-- Populated by exercises.js -->
+        <section class="card stack" aria-labelledby="serviceHeading">
+          <div class="view-head">
+            <h2 id="serviceHeading" class="card-title">Is everything working?</h2>
+            <button id="serviceStatusRefresh" class="btn btn-secondary btn-small" type="button">Check again</button>
+          </div>
+          <ul id="serviceStatusList" class="list" aria-live="polite"></ul>
+        </section>
+      </section>
+
+      <!-- ============ How it works ============ -->
+      <section id="howView" class="view" aria-labelledby="howHeading" hidden>
+        <h1 id="howHeading" tabindex="-1">What happens to a message</h1>
+        <p>These are the steps between pressing “Send” and reading a reply. Send a message in the chat, or try an example here. Examples are not stored and do not become part of your chat.</p>
+
+        <div id="howDemos" class="row" role="group" aria-label="Example messages">
+          <button class="btn btn-secondary" type="button" data-demo="panic">Panic</button>
+          <button class="btn btn-secondary" type="button" data-demo="low">Low mood</button>
+          <button class="btn btn-secondary" type="button" data-demo="crisis">Someone in danger</button>
+          <button class="btn btn-secondary" type="button" data-demo="calm">A calm day</button>
         </div>
-      </div>
-    </section>
+        <p id="howNotice" role="status"></p>
+        <p id="howEmpty" class="empty">No message to show yet.</p>
 
-    <!-- Tri-Modal Comparative Research Analysis Modal (Feature A) -->
-    <div class="modal-overlay hidden" id="triModalModal" role="dialog" aria-modal="true">
-      <div class="modal-container trimodal-modal-container">
-        <div class="modal-header">
-          <div class="trimodal-modal-title">
-            <span class="trimodal-icon">🔬</span>
-            <div>
-              <h3>Tri-Modal Comparative Analysis (Text vs. Audio vs. Fused)</h3>
-              <p>Side-by-side research matrix evaluating text semantics, acoustic prosody, and Bayesian multimodal fusion</p>
-            </div>
+        <ol id="howSteps" class="how-steps">
+          <li data-step="input" class="card stack">
+            <h2 class="card-title">Your message arrives</h2>
+            <p class="muted small">Typed words, spoken words and the mood you chose, if you chose one.</p>
+            <p class="step-status">–</p>
+            <div class="step-facts"></div>
+          </li>
+          <li data-step="safety" class="card stack">
+            <h2 class="card-title">Safety check</h2>
+            <p class="muted small">Fixed rules look for signs of danger, first in your browser and again on the server. They can miss things.</p>
+            <p class="step-status">–</p>
+            <div class="step-facts"></div>
+          </li>
+          <li data-step="understand" class="card stack">
+            <h2 class="card-title">Reading the message</h2>
+            <p class="muted small">Programs guess the topic, the feelings and what you are asking for.</p>
+            <p class="step-status">–</p>
+            <div class="step-facts"></div>
+          </li>
+          <li data-step="combine" class="card stack">
+            <h2 class="card-title">Putting it together</h2>
+            <p class="muted small">Words, voice and mood are weighed, together with how unsure the app is.</p>
+            <p class="step-status">–</p>
+            <div class="step-facts"></div>
+          </li>
+          <li data-step="reply" class="card stack">
+            <h2 class="card-title">Choosing a reply</h2>
+            <p class="muted small">A reply is chosen and checked. It may come with an exercise or a video.</p>
+            <p class="step-status">–</p>
+            <div class="step-facts"></div>
+          </li>
+          <li data-step="store" class="card stack">
+            <h2 class="card-title">Saving</h2>
+            <p class="muted small">The message and the reply are saved only if you agreed to that.</p>
+            <p class="step-status">–</p>
+            <div class="step-facts"></div>
+          </li>
+        </ol>
+        <p>Total time: <span id="howTotal">–</span></p>
+        <div><button id="howRawToggle" class="btn btn-secondary btn-small" type="button" aria-expanded="false" aria-controls="howRaw">Show the technical details</button></div>
+        <pre id="howRaw" tabindex="0" aria-label="Technical details" hidden></pre>
+      </section>
+
+      <!-- ============ Therapist ============ -->
+      <section id="therapistView" class="view" aria-labelledby="therapistHeading" hidden>
+        <h1 id="therapistHeading" tabindex="-1">Therapist screen</h1>
+        <p class="note note-warn">Everything here comes from automatic rules and people's own answers. It can be wrong and it can miss someone in danger. It does not replace your own judgement or a proper risk assessment.</p>
+
+        <form id="therapistLogin" class="card stack" method="dialog" aria-labelledby="signInHeading">
+          <h2 id="signInHeading" class="card-title">Sign in</h2>
+          <div class="field">
+            <label for="therapistPassword">Therapist password</label>
+            <input id="therapistPassword" type="password" autocomplete="current-password" />
           </div>
-          <button class="modal-close-btn" id="closeTriModalModalBtn">&times;</button>
+          <div class="row">
+            <button id="therapistSignIn" class="btn btn-primary" type="submit">Sign in</button>
+            <button id="therapistSample" class="btn btn-secondary" type="button">Show sample data</button>
+          </div>
+          <p id="therapistLoginMessage" role="status"></p>
+        </form>
+
+        <div id="therapistBoard" class="stack" hidden>
+          <p id="therapistNotice" role="status"></p>
+          <div class="row">
+            <button id="therapistRefresh" class="btn btn-secondary btn-small" type="button">Refresh</button>
+            <button id="therapistSignOut" class="btn btn-secondary btn-small" type="button">Sign out</button>
+          </div>
+
+          <section class="card stack" aria-labelledby="peopleHeading">
+            <h2 id="peopleHeading" class="card-title">People, most urgent first</h2>
+            <div class="table-wrap" tabindex="0" role="group" aria-labelledby="peopleHeading">
+              <table class="table">
+                <caption class="visually-hidden">People, most urgent first</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Person</th>
+                    <th scope="col">Risk level</th>
+                    <th scope="col">Alerts</th>
+                    <th scope="col">Topic</th>
+                    <th scope="col">PHQ-9</th>
+                    <th scope="col">GAD-7</th>
+                    <th scope="col">Last active</th>
+                  </tr>
+                </thead>
+                <tbody id="therapistPatients"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section id="therapistDetail" class="card stack" aria-label="Details about one person" hidden></section>
+
+          <section class="card stack" aria-labelledby="eventsHeading">
+            <h2 id="eventsHeading" class="card-title">Alerts</h2>
+            <label><input id="therapistOpenOnly" type="checkbox" /> Show only alerts nobody has seen yet</label>
+            <div class="table-wrap" tabindex="0" role="group" aria-labelledby="eventsHeading">
+              <table class="table">
+                <caption class="visually-hidden">Alerts, newest first</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">When</th>
+                    <th scope="col">Person</th>
+                    <th scope="col">Level</th>
+                    <th scope="col">What was written</th>
+                    <th scope="col">Where</th>
+                    <th scope="col">Seen</th>
+                  </tr>
+                </thead>
+                <tbody id="therapistEvents"></tbody>
+              </table>
+            </div>
+          </section>
         </div>
+      </section>
+    </main>
 
-        <div class="trimodal-modal-body">
-          <!-- Signal Guardrail Banner -->
-          <div class="uncertainty-signal-guardrail-banner">
-            <span class="guardrail-icon">🛡️</span>
-            <div>
-              <strong>Acoustic Signal Guardrail:</strong>
-              Acoustic vocal features (pitch, speech rate, vocal tension) are treated strictly as <em>uncertain physiological signals</em> of autonomic nervous system arousal, rather than conclusive proof of someone's emotional or clinical psychiatric state.
-            </div>
-          </div>
+    <footer class="app-footer small">
+      <p>
+        Need a person? Danger: <a href="tel:112">112</a>. Tele-MANAS: <a href="tel:14416">14416</a>.
+        Vandrevala Foundation: <a href="tel:+919999666555">+91 9999 666 555</a>. Open day and night.
+      </p>
+      <p>MindCare AI is an automated support tool for reflection, made as a student project. It is not a therapist.</p>
+    </footer>
 
-          <!-- Quick Audio Test Presets Bar -->
-          <div class="trimodal-presets-strip">
-            <span class="strip-label">Test Audio Signal:</span>
-            <button type="button" class="btn-trimodal-preset active" data-audio-preset="panic_surge">
-              ⚡ High Arousal (F₀: 234Hz, WPM: 175)
-            </button>
-            <button type="button" class="btn-trimodal-preset" data-audio-preset="flat_affect">
-              🌧️ Flat Affect / Fatigue (F₀: 110Hz, WPM: 92)
-            </button>
-            <button type="button" class="btn-trimodal-preset" data-audio-preset="regulated">
-              🌿 Regulated Baseline (F₀: 160Hz, WPM: 130)
-            </button>
-            <button type="button" class="btn-trimodal-preset file-btn" id="btnTriModalUploadFile">
-              📁 Upload Audio (.wav, .mp3)
-            </button>
-            <input type="file" id="triModalFileInput" accept="audio/*,.wav,.mp3,.m4a" style="display: none;" />
-          </div>
-
-          <!-- 3-Column Comparative Matrix -->
-          <div class="trimodal-matrix-grid">
-            <!-- Column 1: Text-Only Prediction -->
-            <div class="trimodal-column-card text-column">
-              <div class="column-header">
-                <div class="col-icon">📝</div>
-                <div>
-                  <h4>1. Text-Only Prediction</h4>
-                  <span class="col-sub">Fine-Tuned Clinical BERT & NLP</span>
-                </div>
-              </div>
-              <div class="column-body">
-                <div class="metric-row">
-                  <span class="m-label">Condition:</span>
-                  <span class="m-val highlight" id="triTextCondition">Panic Disorder</span>
-                </div>
-                <div class="metric-row">
-                  <span class="m-label">Confidence:</span>
-                  <span class="m-val" id="triTextConfidence">92.0%</span>
-                </div>
-                <div class="metric-row">
-                  <span class="m-label">Sentiment Polarity:</span>
-                  <span class="m-val" id="triTextSentiment">-0.65 (Distress)</span>
-                </div>
-                <div class="metric-row">
-                  <span class="m-label">DSM-5 Match:</span>
-                  <span class="m-val" id="triTextDsm">Acute Sympathetic Surge</span>
-                </div>
-                <div class="col-explanation-box">
-                  <strong>Linguistic Semantics:</strong> Evaluates lexical and grammatical tokens representing symptom criteria without physical somatic verification.
-                </div>
-              </div>
-            </div>
-
-            <!-- Column 2: Audio-Only Prediction -->
-            <div class="trimodal-column-card audio-column">
-              <div class="column-header">
-                <div class="col-icon">🎙️</div>
-                <div>
-                  <h4>2. Audio-Only Prediction</h4>
-                  <span class="col-sub">Acoustic Prosody & Autonomic Biomarkers</span>
-                </div>
-              </div>
-              <div class="column-body">
-                <div class="metric-row">
-                  <span class="m-label">Inferred Acoustic State:</span>
-                  <span class="m-val highlight warn" id="triAudioState">HYPERAROUSAL</span>
-                </div>
-                <div class="metric-row">
-                  <span class="m-label">Pitch Mean (F₀):</span>
-                  <span class="m-val" id="triAudioPitch">234.0 Hz</span>
-                </div>
-                <div class="metric-row">
-                  <span class="m-label">Pitch Variability (SD):</span>
-                  <span class="m-val" id="triAudioPitchSD">46.2 SD</span>
-                </div>
-                <div class="metric-row">
-                  <span class="m-label">Speaking Rate:</span>
-                  <span class="m-val" id="triAudioWpm">174 WPM (Elevated)</span>
-                </div>
-                <div class="metric-row">
-                  <span class="m-label">Vocal Tension Index:</span>
-                  <span class="m-val" id="triAudioTension">0.78 (Elevated)</span>
-                </div>
-                <div class="metric-row">
-                  <span class="m-label">Pause Ratio:</span>
-                  <span class="m-val" id="triAudioPause">9.5%</span>
-                </div>
-                <div class="col-explanation-box">
-                  <strong>Acoustic Kinematics:</strong> Captures vocal cord tension and autonomic rate of speech; reflects somatic arousal rather than diagnostic ground truth.
-                </div>
-              </div>
-            </div>
-
-            <!-- Column 3: Combined Multimodal Fused -->
-            <div class="trimodal-column-card combined-column">
-              <div class="column-header">
-                <div class="col-icon">⚡</div>
-                <div>
-                  <h4>3. Combined Multimodal Fused</h4>
-                  <span class="col-sub">Bayesian Cross-Modal Calibrated</span>
-                </div>
-              </div>
-              <div class="column-body">
-                <div class="metric-row">
-                  <span class="m-label">Fused Formulation:</span>
-                  <span class="m-val highlight gold" id="triFusedCondition">Panic Disorder (Sympathetic)</span>
-                </div>
-                <div class="metric-row">
-                  <span class="m-label">Calibrated Confidence:</span>
-                  <span class="m-val" id="triFusedConfidence">95.4%</span>
-                </div>
-                <div class="metric-row">
-                  <span class="m-label">Cross-Modal Discordance (D):</span>
-                  <span class="m-val" id="triFusedDiscordance">0.12 (Concordant)</span>
-                </div>
-                <div class="metric-row">
-                  <span class="m-label">Epistemic Uncertainty (U):</span>
-                  <span class="m-val" id="triFusedUncertainty">0.16 (Low)</span>
-                </div>
-                <div class="metric-row">
-                  <span class="m-label">Modality Weights:</span>
-                  <span class="m-val" id="triFusedWeights">Text 60% | Audio 25% | Mood 15%</span>
-                </div>
-                <div class="col-explanation-box gold-box">
-                  <strong id="triDiscordanceHeader">Concordance Analysis:</strong>
-                  <span id="triDiscordanceText">Both text semantics and acoustic prosody indicate sympathetic nervous system activation. Epistemic uncertainty is minimal.</span>
-                </div>
-              </div>
-            </div>
-          </div>
+    <!-- ============ Dialogs ============ -->
+    <div id="alertModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="alertModalTitle" hidden>
+      <div class="modal-panel" tabindex="-1">
+        <div class="modal-head">
+          <h2 id="alertModalTitle">You don't have to face this alone</h2>
+          <!-- Always in view, however long the text below is. -->
+          <a class="btn btn-danger" href="tel:112">Call 112</a>
+          <button class="btn btn-quiet" type="button" data-close>Close</button>
         </div>
-
-        <div class="modal-footer">
-          <div class="research-disclaimer-note">
-            Research Contribution: Tri-Modal matrix proves cross-modal validation improves diagnostic precision and quantifies diagnostic discordance.
-          </div>
-          <button class="btn-primary" id="btnAcknowledgeTriModal">Close Research View</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Interactive Wellness Exercise Runner Modal & Feedback Loop (Feature C) -->
-    <div class="modal-overlay hidden" id="wellnessRunnerModal" role="dialog" aria-modal="true">
-      <div class="modal-container wellness-runner-container">
-        <div class="modal-header">
-          <div class="runner-header-title">
-            <span class="runner-cat-badge" id="runnerExerciseCategory">BREATHWORK</span>
-            <h3 id="runnerExerciseTitle">Square Box Breathing</h3>
-          </div>
-          <button class="modal-close-btn" id="closeWellnessRunnerBtn">&times;</button>
-        </div>
-
-        <div class="wellness-runner-body">
-          <!-- Exercise Header Info -->
-          <div class="runner-meta-strip">
-            <span id="runnerExerciseDuration">⏱️ 4 Minutes</span>
-            <span id="runnerExerciseGoal">🎯 Work Stress & Anxiety</span>
-            <span id="runnerExerciseFramework">🌿 Polyvagal Somatics</span>
-          </div>
-
-          <!-- Dynamic Practice Area: Breathing Orb / Checklist / Reflection -->
-          <div class="runner-interactive-area" id="runnerInteractiveArea">
-            <!-- Dynamically populated according to exercise category -->
-          </div>
-
-          <!-- Feedback Loop Card ("Did this help?") -->
-          <div class="wellness-feedback-card" id="wellnessFeedbackCard">
-            <div class="feedback-card-header">
-              <span class="feedback-icon">🌱</span>
-              <div>
-                <h4>Did this activity help regulate your nervous system?</h4>
-                <p>Your response directly trains our recommender to prioritize what helps your body best.</p>
-              </div>
-            </div>
-
-            <div class="feedback-rating-pills" id="feedbackRatingSelector">
-              <button type="button" class="fb-pill-btn active" data-rating="VERY_HELPFUL">
-                🌟 Very Helpful (+ Boost Category)
-              </button>
-              <button type="button" class="fb-pill-btn" data-rating="SOMEWHAT_HELPFUL">
-                👍 Somewhat Helpful
-              </button>
-              <button type="button" class="fb-pill-btn" data-rating="NEUTRAL">
-                😐 Neutral
-              </button>
-              <button type="button" class="fb-pill-btn" data-rating="NOT_HELPFUL">
-                👎 Not Helpful
-              </button>
-            </div>
-
-            <div class="feedback-notes-row">
-              <input type="text" id="feedbackNotesInput" class="custom-text-input" placeholder="Optional notes (e.g., Heart rate slowed down, chest felt lighter)..." />
-              <button type="button" class="btn-primary" id="btnSubmitWellnessFeedback">Submit Feedback</button>
-            </div>
-
-            <div class="feedback-toast hidden" id="feedbackSubmissionToast">
-              ✓ Thank you! Future suggestions have been updated to prioritize what benefits you most.
-            </div>
-          </div>
+        <div class="modal-body stack">
+          <div id="alertModalText" class="stack"></div>
+          <div id="alertModalHelplines" class="stack"></div>
         </div>
       </div>
     </div>
 
-    <!-- Somatic Breathing Practice Modal -->
-    <div class="modal-overlay hidden" id="breathingModal" role="dialog" aria-modal="true">
-      <div class="modal-container breathing-modal-container">
-        <div class="modal-header">
-          <h3>Physiological Sigh (Rapid Vagal Reset)</h3>
-          <button class="modal-close-btn" id="closeBreathingModalBtn">&times;</button>
+    <div id="questionnaireModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="questionnaireTitle" hidden>
+      <div class="modal-panel" tabindex="-1">
+        <div class="modal-head">
+          <h2 id="questionnaireTitle">Questionnaire</h2>
+          <button class="btn btn-quiet" type="button" data-close>Close</button>
         </div>
-        <div class="breathing-content">
-          <p class="breathing-sub">Follow the visual pulse: 1st Inhale through nose &rarr; Sharp 2nd sip &rarr; Long slow exhale through mouth.</p>
-          
-          <div class="breathing-orb-container">
-            <div class="breathing-orb" id="breathingOrb">
-              <div class="orb-core">
-                <span class="orb-instruction" id="orbInstructionText">Ready</span>
-                <span class="orb-timer" id="orbTimerText"></span>
+        <div class="modal-body stack">
+          <p id="questionnaireIntro"></p>
+          <form id="questionnaireForm" class="stack" method="dialog"></form>
+          <p id="questionnaireProgress" class="muted small" role="status"></p>
+          <!-- Outside the form because the script fills the form with questions. -->
+          <div><button id="questionnaireSubmit" class="btn btn-primary" type="submit" form="questionnaireForm">See my result</button></div>
+          <p id="questionnaireMessage" role="status"></p>
+          <div id="questionnaireResult" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="comparisonModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="comparisonTitle" hidden>
+      <div class="modal-panel" tabindex="-1">
+        <div class="modal-head">
+          <h2 id="comparisonTitle">Words, voice and mood side by side</h2>
+          <button class="btn btn-quiet" type="button" data-close>Close</button>
+        </div>
+        <div class="modal-body stack">
+          <p class="muted small">Each column is a rough guess. A voice can sound tense for many reasons, and none of this proves how you feel.</p>
+          <div id="comparisonBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="exerciseModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="exerciseTitle" hidden>
+      <div class="modal-panel" tabindex="-1">
+        <div class="modal-head">
+          <h2 id="exerciseTitle">Exercise</h2>
+          <button class="btn btn-quiet" type="button" data-close>Close</button>
+        </div>
+        <div class="modal-body stack">
+          <p id="exerciseMeta" class="muted small"></p>
+          <p id="exerciseCaution" class="note note-warn" hidden></p>
+          <div id="exerciseBody" class="stack"></div>
+          <form id="exerciseFeedback" class="stack" method="dialog">
+            <fieldset class="field">
+              <legend>Did this help?</legend>
+              <div class="row">
+                <label><input type="radio" name="helpfulness" value="VERY_HELPFUL" /> Yes, a lot</label>
+                <label><input type="radio" name="helpfulness" value="SOMEWHAT_HELPFUL" /> A little</label>
+                <label><input type="radio" name="helpfulness" value="NEUTRAL" /> No difference</label>
+                <label><input type="radio" name="helpfulness" value="NOT_HELPFUL" /> No, or it felt worse</label>
               </div>
-              <div class="orb-ring ring-1"></div>
-              <div class="orb-ring ring-2"></div>
+            </fieldset>
+            <div class="field">
+              <label for="exerciseNotes">Anything to add? (optional)</label>
+              <textarea id="exerciseNotes" rows="2" maxlength="5000"></textarea>
+            </div>
+            <div><button id="exerciseSend" class="btn btn-secondary" type="submit">Send feedback</button></div>
+            <p id="exerciseFeedbackMessage" role="status"></p>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div id="breathingModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="breathingTitle" hidden>
+      <div class="modal-panel" tabindex="-1">
+        <div class="modal-head">
+          <h2 id="breathingTitle">Breathe with the circle</h2>
+          <button class="btn btn-quiet" type="button" data-close>Close</button>
+        </div>
+        <div class="modal-body stack">
+          <p>Two breaths in through the nose, then one long, slow breath out through the mouth. Follow the circle: it grows as you breathe in and shrinks as you breathe out.</p>
+          <div class="orb-stage">
+            <div id="breathingOrb" class="orb" aria-hidden="true"></div>
+            <div class="orb-words">
+              <p id="breathingLabel" aria-live="assertive">Ready when you are</p>
+              <p id="breathingCount" class="kpi" aria-hidden="true"></p>
             </div>
           </div>
-
-          <div class="breathing-stats">
-            <span>Completed Cycles: <strong id="breathCycleCount">0</strong> / 4</span>
+          <p id="breathingCycles" class="muted"></p>
+          <div class="row">
+            <button id="breathingStart" class="btn btn-primary" type="button">Start</button>
+            <button id="breathingStop" class="btn btn-secondary" type="button">Stop</button>
           </div>
+          <label><input id="breathingSound" type="checkbox" /> Play a soft sound for each step</label>
+          <p class="muted small">Stop and breathe normally if you feel dizzy, light-headed or uncomfortable.</p>
+        </div>
+      </div>
+    </div>
 
-          <div class="breathing-controls">
-            <button class="btn-primary" id="startBreathPracticeBtn">Start Breathing Cycle</button>
-            <button class="btn-secondary" id="stopBreathPracticeBtn">Stop</button>
+    <div id="disclaimerModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle" hidden>
+      <div class="modal-panel" tabindex="-1">
+        <div class="modal-head">
+          <h2 id="disclaimerTitle">What this app can and cannot do</h2>
+          <button class="btn btn-quiet" type="button" data-close>Close</button>
+        </div>
+        <div class="modal-body stack">
+          <p>MindCare AI is a student research project for learning and self-reflection. It does not diagnose or treat, and it does not replace a doctor, psychologist or counsellor.</p>
+          <h3>The safety check can miss an emergency</h3>
+          <p>The app compares what you write with a list of known phrases. It can miss hints, unusual wording, spelling mistakes and many languages, and it can raise an alert when nothing is wrong. An alert shows helplines on your screen and is listed on the therapist screen, where nobody may be looking. It does not call anyone.</p>
+          <h3>Topics and percentages are guesses</h3>
+          <p>A word such as “Anxiety” is a computer's guess about the topic of a message. It does not mean that you have that condition. A percentage appears only when the AI model is running. It shows how strongly the model leans towards a topic, not the chance that it is right. Nobody has measured how accurate it is.</p>
+          <h3>Please ask a professional</h3>
+          <p>Do not start, stop or change any medicine because of this app, and do not put off getting advice because of something it says. No professional has reviewed the exercises.</p>
+          <h3>Your data</h3>
+          <p>What you write is stored without encryption on the computer that runs the app. You can delete it under Settings.</p>
+          <p><strong>In danger, call <a href="tel:112">112</a>.</strong> To talk to someone, free, day or night: <a href="tel:14416">14416</a>.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="confirmModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText" hidden>
+      <div class="modal-panel" tabindex="-1">
+        <div class="modal-head">
+          <h2 id="confirmTitle">Are you sure?</h2>
+          <button class="btn btn-quiet" type="button" data-close>Close</button>
+        </div>
+        <div class="modal-body stack">
+          <p id="confirmText"></p>
+          <div class="row">
+            <button id="confirmYes" class="btn btn-primary" type="button">Yes</button>
+            <button id="confirmNo" class="btn btn-secondary" type="button">Cancel</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Crisis Helpline Modal (Opened by Nav Helplines button) -->
-    <div class="modal-overlay hidden" id="crisisAlertModal" role="dialog" aria-modal="true">
-      <div class="modal-container" style="max-width: 520px; border-color: rgba(239, 68, 68, 0.4);">
-        <div class="modal-header" style="background: rgba(127, 29, 29, 0.3);">
-          <div style="display: flex; align-items: center; gap: 0.5rem;">
-            <span class="alert-beacon"></span>
-            <h3 style="color: #fca5a5;">24/7 Immediate Crisis Helplines</h3>
-          </div>
-          <button class="modal-close-btn" id="closeCrisisModalBtn">&times;</button>
-        </div>
-        <div class="modal-body" style="gap: 1rem;">
-          <p style="color: #fecaca; font-size: 0.92rem; line-height: 1.5;">
-            If you are in distress, feeling overwhelmed, or experiencing thoughts of self-harm, please reach out to caring, trained counselors immediately. All calls are free and confidential.
-          </p>
-          <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 1rem; background: rgba(30, 41, 59, 0.6); border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08);">
-              <div>
-                <strong style="display: block; color: #fff;">iCall Psychosocial Helpline</strong>
-                <span style="font-size: 0.78rem; color: #94a3b8;">Tata Institute of Social Sciences (Mon–Sat, 10 AM–8 PM)</span>
-              </div>
-              <a href="tel:9152987821" class="btn-primary" style="text-decoration: none;">Call 9152987821</a>
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 1rem; background: rgba(30, 41, 59, 0.6); border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08);">
-              <div>
-                <strong style="display: block; color: #fff;">Vandrevala Foundation</strong>
-                <span style="font-size: 0.78rem; color: #94a3b8;">24/7 Free Mental Health Crisis Support</span>
-              </div>
-              <a href="tel:18602662345" class="btn-primary" style="text-decoration: none;">Call 1860-2662-345</a>
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; padding: 0.85rem 1rem; background: rgba(127, 29, 29, 0.25); border-radius: 8px; border: 1px solid rgba(239, 68, 68, 0.3);">
-              <div>
-                <strong style="display: block; color: #fca5a5;">National Emergency Services</strong>
-                <span style="font-size: 0.78rem; color: #fca5a5;">Immediate police, ambulance, and medical rescue</span>
-              </div>
-              <a href="tel:112" class="emergency-call-btn call-primary" style="text-decoration: none;">Call 112</a>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Clinical & Medical Safety Disclaimer Modal -->
-    <div class="modal-overlay hidden" id="disclaimerModal" role="dialog" aria-modal="true">
-      <div class="modal-container" style="max-width: 650px;">
-        <div class="modal-header" style="background: rgba(30, 41, 59, 0.7);">
-          <div style="display: flex; align-items: center; gap: 0.5rem;">
-            <span style="font-size: 1.25rem;">⚠️</span>
-            <h3>Clinical & Medical Safety Disclaimer</h3>
-          </div>
-          <button class="modal-close-btn" id="closeDisclaimerModalBtn">&times;</button>
-        </div>
-        <div class="modal-body" style="gap: 1.15rem; font-size: 0.88rem; line-height: 1.6;">
-          <div style="background: rgba(239, 68, 68, 0.1); border-left: 3px solid #ef4444; padding: 0.85rem 1rem; border-radius: 4px; color: #fecaca;">
-            <strong>NOT A MEDICAL DEVICE OR DIAGNOSIS:</strong> MindCare AI is an experimental AI research and supportive self-reflection platform. It is <strong>NOT</strong> certified as Software as a Medical Device (SaMD) and does <strong>NOT</strong> provide medical advice, diagnosis, or clinical treatment.
-          </div>
-
-          <div>
-            <h4 style="font-size: 0.95rem; color: #fff; margin-bottom: 0.3rem;">1. Lack of Clinical Validation</h4>
-            <p style="color: #94a3b8;">This repository and its underlying models (fine-tuned BERT classifier, NLP engines, and protocol templates) have not been evaluated in prospective clinical trials, peer-reviewed clinical studies, or institutional review board (IRB) approved investigations.</p>
-          </div>
-
-          <div>
-            <h4 style="font-size: 0.95rem; color: #fff; margin-bottom: 0.3rem;">2. Crisis Detection Limitations</h4>
-            <p style="color: #94a3b8;">Emergency detection relies on automated keyword patterns and linguistic heuristics. <strong>It cannot guarantee the detection of all acute self-harm, suicidal ideation, or crisis situations.</strong> It must never be relied upon as a life-safety mechanism.</p>
-          </div>
-
-          <div>
-            <h4 style="font-size: 0.95rem; color: #fff; margin-bottom: 0.3rem;">3. Professional Medical Care</h4>
-            <p style="color: #94a3b8;">Never disregard or delay professional clinical consultation based on any output from this system. In any emergency or psychiatric crisis, immediately contact emergency services (112 / 988 / 911) or a licensed medical professional.</p>
-          </div>
-        </div>
-        <div class="modal-footer" style="justify-content: flex-end;">
-          <button class="btn-primary" id="acknowledgeDisclaimerBtn">I Understand & Acknowledge</button>
-        </div>
-      </div>
-    </div>
-
-    <script type="module" src="/src/main.js"></script>
+    <div id="toasts" class="toasts" aria-live="polite"></div>
   </body>
 </html>

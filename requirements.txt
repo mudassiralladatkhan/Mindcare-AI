@@ -1,0 +1,7 @@
+# Everything the six services need. Install with: python -m pip install -r requirements.txt
+-r services/input-service/requirements.txt
+-r services/nlp-engine/requirements.txt
+-r services/ml-classifier/requirements.txt
+-r services/protocol-engine/requirements.txt
+-r services/crisis-engine/requirements.txt
+-r services/dashboard-service/requirements.txt

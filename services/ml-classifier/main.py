@@ -1,387 +1,262 @@
-# ============================================================
-# MindCare AI — Multi-Condition Mental Health ML Classifier
-# Port : 8003
-# Model: Fine-tuned BERT (7 Classes)
-# ============================================================
+"""MindCare AI: condition classifier (port 8003).
 
+It suggests which kind of difficulty a message sounds like. This is a guess about words, never a diagnosis.
+The trained BERT model does the work when its files are present; otherwise a few careful keyword rules do.
+"""
 import os
+import re
+import sys
 import time
-import logging
-from typing import Dict, List, Optional
-from datetime import datetime
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Annotated, Any, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
+_HERE = Path(__file__).resolve().parent
+for _folder in (_HERE, _HERE.parent / "shared"):
+    if str(_folder) not in sys.path:
+        sys.path.insert(0, str(_folder))
+
+from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
-# Setup logging
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
-logger = logging.getLogger("ml-classifier")
+import crisis_rules
+from settings import PROJECT_ROOT, run_service, setup_logging
 
-# ============================================================
-# PyTorch & Transformers
-# ============================================================
-try:
-    import torch
-    from transformers import AutoModelForSequenceClassification, AutoTokenizer
-except ImportError as e:
-    logger.error(f"Failed to import torch or transformers: {e}")
-    torch = None
-    AutoModelForSequenceClassification = None
-    AutoTokenizer = None
+logger = setup_logging("ml-classifier")
 
-# ============================================================
-# FastAPI App
-# ============================================================
-app = FastAPI(
-    title="MindCare ML Condition Classifier",
-    description="Multi-condition mental health classification (7 classes) via fine-tuned BERT",
-    version="1.0.0",
-)
+LABELS = {"Normal", "Depression", "Suicidal", "Anxiety", "Stress", "Bipolar", "Personality Disorder"}
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# A label needs at least this probability to be named, and Suicidal raises the flag from here even when another
+# label is higher. Below it the honest answer is "Unclear".
+CLEAR_FROM = 0.45
 
-# ============================================================
-# 7 CLINICAL CLASSES & METADATA
-# ============================================================
-LABEL_MAPPING: Dict[int, str] = {
-    0: "Normal",
-    1: "Depression",
-    2: "Suicidal",
-    3: "Anxiety",
-    4: "Stress",
-    5: "Bipolar",
-    6: "Personality Disorder",
-}
-
-THERAPY_FRAMEWORK_RECOMMENDATIONS: Dict[str, str] = {
-    "Normal": "Active Listening & Wellbeing Maintenance",
-    "Depression": "CBT (Behavioral Activation, Cognitive Restructuring)",
-    "Suicidal": "Crisis Safety Protocol & Immediate Clinical Escalation",
-    "Anxiety": "CBT (Exposure, Reframing) & Somatic Grounding",
-    "Stress": "Mindfulness-Based Stress Reduction & Problem Solving",
-    "Bipolar": "Psychoeducation, Mood Tracking & Circadian Rhythm Support",
-    "Personality Disorder": "DBT (Distress Tolerance & Emotion Regulation)",
-}
-
-DEFAULT_POLYVAGAL_STATE: Dict[str, str] = {
-    "Normal": "VENTRAL_VAGAL",
-    "Depression": "DORSAL_VAGAL",
-    "Suicidal": "DORSAL_VAGAL",
-    "Anxiety": "SYMPATHETIC",
-    "Stress": "SYMPATHETIC",
-    "Bipolar": "SYMPATHETIC",
-    "Personality Disorder": "SYMPATHETIC",
-}
-
-# ============================================================
-# MODEL PATH RESOLUTION & INITIALIZATION
-# ============================================================
-def resolve_model_path() -> Optional[str]:
-    candidate_paths = [
-        os.getenv("MODEL_PATH"),
-        "/app/model",
-        os.path.join(os.path.dirname(__file__), "..", "..", "models", "mindcare-model-final"),
-        os.path.join(os.path.dirname(__file__), "models", "mindcare-model-final"),
-        r"c:\Users\ABDULWAHID\Desktop\mindcare-ai\models\mindcare-model-final",
-        os.path.join(os.path.expanduser("~"), "Downloads", "mindcare-model-final", "mindcare-model-final"),
-    ]
-    for p in candidate_paths:
-        if p and os.path.isdir(p):
-            config_file = os.path.join(p, "config.json")
-            if os.path.exists(config_file):
-                return os.path.abspath(p)
-    return None
-
-MODEL = None
-TOKENIZER = None
-DEVICE = "cpu"
-MODEL_STATUS = "unloaded"
-RESOLVED_MODEL_PATH = None
+# Long texts are read in short parts, because calm sentences around it hide an alarming one from the model. In our
+# trial with a suicidal sentence inside everyday chat, parts of 48 tokens found 41 of 60 and parts of 256 only 26.
+PART_TOKENS = 48
+OVERLAP_TOKENS = 16  # so that a sentence cut by one part is mostly whole in the next
+PARTS_AT_ONCE = 8  # keeps memory use small when many long texts arrive together
 
 
-def load_model():
-    global MODEL, TOKENIZER, DEVICE, MODEL_STATUS, RESOLVED_MODEL_PATH
+# --- The trained model ---------------------------------------------------------------------------------------------
 
-    if torch is None or AutoModelForSequenceClassification is None or AutoTokenizer is None:
-        MODEL_STATUS = "dependencies_missing"
-        logger.warning("PyTorch or Transformers not available.")
-        return
+class ModelProblem(Exception):
+    """A reason the model cannot be used, worded so that it can be shown on the health page."""
 
-    path = resolve_model_path()
-    if not path:
-        MODEL_STATUS = "model_files_not_found"
-        logger.warning("Fine-tuned model directory not found in candidate paths.")
-        return
 
+def model_folder() -> Path:
+    """The folder with the trained model. Raises ModelProblem unless it holds a config and real weights."""
+    configured = (os.getenv("MODEL_PATH") or "").strip()
+    folder = PROJECT_ROOT / (Path(configured).expanduser() if configured else "models/mindcare-model-final")
+    weights = [*folder.glob("*.safetensors"), *folder.glob("pytorch_model*.bin")]
+    if not (folder / "config.json").is_file() or not weights:
+        raise ModelProblem("The AI model files were not found.")
+    # Without Git LFS, Git downloads a text note of about 130 bytes in place of each large file.
+    if any(file.stat().st_size < 10_000 for file in weights):
+        raise ModelProblem("The AI model file is only a Git LFS placeholder. Run 'git lfs pull' to download it.")
+    return folder
+
+
+def label_names(id2label: Dict[Any, str]) -> List[str]:
+    """The model's own label names in output order. Refuses names we do not know rather than guessing the order."""
+    names = [id2label[key] for key in sorted(id2label, key=int)]
+    if len(set(names)) != len(names) or not set(names) <= LABELS or "Suicidal" not in names:
+        raise ModelProblem("The AI model's labels are not ones this app knows.")
+    return names
+
+
+def split_into_parts(tokens: List[int]) -> List[List[int]]:
+    """Overlapping parts that together cover every token.
+
+    Done by hand because the tokenizer's own option for this (return_overflowing_tokens) silently returned only the
+    first two parts of a long text when we measured it.
+    """
+    step = PART_TOKENS - OVERLAP_TOKENS
+    return [tokens[start:start + PART_TOKENS] for start in range(0, max(len(tokens) - OVERLAP_TOKENS, 1), step)]
+
+
+class BertClassifier:
+    def __init__(self, folder: Path):
+        # Imported here so that a missing or broken torch install cannot stop the service from starting.
+        import torch
+        from transformers import AutoModelForSequenceClassification, AutoTokenizer
+
+        # More threads get in each other's way when the computer is busy: we measured 2 seconds for "hello" with four
+        # threads and 0.1 seconds with two.
+        torch.set_num_threads(2)
+        self._torch = torch
+        self._device = "cuda" if torch.cuda.is_available() else "cpu"
+        self._tokenizer = AutoTokenizer.from_pretrained(str(folder), local_files_only=True)
+        model = AutoModelForSequenceClassification.from_pretrained(str(folder), local_files_only=True)
+        self._labels = label_names(model.config.id2label)
+        self._model = model.to(self._device).eval()
+        self.read("This is a test.")  # a model that cannot answer should fail now, not on a real message
+
+    def read(self, text: str) -> List[Dict[str, float]]:
+        """The probability of every label, for each overlapping part of the text."""
+        parts = split_into_parts(self._tokenizer(text, add_special_tokens=False)["input_ids"])
+        begin, end = self._tokenizer.cls_token_id, self._tokenizer.sep_token_id
+        rows: List[List[float]] = []
+        with self._torch.no_grad():
+            for start in range(0, len(parts), PARTS_AT_ONCE):
+                some = [[begin, *part, end] for part in parts[start:start + PARTS_AT_ONCE]]
+                batch = self._tokenizer.pad({"input_ids": some}, return_tensors="pt").to(self._device)
+                rows += self._torch.softmax(self._model(**batch).logits, dim=-1).cpu().tolist()
+        if any(not 0 <= value <= 1.001 for row in rows for value in row):  # also catches "not a number"
+            raise ValueError("the model gave impossible probabilities")
+        return [dict(zip(self._labels, row)) for row in rows]
+
+
+def load_bert() -> tuple[Optional[BertClassifier], str]:
+    """The model, or None with the reason in plain words. Never raises."""
     try:
-        RESOLVED_MODEL_PATH = path
-        logger.info(f"Loading BERT classifier from: {path}")
-
-        DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-        logger.info(f"Target inference device: {DEVICE}")
-
-        TOKENIZER = AutoTokenizer.from_pretrained(path)
-        MODEL = AutoModelForSequenceClassification.from_pretrained(path)
-        MODEL.to(DEVICE)
-        MODEL.eval()
-
-        # Warmup inference
-        dummy_inputs = TOKENIZER("Hello, I am testing the model.", return_tensors="pt").to(DEVICE)
-        with torch.no_grad():
-            _ = MODEL(**dummy_inputs)
-
-        MODEL_STATUS = "loaded"
-        logger.info("BERT Condition Classifier loaded and warmed up successfully.")
-    except Exception as e:
-        MODEL_STATUS = f"error: {str(e)}"
-        logger.error(f"Failed to load BERT model: {e}", exc_info=True)
+        return BertClassifier(model_folder()), "The AI model is ready."
+    except ModelProblem as problem:
+        logger.warning("%s Using keyword rules.", problem)
+        return None, f"{problem} Simple keyword rules are used instead."
+    except Exception:  # a broken torch install or a full graphics card can raise almost anything
+        logger.exception("The AI model could not be loaded. Using keyword rules.")
+        return None, "The AI model could not be started. Simple keyword rules are used instead."
 
 
-@app.on_event("startup")
-async def startup_event():
-    load_model()
+def combine(parts: List[Dict[str, float]]) -> Dict[str, float]:
+    """One set of probabilities for the whole text.
+
+    Suicidal uses its highest part, so that one sentence at the end of a long message is not averaged away.
+    """
+    scores = {label: sum(part[label] for part in parts) / len(parts) for label in parts[0]}
+    scores["Suicidal"] = max(part["Suicidal"] for part in parts)
+    total = sum(scores.values())
+    return {label: score / total for label, score in scores.items()}
 
 
-# ============================================================
-# CLINICAL HELPER FUNCTIONS
-# ============================================================
-def estimate_severity(condition: str, confidence: float, sentiment_score: Optional[float] = None) -> str:
-    if condition == "Normal":
-        return "NORMAL"
-    if condition == "Suicidal":
-        return "CRITICAL"
-
-    if confidence >= 0.85:
-        severity = "SEVERE"
-    elif confidence >= 0.60:
-        severity = "MODERATE"
-    else:
-        severity = "MILD"
-
-    # Escalate if sentiment from NLP engine indicates extreme distress
-    if sentiment_score is not None and sentiment_score <= -0.6 and severity == "MILD":
-        severity = "MODERATE"
-
-    return severity
-
-
-# ============================================================
-# API SCHEMAS
-# ============================================================
-class ClassifyRequest(BaseModel):
-    text: str = Field(..., min_length=1, description="Patient message or utterance")
-    session_id: Optional[str] = Field(None, description="Optional active session ID")
-    patient_id: Optional[str] = Field(None, description="Optional patient UUID")
-    sentiment_hint: Optional[float] = Field(None, description="Optional sentiment score from NLP engine (-1.0 to 1.0)")
-
-
-class ClassifyResponse(BaseModel):
-    condition: str
-    condition_code: int
-    confidence: float
-    severity: str
-    probabilities: Dict[str, float]
-    recommended_framework: str
-    polyvagal_state: str
-    is_crisis_flag: bool
-    inference_time_ms: float
-    processed_at: str
-
-
-class BatchClassifyRequest(BaseModel):
-    texts: List[str]
-
-
-class BatchClassifyResponse(BaseModel):
-    count: int
-    predictions: List[Dict]
-
-
-# ============================================================
-# API ROUTES
-# ============================================================
-@app.get("/")
-async def root():
+def classify_with_bert(bert: BertClassifier, text: str) -> Dict[str, Any]:
+    parts = bert.read(text)
+    probabilities = combine(parts)
+    best = max(probabilities, key=probabilities.get)
+    clear = probabilities[best] >= CLEAR_FROM
+    # The flag uses the highest part itself. In a long text, dividing by the total could hide a clear warning.
+    risk = max(part["Suicidal"] for part in parts)
     return {
-        "service": "MindCare ML Condition Classifier",
-        "port": 8003,
-        "status": "running",
-        "model_status": MODEL_STATUS,
-        "classes": list(LABEL_MAPPING.values()),
-        "device": DEVICE,
+        "condition": best if clear else "Unclear",
+        "confidence": round(probabilities[best], 4) if clear else None,
+        "probabilities": {label: round(value, 4) for label, value in probabilities.items()},
+        "source": "bert",
+        "suicide_risk": {"probability": round(risk, 4), "flagged": risk >= CLEAR_FROM},
+        "parts_read": len(parts),
     }
+
+
+# --- Keyword rules, used when the model is not available -----------------------------------------------------------
+
+# Only what people say about themselves counts, with nothing but these words in between. "I am so depressed" names a
+# condition; "I am not depressed", "my friend is depressed" and "a test on depression" do not.
+_ABOUT_ME = (
+    r"\b(?:im|i feel|i felt|i have|ive|i get|i keep|i suffer from|i struggle with|i was diagnosed with|feeling)"
+    r"(?: (?:so|very|really|extremely|quite|just|still|also|always|constantly|often|completely|totally|feeling|been|being|getting|"
+    r"having|had|got|bad|severe|constant|terrible|too|much|such|under|dealing with|struggling with|suffering from|living with|"
+    r"diagnosed with|a lot of|lots of|a(?= (?:bad|severe|panic|manic|borderline|personality))))*(?: \w+ and)? "
+)
+_CONDITION_WORDS = {
+    "Depression": r"(?:depressed|depression|hopeless|worthless)",
+    "Anxiety": r"(?:anxious|anxiety|panicky|panicking|panic(?: attacks?)?)",
+    "Stress": r"(?:stressed|stress|burnt out|burned out|burnout)(?! (?:free|test|ball))",
+    "Bipolar": r"(?:bipolar|manic episodes?|mania|hypomania)",
+    "Personality Disorder": r"(?:borderline personality(?: disorder)?|personality disorder|bpd)",
+}
+_CONDITIONS = {
+    name: re.compile(rf"{_ABOUT_ME}{words}\b|\bmy {words} (?:is|has been|gets|keeps)(?: (?:so|very|really|too|getting|much))* "
+                     r"(?:bad|worse|worst|severe|high|terrible|awful|unbearable|much|back)\b")
+    for name, words in _CONDITION_WORDS.items()
+}
+# The whole message has to say it. "I feel fine. My mother died" is not a clear "Normal".
+_FEELS_WELL = re.compile(
+    r"\W*(?:(?:hi|hello|hey|yes|yeah|thanks|thank you|today)\W+)*(?:im|i feel|feeling)"
+    r"(?: (?:so|very|really|quite|pretty|feeling|doing|much|all|just))* "
+    r"(?:good|great|fine|well|happy|calm|relaxed|peaceful|okay|ok|better)"
+    r"(?:\W+(?:and (?:calm|happy|relaxed|good|fine)|today|now|these days|again|thanks|thank you))*\W*"
+)
+
+
+def _plain(text: str) -> str:
+    """Lower case, without apostrophes, "I am" and "I'm" alike, one space between words."""
+    text = re.sub(r"['\u2018\u2019\u02bc`\u00b4]", "", text.lower())
+    return re.sub(r"\s+", " ", re.sub(r"\bi (?:a )?m\b|\bi am\b", "im", re.sub(r"\s+", " ", text.replace("-", " "))))
+
+
+def classify_with_keywords(text: str) -> Dict[str, Any]:
+    """Name a condition only when the words are clear. There is no confidence, because nothing was measured."""
+    crisis = crisis_rules.check_text(text)
+    flagged = crisis.detected and crisis.category == "SELF"
+    plain = _plain(text)
+    named = {name: len(pattern.findall(plain)) for name, pattern in _CONDITIONS.items()}
+    condition = "Unclear"
+    if flagged:
+        condition = "Suicidal"
+    elif any(named.values()):
+        condition = max(named, key=named.get)
+    elif _FEELS_WELL.fullmatch(plain) and crisis.level == "SAFE":
+        condition = "Normal"
+    return {
+        "condition": condition,
+        "confidence": None,
+        "probabilities": {},
+        "source": "keyword_rules",
+        "suicide_risk": {"probability": None, "flagged": flagged},
+        "parts_read": 1,
+    }
+
+
+# --- The service ---------------------------------------------------------------------------------------------------
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    app.state.bert, app.state.detail = load_bert()
+    yield
+
+
+app = FastAPI(title="MindCare condition classifier", lifespan=lifespan)
+
+Text = Annotated[str, Field(max_length=5000)]
+
+
+class ClassifyRequest(BaseModel):
+    text: Text
+
+
+class BatchRequest(BaseModel):
+    texts: List[Text] = Field(max_length=32)
+
+
+def classify(text: str) -> Dict[str, Any]:
+    started = time.perf_counter()
+    result = None
+    if app.state.bert is not None and text.strip():
+        try:
+            result = classify_with_bert(app.state.bert, text)
+        except Exception:
+            logger.exception("The AI model could not read a message. Keyword rules were used for it.")
+    if result is None:
+        result = classify_with_keywords(text)
+    return {**result, "inference_time_ms": round((time.perf_counter() - started) * 1000, 2)}
 
 
 @app.get("/health")
-async def health():
-    return {
-        "status": "healthy",
-        "service": "ml-classifier",
-        "model_loaded": MODEL is not None,
-        "model_status": MODEL_STATUS,
-        "model_path": RESOLVED_MODEL_PATH,
-        "device": DEVICE,
-        "class_count": len(LABEL_MAPPING),
-    }
+def health() -> Dict[str, Any]:
+    loaded = app.state.bert is not None
+    return {"status": "healthy" if loaded else "degraded", "service": "ml-classifier", "model_loaded": loaded,
+            "source": "bert" if loaded else "keyword_rules", "detail": app.state.detail}
 
 
-@app.get("/conditions")
-async def get_conditions():
-    return {
-        "conditions": [
-            {
-                "code": code,
-                "name": name,
-                "recommended_framework": THERAPY_FRAMEWORK_RECOMMENDATIONS.get(name, "Supportive"),
-                "default_polyvagal_state": DEFAULT_POLYVAGAL_STATE.get(name, "SYMPATHETIC"),
-            }
-            for code, name in LABEL_MAPPING.items()
-        ]
-    }
+# Plain "def" on purpose: FastAPI runs these in a worker thread, so a slow model never blocks other requests.
+@app.post("/classify/condition")
+def classify_condition(request: ClassifyRequest) -> Dict[str, Any]:
+    return classify(request.text)
 
 
-@app.post("/classify/condition", response_model=ClassifyResponse)
-async def classify_condition(req: ClassifyRequest):
-    if not req.text.strip():
-        raise HTTPException(status_code=400, detail="Text cannot be empty.")
-
-    start_time = time.perf_counter()
-
-    if MODEL is None or TOKENIZER is None:
-        logger.info("Using calibrated clinical heuristic classifier fallback")
-        t = req.text.lower()
-        scores = {
-            "Normal": 1.0,
-            "Depression": 0.5,
-            "Suicidal": 0.1,
-            "Anxiety": 0.5,
-            "Stress": 0.5,
-            "Bipolar": 0.2,
-            "Personality Disorder": 0.2,
-        }
-        if any(w in t for w in ["panic", "anxious", "anxiety", "heart racing", "chest tight", "dizzy", "shaking", "trembling", "what if"]):
-            scores["Anxiety"] += 4.5
-        if any(w in t for w in ["depressed", "depression", "sad", "hopeless", "empty", "worthless", "numb", "exhausted", "fatigue", "no energy", "crying"]):
-            scores["Depression"] += 4.5
-        if any(w in t for w in ["stress", "stressed", "burnout", "overwhelmed", "work pressure", "exam", "deadline", "too much"]):
-            scores["Stress"] += 4.0
-        if any(w in t for w in ["bipolar", "hypomania", "manic", "mania", "racing thoughts", "mood swings", "euphoria"]):
-            scores["Bipolar"] += 5.0
-        if any(w in t for w in ["borderline", "bpd", "abandonment", "personality disorder", "splitting", "empty inside"]):
-            scores["Personality Disorder"] += 5.0
-        if any(w in t for w in ["suicide", "suicidal", "kill myself", "end my life", "want to die"]):
-            scores["Suicidal"] += 8.0
-        if any(w in t for w in ["good", "great", "fine", "calm", "peaceful", "okay", "relax", "happy"]):
-            scores["Normal"] += 3.5
-
-        import math
-        max_s = max(scores.values())
-        exp_s = {k: math.exp(v - max_s) for k, v in scores.items()}
-        sum_exp = sum(exp_s.values())
-        probabilities = {k: round(v / sum_exp, 4) for k, v in exp_s.items()}
-        condition_name = max(probabilities, key=probabilities.get)
-        confidence = probabilities[condition_name]
-        pred_id = [code for code, name in LABEL_MAPPING.items() if name == condition_name][0]
-    else:
-        try:
-            inputs = TOKENIZER(
-                req.text,
-                return_tensors="pt",
-                padding=True,
-                truncation=True,
-                max_length=256,
-            ).to(DEVICE)
-
-            with torch.no_grad():
-                outputs = MODEL(**inputs)
-                logits = outputs.logits
-                probs_tensor = torch.softmax(logits, dim=-1)[0]
-                pred_id = int(torch.argmax(probs_tensor).item())
-                confidence = float(probs_tensor[pred_id].item())
-                probs_list = probs_tensor.cpu().tolist()
-
-            probabilities = {
-                LABEL_MAPPING[idx]: round(float(prob), 4)
-                for idx, prob in enumerate(probs_list)
-            }
-            condition_name = LABEL_MAPPING.get(pred_id, f"UNKNOWN_{pred_id}")
-        except Exception as e:
-            logger.error(f"Inference error: {e}", exc_info=True)
-            raise HTTPException(status_code=500, detail=f"Inference error: {str(e)}")
-
-    severity = estimate_severity(condition_name, confidence, req.sentiment_hint)
-    recommended_framework = THERAPY_FRAMEWORK_RECOMMENDATIONS.get(condition_name, "Supportive CBT")
-    polyvagal = DEFAULT_POLYVAGAL_STATE.get(condition_name, "SYMPATHETIC")
-    is_crisis = condition_name == "Suicidal"
-
-    inference_ms = round((time.perf_counter() - start_time) * 1000, 2)
-
-    return ClassifyResponse(
-        condition=condition_name,
-        condition_code=pred_id,
-        confidence=round(confidence, 4),
-        severity=severity,
-        probabilities=probabilities,
-        recommended_framework=recommended_framework,
-        polyvagal_state=polyvagal,
-        is_crisis_flag=is_crisis,
-        inference_time_ms=inference_ms,
-        processed_at=datetime.utcnow().isoformat(),
-    )
+@app.post("/classify/batch")
+def classify_batch(request: BatchRequest) -> Dict[str, Any]:
+    return {"results": [classify(text) for text in request.texts], "count": len(request.texts)}
 
 
-@app.post("/classify/batch", response_model=BatchClassifyResponse)
-async def classify_batch(req: BatchClassifyRequest):
-    if not req.texts:
-        return BatchClassifyResponse(count=0, predictions=[])
-
-    if MODEL is None or TOKENIZER is None:
-        raise HTTPException(
-            status_code=503,
-            detail=f"Model not loaded. Status: {MODEL_STATUS}",
-        )
-
-    results = []
-    try:
-        inputs = TOKENIZER(
-            req.texts,
-            return_tensors="pt",
-            padding=True,
-            truncation=True,
-            max_length=256,
-        ).to(DEVICE)
-
-        with torch.no_grad():
-            outputs = MODEL(**inputs)
-            probs = torch.softmax(outputs.logits, dim=-1).cpu().tolist()
-
-        for text, prob_vec in zip(req.texts, probs):
-            pred_id = int(max(range(len(prob_vec)), key=lambda i: prob_vec[i]))
-            condition_name = LABEL_MAPPING.get(pred_id, f"UNKNOWN_{pred_id}")
-            results.append({
-                "text": text[:60],
-                "condition": condition_name,
-                "confidence": round(prob_vec[pred_id], 4),
-                "severity": estimate_severity(condition_name, prob_vec[pred_id]),
-            })
-
-        return BatchClassifyResponse(count=len(results), predictions=results)
-
-    except Exception as e:
-        logger.error(f"Batch inference error: {e}", exc_info=True)
-        raise HTTPException(status_code=500, detail=f"Batch inference error: {str(e)}")
-
-
-# ============================================================
-# MAIN ENTRYPOINT
-# ============================================================
 if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run("main:app", host="0.0.0.0", port=8003, reload=False)
-
+    run_service(app, 8003)

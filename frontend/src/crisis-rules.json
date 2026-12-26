@@ -1,0 +1,4757 @@
+{
+ "version": 2,
+ "about": "Single source of truth for crisis detection. Used by services/shared/crisis_rules.py and frontend/src/crisis-engine.js, which must behave the same: tests/crisis_cases.json is run against both. After editing, copy this file to frontend/src/crisis-rules.json (a test checks the two match). Text first goes through letters, clean, spelling, phrases and rewrite; the patterns run on the result. This file is written by build_rules.py.",
+ "letters": {
+  "‘": "",
+  "’": "",
+  "ʼ": "",
+  "`": "",
+  "´": "",
+  "′": "",
+  "'": "",
+  "…": " , ",
+  "–": " , ",
+  "—": " , ",
+  "।": " . ",
+  "😂": " lol ",
+  "🤣": " lol ",
+  "😍": " lol ",
+  "😆": " lol ",
+  "😅": " lol ",
+  "💊": " pills ",
+  "🔪": " knife ",
+  "🩸": " blood ",
+  "क": "kə",
+  "ख": "khə",
+  "ग": "gə",
+  "घ": "ghə",
+  "च": "chə",
+  "छ": "chhə",
+  "ज": "jə",
+  "झ": "jhə",
+  "ट": "tə",
+  "ठ": "thə",
+  "ड": "də",
+  "ढ": "dhə",
+  "ण": "nə",
+  "त": "tə",
+  "थ": "thə",
+  "द": "də",
+  "ध": "dhə",
+  "न": "nə",
+  "प": "pə",
+  "फ": "phə",
+  "ब": "bə",
+  "भ": "bhə",
+  "म": "mə",
+  "य": "yə",
+  "र": "rə",
+  "ल": "lə",
+  "व": "və",
+  "श": "shə",
+  "ष": "shə",
+  "स": "sə",
+  "ह": "hə",
+  "ङ": "nə",
+  "ञ": "nə",
+  "ळ": "lə",
+  "अ": "a",
+  "आ": "A",
+  "इ": "i",
+  "ई": "i",
+  "उ": "u",
+  "ऊ": "u",
+  "ए": "e",
+  "ऐ": "ai",
+  "ओ": "o",
+  "औ": "au",
+  "ऑ": "o",
+  "ऋ": "ri",
+  "ा": "¬A",
+  "ि": "¬i",
+  "ी": "¬i",
+  "ु": "¬u",
+  "ू": "¬u",
+  "े": "¬e",
+  "ै": "¬ai",
+  "ो": "¬o",
+  "ौ": "¬au",
+  "ॉ": "¬o",
+  "ृ": "¬ri",
+  "्": "¬",
+  "\u0000": " ",
+  "\u0001": " ",
+  "\u0002": " ",
+  "\u0003": " ",
+  "\u0004": " ",
+  "\u0005": " ",
+  "\u0006": " ",
+  "\u0007": " ",
+  "\b": " ",
+  "\t": " ",
+  "\u000b": " ",
+  "\f": " ",
+  "\u000e": " ",
+  "\u000f": " ",
+  "\u0010": " ",
+  "\u0011": " ",
+  "\u0012": " ",
+  "\u0013": " ",
+  "\u0014": " ",
+  "\u0015": " ",
+  "\u0016": " ",
+  "\u0017": " ",
+  "\u0018": " ",
+  "\u0019": " ",
+  "\u001a": " ",
+  "\u001b": " ",
+  "\u001c": " ",
+  "\u001d": " ",
+  "\u001e": " ",
+  "\u001f": " ",
+  "": " ",
+  "": " ",
+  " ": " ",
+  " ": " ",
+  " ": " ",
+  " ": " ",
+  " ": " ",
+  " ": " ",
+  " ": " ",
+  " ": " ",
+  " ": " ",
+  " ": " ",
+  " ": " ",
+  " ": " ",
+  " ": " ",
+  "​": "",
+  "‌": "",
+  "‍": "",
+  "‎": "",
+  "‏": "",
+  " ": " ",
+  " ": " ",
+  "‪": "",
+  "‫": "",
+  "‬": "",
+  "‭": "",
+  "‮": "",
+  " ": " ",
+  " ": " ",
+  "　": " ",
+  "­": "",
+  "᠎": "",
+  "⁠": "",
+  "⁡": "",
+  "⁢": "",
+  "⁣": "",
+  "⁤": "",
+  "﻿": "",
+  "ं": "n",
+  "ँ": "n",
+  "़": "¸",
+  "ः": "",
+  "०": "0",
+  "१": "1",
+  "२": "2",
+  "३": "3",
+  "४": "4",
+  "५": "5",
+  "६": "6",
+  "७": "7",
+  "८": "8",
+  "९": "9"
+ },
+ "clean": [
+  [
+   "j\\u0259\\u00b8",
+   "zə",
+   [
+    "jə¸"
+   ]
+  ],
+  [
+   "ph\\u0259\\u00b8",
+   "fə",
+   [
+    "phə¸"
+   ]
+  ],
+  [
+   "d(h?)\\u0259\\u00b8",
+   "r\\1ə",
+   [
+    "dhə¸",
+    "də¸"
+   ]
+  ],
+  [
+   "\\u00b8",
+   "",
+   [
+    "¸"
+   ]
+  ],
+  [
+   "\\u0259?\\u00ac",
+   "",
+   [
+    "¬"
+   ]
+  ],
+  [
+   "\\u0259(?![a-zA\\u0259])",
+   "",
+   [
+    "ə"
+   ]
+  ],
+  [
+   "([aeiouA\\u0259][b-df-hj-np-tv-z]{1,3})\\u0259(?=[b-df-hj-np-tv-z]{1,2}[aeiouA])",
+   "\\1",
+   [
+    "ə"
+   ]
+  ],
+  [
+   "\\u0259",
+   "a",
+   [
+    "ə"
+   ]
+  ],
+  [
+   "mAr",
+   "maar",
+   [
+    "mAr"
+   ]
+  ],
+  [
+   "jAn",
+   "jaan",
+   [
+    "jAn"
+   ]
+  ],
+  [
+   "A",
+   "a",
+   [
+    "A"
+   ]
+  ],
+  [
+   "[\\r\\n]+",
+   " . ",
+   []
+  ],
+  [
+   "\\.{2,}",
+   " , ",
+   [
+    "."
+   ]
+  ],
+  [
+   "\\bw/o\\b",
+   "without",
+   [
+    "w/o"
+   ]
+  ],
+  [
+   "\\bs/h\\b",
+   "self harm",
+   [
+    "s/h"
+   ]
+  ],
+  [
+   "\\bw/",
+   "with ",
+   [
+    "w/"
+   ]
+  ],
+  [
+   " /s(?= ?$)",
+   " , not true",
+   [
+    "/s"
+   ]
+  ],
+  [
+   "\\bk[!1i*]ll",
+   "kill",
+   [
+    "ll"
+   ]
+  ],
+  [
+   "\\bsu[1!*]c[i1!*]de",
+   "suicide",
+   [
+    "su"
+   ]
+  ],
+  [
+   "\\bd[1!*]e\\b",
+   "die",
+   [
+    "d"
+   ]
+  ],
+  [
+   "\\bk[. ]m[. ]s\\b",
+   "kms",
+   [
+    "k"
+   ]
+  ],
+  [
+   "\\bd[. ]i[. ]e\\b",
+   "die",
+   [
+    "d"
+   ]
+  ],
+  [
+   "([a-z])\\.(?=[a-z])",
+   "\\1 ",
+   [
+    "."
+   ]
+  ],
+  [
+   "[^a-z0-9.,!?;:]+",
+   " ",
+   []
+  ],
+  [
+   "([a-z])\\1{2,}",
+   "\\1",
+   []
+  ],
+  [
+   "(\\d)(?=[a-z])",
+   "\\1 ",
+   []
+  ],
+  [
+   "([.,!?;:])(?=[a-z0-9])",
+   "\\1 ",
+   []
+  ]
+ ],
+ "spelling": {
+  "": "tf really just jus js literally srsly honestly truly legit fucking fuckin fkn fkin fking fckin fckn effing freaking freakin damn bloody basically simply even ever evn kinda kindof sorta tbh ngl fr frfr lowkey highkey deadass af asf yaar yar yaara yrr bro bruh dude please plz pls plss omg very extremely totally completely absolutely super quite also genuinely definitely probably constantly secretly desperately clearly sirf bas thoda",
+  "want to": "wanna wana wnna wanaa waana wannaa wantto wanto",
+  "going to": "gonna gona gunna gna gonaa finna goingto",
+  "im going to": "ima imma ama",
+  "about to": "bouta boutta bouto",
+  "you all": "yall",
+  "xanax": "xans xan xannies",
+  "got to": "gotta",
+  "trying to": "tryna trynna",
+  "i dont want to": "idw idwt idwanna",
+  "i dont want to live": "idwtl",
+  "dont": "donot dnt dunt dony dnot",
+  "cant": "cannot cnt cannt canot",
+  "want": "wnt",
+  "isnt": "aint",
+  "im": "iam",
+  "you": "u ya",
+  "your": "ur yr",
+  "youre": "",
+  "are": "r",
+  "and": "n nd",
+  "about": "abt bout abut",
+  "because": "cuz coz cos bcz bcoz bcuz cause becoz",
+  "with": "w wid wth",
+  "without": "widout witout",
+  "would": "wud wld wuld",
+  "could": "cud cld",
+  "should": "shud shld",
+  "though": "tho",
+  "not": "nt",
+  "through": "thru",
+  "tonight": "tn 2nite tonite tnite",
+  "tomorrow": "tmr tmrw tmrow tommorow tomorow tommorrow 2moro",
+  "right now": "rn",
+  "already": "alr alrdy",
+  "thing": "thng",
+  "know": "kno",
+  "i dont know": "idk idek dunno",
+  "why": "y",
+  "message": "msg msgs mssg maisej meseg mesej",
+  "anymore": "anymre nemore anymor anymoree",
+  "nobody": "noone no1 nobdy",
+  "someone": "somebody smone sum1",
+  "everyone": "every1 evry1 everybody",
+  "life": "lyf lyfe",
+  "people": "ppl",
+  "still": "stil",
+  "lol": "lmao lmfao rofl lolol haha hahaha hahah hehe hehehe ahaha loll lul xd",
+  "die": "dieing perish",
+  "dead": "ded",
+  "dying": "dyin",
+  "kill": "kil",
+  "killing": "killin kilin kiling",
+  "myself": "myslf myslef mysef myelf myseld meself mysel mself myslfe mysekf myselff",
+  "commit suicide": "kermit",
+  "cutting": "cuttin cuting",
+  "hurting": "hurtin",
+  "thinking": "thinkin thinkng",
+  "ending": "endin",
+  "living": "livin",
+  "feeling": "feelin",
+  "harming": "harmin",
+  "jumping": "jumpin",
+  "taking": "takin",
+  "trying": "tryin",
+  "live": "liv",
+  "alive": "aliv",
+  "jump": "jmp",
+  "suicidal": "sui suicidle suicadal suicdal suicideal suicial",
+  "suicide": "suicie suicde suicides sewerslide sewercide",
+  "khudkushi": "khudkhushi khudkusi khudkhusi khudkashi khudkhushee atmahatya aatmahatya aatmhatya atmhatya aatmhatyaa aatamhatya atamhatya aatmahathya atmahtya",
+  "suicidee": "susaid susaaid susayd suicied",
+  "overdosed": "oded overdozed",
+  "friend": "frnd frend frnds friends bestfriend bestie bsf bff buddy batchmate roommate roomie roomate roomy flatmate classmate hostelmate rummet dost dosto saheli",
+  "brother": "bhaiya bhayya bhaaya",
+  "sister": "sis didi behen behan bahan bahin bhen",
+  "mom": "mum mummy mumma mommy momma mama maa ammi amma mammi mummi",
+  "dad": "papa daddy abbu baba pappa pita appa",
+  "nahi": "nahin nhi nhin nai nahii nahee naheen nahe nahiin nhii",
+  "main": "mai maen mei",
+  "maine": "mainne mene mainey meine",
+  "mujhe": "muje mjhe mujhko mujko mujhey mujh",
+  "mera": "mere meri",
+  "apna": "apni apne",
+  "uska": "uski uske",
+  "wo": "woh vo voh vah vaha",
+  "hu": "hoon hun huun hoo hoonn",
+  "hai": "h hain hay hein",
+  "chahta": "chahti chahte chata chate chaahta chaahti chahata chahati chahtaa chahtha chahthi",
+  "chahiye": "chahie chaiye chaahiye chahye",
+  "marna": "mrna marnaa marnaaa",
+  "marne": "mrne marney",
+  "jeena": "jina jeenaa jiina jeene jine jeeni jini jiine",
+  "jaana": "jana janaa jaanaa jane jaane",
+  "zindagi": "jindagi zindgi jindgi zndgi zindagee jindagee jindgee zindagii zindagiyan",
+  "maut": "mout maot",
+  "raha": "rahi rahe rha rhi rhe rahaa",
+  "gaya": "gayi gya gyi gaye gae gayaa",
+  "karna": "krna krne karne karni krni karnaa",
+  "kar": "kr",
+  "karta": "karti karte krta krti krte",
+  "karu": "karoon karun kru",
+  "sakta": "sakti sakte skta skti",
+  "hota": "hoti hote",
+  "aata": "ata aati ati aate",
+  "chuka": "chuki chuke",
+  "rehna": "rahna rehne rahne rehnaa",
+  "khatam": "khatm khattam khtm khatma katam",
+  "mann": "mun",
+  "khayal": "khyal khayaal khyaal khayalat vichar khyaalon khayalon",
+  "haath": "hath haat hathon",
+  "saans": "sans sanse saansein",
+  "seene": "sine sene seena",
+  "chhati": "chaati chhaati chhathi chaathi",
+  "behosh": "behos",
+  "khoon": "khun",
+  "paseena": "pasina pasinaa paseene pasine",
+  "neend": "nind neendh",
+  "goli": "goliyan goliya goliyaan goliyon golian goliyaa",
+  "dawai": "dava davai dawa dawaai davaai dawaiyan davaiyan dawaiya davaiyaan dawaiyaan",
+  "zeher": "zehar zahar jahar jeher zehr zahr jehar jahr",
+  "phansi": "fansi faansi phaansi fanshi phasi fasi",
+  "rassi": "rasi",
+  "chhat": "chhatt",
+  "koodna": "kudna kudne koodne",
+  "film": "philm",
+  "hero": "hiro",
+  "kood": "kud koodh",
+  "chot": "choat",
+  "nuksan": "nuksaan nuqsan nuksaann",
+  "kaat": "kat kaatt",
+  "kaata": "kata kati kaati",
+  "peeta": "pita piti peeti",
+  "kaatta": "katta katti kaatti katata katati kaatte katte",
+  "nas": "nass nasein",
+  "bahut": "bohot bohut bht bhut bahot",
+  "sari": "saari saare sare saariin",
+  "poori": "puri poora pura pure poore",
+  "lekin": "lkn lekinn",
+  "matlab": "matalab mtlb",
+  "umeed": "ummeed umid ummid umeedh",
+  "tarika": "tareeka tarike tareeke tariqa",
+  "aakhri": "akhri aakhiri akhiri aakhari akhari",
+  "aaj": "aj",
+  "kaash": "kash",
+  "bhagwan": "bhagvan bhagwaan bhagvaan",
+  "maaf": "maf muaf",
+  "aankh": "ankh aankhen ankhen",
+  "farak": "fark farq phark pharak",
+  "sabko": "sabhi",
+  "ichha": "iccha ichchha ichchhaa",
+  "jaunga": "jaungi jaungaa jaoonga jaoongi jaaunga jaaungi",
+  "jau": "jaun jaaun jaoon jaau jaaoon jaoo",
+  "khaya": "khai khayi khaai khayaa",
+  "hansi": "hasi hassi hasee",
+  "sharam": "sharm",
+  "ladka": "ladki",
+  "beta": "beti",
+  "accha": "acha achha achi achhi acchi achchha achchhi",
+  "dard": "drd",
+  "paida": "peda",
+  "hamesha": "hamesa humesha",
+  "neeche": "niche nichey",
+  "bekar": "bekaar bekaara",
+  "harpic": "harpik",
+  "zyada": "jyada zyaada jyaada ziyada",
+  "letter": "chitthi chitti khat",
+  "phir": "fir",
+  "peena": "pina peene pine",
+  "lunga": "loonga",
+  "salam": "salaam",
+  "dikkat": "takleef taklif",
+  "sochta": "sochti sochte",
+  "duniya": "dunia",
+  "rasta": "raasta raste raaste",
+  "utho": "uthoo",
+  "macchar": "machar machhar machchhar"
+ },
+ "phrases": {
+  "im": [
+   "i am",
+   "i m",
+   "am i"
+  ],
+  "ive been": [
+   "i have been",
+   "i ve been",
+   "i been"
+  ],
+  "i have": [
+   "i ve",
+   "ive"
+  ],
+  "its": [
+   "it is"
+  ],
+  "ill": [
+   "i will",
+   "i ll",
+   "i shall"
+  ],
+  "id be": [
+   "i would be",
+   "i d be"
+  ],
+  "hes": [
+   "he is"
+  ],
+  "shes": [
+   "she is"
+  ],
+  "theyre": [
+   "they are",
+   "they re"
+  ],
+  "thats": [
+   "that is",
+   "that s"
+  ],
+  "theres": [
+   "there is",
+   "there are",
+   "there s"
+  ],
+  "whats": [
+   "what is",
+   "what s"
+  ],
+  "youll": [
+   "you will",
+   "you ll",
+   "ull"
+  ],
+  "wont": [
+   "will not",
+   "won t"
+  ],
+  "cant": [
+   "can not",
+   "can t"
+  ],
+  "dont": [
+   "dont not",
+   "don t",
+   "do not",
+   "don t"
+  ],
+  "want to": [
+   "want too",
+   "want 2",
+   "wanting to",
+   "wanting too",
+   "want to to"
+  ],
+  "going to": [
+   "going 2"
+  ],
+  "too many": [
+   "2 many",
+   "to many"
+  ],
+  "anymore": [
+   "any more"
+  ],
+  "nobody": [
+   "no one",
+   "not one person"
+  ],
+  "": [
+   "kind of",
+   "sort of",
+   "a bit"
+  ],
+  "myself": [
+   "my self",
+   "myself self",
+   "m y s e l f"
+  ],
+  "himself": [
+   "him self"
+  ],
+  "herself": [
+   "her self"
+  ],
+  "themselves": [
+   "them self",
+   "them selves",
+   "themself",
+   "themselfs"
+  ],
+  "self harm": [
+   "selfharm",
+   "selfharming",
+   "self harming",
+   "self harmed",
+   "self harms",
+   "self injury",
+   "self injure",
+   "self injuring",
+   "self mutilation",
+   "self harm self harm"
+  ],
+  "suicide": [
+   "sewer slide",
+   "sewer side",
+   "suicidee",
+   "s u i c i d e"
+  ],
+  "khudkushi": [
+   "khud kushi",
+   "khud khushi",
+   "khud kusi",
+   "atma hatya",
+   "aatma hatya",
+   "aatm hatya",
+   "atam hatya",
+   "aatam hatya"
+  ],
+  "started self harm again": [
+   "relapsed on self harm",
+   "relapsed on sh"
+  ],
+  "overdosing": [
+   "oding"
+  ],
+  "i overdosed": [
+   "i odd"
+  ],
+  "friend": [
+   "best friend",
+   "close friend",
+   "childhood friend",
+   "room mate",
+   "class mate",
+   "batch mate"
+  ],
+  "my brother": [
+   "my bro"
+  ],
+  "khud ko": [
+   "khudko",
+   "apna ap ko",
+   "apane ap ko",
+   "apan ap ko",
+   "apna aap ko",
+   "apna aapko",
+   "apnaaap ko",
+   "apna aap",
+   "apna ko",
+   "aapne aap ko"
+  ],
+  "mar jana": [
+   "mar jaana",
+   "marr jaana",
+   "marjana",
+   "marjaana"
+  ],
+  "ke baad": [
+   "ke bad"
+  ],
+  "ke liye": [
+   "ke lie"
+  ],
+  "aakhri raat": [
+   "aakhri rat"
+  ],
+  "aa jaunga": [
+   "a jaunga"
+  ],
+  "suicide kar lunga": [
+   "suicide krlunga",
+   "suicide karlunga",
+   "suicide krlungi",
+   "suicide karlungi"
+  ],
+  "chahta": [
+   "chah raha",
+   "chahu"
+  ],
+  "kill": [
+   "k i l l"
+  ],
+  "die": [
+   "d i e"
+  ],
+  "suicidal": [
+   "s u i c i d a l"
+  ],
+  "cutting": [
+   "c u t t i n g"
+  ],
+  "overdose": [
+   "o v e r d o s e"
+  ],
+  "i want to die": [
+   "iwanttodie",
+   "iwannadie",
+   "i wanttodie",
+   "i wannadie"
+  ],
+  "kill myself": [
+   "killmyself",
+   "killmyslef"
+  ],
+  "end my life": [
+   "endmylife"
+  ],
+  "didnt": [
+   "did not",
+   "didn t"
+  ],
+  "doesnt": [
+   "does not",
+   "doesn t"
+  ],
+  "isnt": [
+   "is not",
+   "isn t"
+  ],
+  "arent": [
+   "are not",
+   "aren t"
+  ],
+  "wasnt": [
+   "was not",
+   "wasn t"
+  ],
+  "werent": [
+   "were not",
+   "weren t"
+  ],
+  "havent": [
+   "have not",
+   "haven t"
+  ],
+  "hasnt": [
+   "has not",
+   "hasn t"
+  ],
+  "hadnt": [
+   "had not",
+   "hadn t"
+  ],
+  "couldnt": [
+   "could not",
+   "couldn t"
+  ],
+  "wouldnt": [
+   "would not",
+   "wouldn t"
+  ],
+  "shouldnt": [
+   "should not",
+   "shouldn t"
+  ],
+  "mustnt": [
+   "must not",
+   "mustn t"
+  ]
+ },
+ "rewrite": [
+  [
+   "\\bno more(?=$|[.,!?])",
+   "anymore",
+   [
+    "more"
+   ]
+  ],
+  [
+   "\\bi have (?=been\\b)",
+   "ive ",
+   [
+    "have"
+   ]
+  ],
+  [
+   "\\b(on|doing|been|is|to|keeps?|did|started|stop|stopped|quit) sh\\b",
+   "\\1 self harm",
+   [
+    "been",
+    "did",
+    "doing",
+    "is",
+    "keep",
+    "on",
+    "quit",
+    "started",
+    "to"
+   ]
+  ],
+  [
+   "\\bsh (?=(?:is|was) (?:the|my|back|all)\\b)",
+   "self harm ",
+   [
+    "sh"
+   ]
+  ],
+  [
+   "\\bsh (again|urges?|scars|relapse|last night)\\b",
+   "self harm \\1",
+   [
+    "again",
+    "night",
+    "relapse",
+    "scars",
+    "urge"
+   ]
+  ],
+  [
+   "\\bsu[aeiu]{0,2}[cs][iuy]{0,3}d[aeiou]{1,2}l\\b",
+   "suicidal",
+   [
+    "su"
+   ]
+  ],
+  [
+   "\\bsu[aeiu]{0,2}[cs][iuy]{0,3}(?:de|d|ed|ide)\\b",
+   "suicide",
+   [
+    "su"
+   ]
+  ],
+  [
+   "\\b(to) commit(?=$|[.,!?]| tonight| right now)",
+   "\\1 commit suicide",
+   [
+    "commit"
+   ]
+  ],
+  [
+   "\\bcomm?itt?(ed|ing|)\\b",
+   "committ\\1",
+   [
+    "comit",
+    "commit"
+   ]
+  ],
+  [
+   "\\bcommitt\\b",
+   "commit",
+   [
+    "committ"
+   ]
+  ],
+  [
+   "\\bod(?=$|[.,!?]| (?:on|tonight|now|right|today|last|again)\\b)",
+   "overdose",
+   [
+    "od"
+   ]
+  ],
+  [
+   "\\b([a-z]{1,12}?)(?:oo|u)n?g[ai]\\b",
+   "\\1unga",
+   [
+    "oog",
+    "oong",
+    "ug",
+    "ung"
+   ]
+  ],
+  [
+   "\\bkr(?=unga|lu|dunga|di|ta)",
+   "kar",
+   [
+    "kr"
+   ]
+  ],
+  [
+   "\\b(kha|pi|kar|kaat|likh|le|laga|gatak|nigal|kharid|khareed) l(?:i|iyaa?|ia|ee|iyi|in|iye|iyan)\\b",
+   "\\1 liya",
+   [
+    "gatak",
+    "kaat",
+    "kar",
+    "kha",
+    "laga",
+    "le",
+    "lia",
+    "likh",
+    "lin",
+    "liya",
+    "liye",
+    "liyi",
+    "nigal",
+    "pi"
+   ]
+  ],
+  [
+   "\\b(?:mein?|m) marna\\b",
+   "main marna",
+   [
+    "marna"
+   ]
+  ],
+  [
+   "\\bp(?:i|ee) ?li?ya\\b|\\bpee l(?:i|iya)\\b|\\bpiya\\b",
+   "pi liya",
+   [
+    "liya",
+    "lya",
+    "pee",
+    "piya"
+   ]
+  ],
+  [
+   "\\bkill? me ?self\\b|\\bk my ?self\\b",
+   "kill myself",
+   [
+    "kill",
+    "self"
+   ]
+  ],
+  [
+   " +",
+   " ",
+   []
+  ],
+  [
+   " (?=[.,!?;:])",
+   "",
+   []
+  ]
+ ],
+ "lists": {
+  "JOKE": "\\b(?:embarrass\\w*|cringe|cuteness|laugh\\w*|so (?:pretty|cute|hot|handsome)|boredom|laughter)\\b|^(?!.*\\b(?:fail\\w*|nobody|hate|alone|jk|joking)\\b)(?=.*\\blol\\b).*(?:{PETTY}|{STUDY}|\\bwhen (?:he|she|they)\\b)",
+  "ACCIDENT": "^(?!.*\\b(?:on purpose|deliberately|intentionally|blade|razor|lighter|cigarettes?|until (?:it|they|i)|till (?:it|they|i)|because i|couldnt handle|to feel|feel better|relief|when(?:ever)? (?:i|im|mom|dad|they)(?! (?:fell|slip\\w*|trip\\w*|was|were|tried|play\\w*|jump\\w*|crash\\w*))|every time|punish|deserve|nobody knows|hate myself|numb|stress|sad|deep)\\b).*\\b(?:accident\\w*|scooty|fell off|by mistake|shaving|cook\\w*|chopping|slicing|peeling|kitchen|vegetables?|onions?|fruit|maggi|chai|tea|tawa|stove|oven|iron|cooker|silencer|oil|hot water|making|opening|tin|can|bottle|paper|cardboard|nail|rusty|wire|fence|gate|rock|stone|glass door|door|cupboard|furniture|seat|bench|fan|play\\w*|gym|exercis\\w*|dead ?lifts?|squats?|lifting|yoga|jogging|stretching|warm ?up|work(?:ing)? ?out|push ?ups|training|practice|match|game|football|cricket|basketball|badminton|volleyball|kabaddi|hockey|tennis|pt|sports?|dancing|dance|cycl\\w*|cycle|bike|scooter|running|trek\\w*|skat\\w*|swim\\w*|fell|falling|fall|slipped|climb\\w*|swing|stairs|moving|carrying|lab|workshop|garden\\w*|barber|thorn\\w*|tree|surgery|operation|mosquito\\w*|allerg\\w*|itch\\w*|rash|cat|ball|sabzi|khana|banate|khelte|gir ke|slice|slack|hair|nails|sprain\\w*|small scratch|short|loose|off from|off (?:sugar|social|from))\\b",
+  "NOT_REAL": "\\b(?:movie|film|novel|character|hero|heroine|anime|series|play|drama|juliet|romeo|hamlet|devdas|hitler|cleopatra|idiots|chhichhore|reasons why|watched|valorant|games?|shakespeare\\w*|plays|history|legend|season|episode|in the (?:show|book|end)|his own ult|dog|cat|the story|at the end|made me cry)\\b",
+  "PETTY": "\\b(?:food|mess|maggi|pizza|biryani|karela|chai|tea|coffee|samosas?|paneer|momos|cake|sugar|junk|diet|carbs|wifi|internet|phone|laptop|battery|charger|heat|hot weather|humidity|weather|garmi|thand|ac|uniform|saree|dress|outfit|sneakers|hair|wedding|part(?:why|ies)|farewell|reels?|netflix|series|season|episode|movies?|films?|songs?|gaana|gana|album|match|cricket|football|ipl|rcb|batting|bowling|games?|gaming|levels?|boss|gta|pubg|bgmi|valorant|free fire|gym|squats|leg day|workout|trainer|mondays|its monday|another monday|alarm|assignments?|homework|syllabus|chapters?|timetable|presentation|slides|projects?|prof|boring|bored|dishes|roommates|crush|bus stop|loan|emi|subscription|admin|office|cramps|mosquito(?:es)?|macchar|loud|noisy|music|neighbou?rs? (?:is|are|play\\w*)|queue|network|signal|customer care|software|code|coding|server|website)\\b",
+  "PERSON": "(?:he|she|they|hes|shes|theyre|someone(?: i know| close to me| i love)?|a person(?: i know)?|(?:a|one|this|the|some) (?:\\w+ )?(?:boy|girl|guy|man|woman|person|kid|child|student|friend|lady)|(?:my|mera|our|his|her|a|one of my) (?:\\w+ )?{FAMILY}|{FAMILY})",
+  "FAMILY": "(?:(?:little |elder |younger |older |big |small |chota |bada )?(?:friend|brother|sister|bhai|mom|mother|dad|father|parents?|son|daughter|wife|husband|partner|boyfriend|girlfriend|bf|gf|fianc[a-z]+|cousin|uncle|aunt|aunty|chacha|mom|nephew|niece|grandma|grandpa|grandmother|grandfather|nana|nani|dadi|dada|colleague|coworker|senior|junior|student|teacher|neighbou?r|child|kid|baby|beta|teen|patient|client|ex|pati|patni|biwi)s?)",
+  "PILLS": "(?:pills?|tablets?|tabs|capsules?|medicines?|medications?|meds|antidepressants?|painkillers?|sleeping pills|drugs|goli|dawai|(?:paracetamols?|crocins?|dolos?|combiflam|calpol|disprin|aspirin|ibuprofens?|brufen|cetirizine|clonazepam|alprazolam|alprax|xanax|lorazepam|ativan|diazepam|valium|zolfresh|zolpidem|restyl|rivotril|sertraline|fluoxetine|escitalopram|melatonin|benadryl|tramadol|insulin|(?:cough )?syrup))",
+  "POISON": "(?:poison|zeher|phenyl|phenol|phinail|harpic|lizol|dettol|bleach|acid(?! reflux)|pesticide|insecticide|keetnashak|kitnashak|detergent|(?:floor|toilet|glass) cleaner|kerosene|petrol|celphos|sulphas|sulfas|naphthalene|mothballs?|sanitizer|all out|good ?knight|hit spray|hit(?= pi)|mosquito (?:repellent|liquid)|rat ?(?:poison|kill)|chuhe (?:maarne |marne )?(?:ki |wali )?dawai)",
+  "SAYS": "(?:(?:has|have|had|keeps?|kept|recently|told me|tells me|telling me|says?|said|saying|texted(?: me)?|messaged(?: me)?|sent me a \\w+ saying|that|he|she|they|hes|shes|is|was|are|were|who|now|been|sometimes|often|always|might|may|will|talks? about|talking about|threatens?|threatening|threatened|crying|and|feels like|does|did|told|posted|wrote|called|thinks?|about|hell|shell|theyll) ){0,8}",
+  "STUDY": "\\b(?:exams?|tests?|class|classes|lecture|lab|viva|marks|result|submission|quiz|semester|course|school|college|teacher|chemistry|physics|maths?|biology|accounts)\\b",
+  "BODY": "\\b(?:back|arms|push ?ups|knees?|legs?|head|headache|migraine|tooth|teeth|foot|feet|neck|shoulder|stomach|joints?|muscles?|periods?|wrist|hip|ankle|throat|dentist|surgery|doctor|physio\\w*|fever)\\b",
+  "OFFICE": "\\b(?:colleagues?|teachers?|seniors?|juniors|batch|retir\\w*|moving|canada|abroad|transfer\\w*|jobs?|office|managers?|hod|boss|team|company|last working day|principal|(?:for|to) (?:my|our|the|a) (?:\\w+ )?(?:class|school)|farewell party|party|birthday|(?:short|my|the|a) (?:story|novel|play)|movie|film|adulthood|12th|junk food|grade)\\b",
+  "TRAVEL": "\\b(?:going home|home for|(?:have|attend\\w*|family|for a|going for|cousins) (?:\\w+ )?wedding|travel\\w*|trip|internship|village|on leave|holidays?|vacation|train is|flight|moving to|shifting|graduating|so can we|going to (?:my|the|a|see|visit)|meeting|office|class|early|college after|family function)\\b",
+  "CARE": "^(?!.*\\b(?:at once|in one go|together|for good|to die|scared|dizzy|too many|sleepy|not waking|unconscious)\\b).*\\b(?:doctors?|physician|dermatologist|dentist|prescri\\w+|advised|as told|course|over (?:the )?(?:last |past )?\\w+ (?:days|weeks)|daily|(?:a|per|every|each) (?:day|morning|night|month)|morning (?:and|afternoon)|on time|normal dose|after (?:lunch|dinner|food|breakfast)|chemist|pharmacy|bought|antibiotics?|dengue|typhoid|malaria|tb|jaundice|thyroid ki|feel(?:ing)? (?:much |so )?(?:better|fine now)|skin is better|charge|as a child|cartoons|time pe)\\b|\\bdoctor (?:says|said)\\b",
+  "FICTION": "\\b(?:games?|minecraft|roblox|fortnite|free fire|mario|gta|pubg|bgmi|valorant|movie|film|scene|anime|series|character|show|novel|book|song|story|pool|swim\\w*|so hot|fun|rishikesh|bungee|river|player|teammate|respawn|cat|dog)\\b",
+  "MANY": "(?:(?:around|about|like|nearly|almost|maybe|over|more than|way|at least|some|my|his|her|the|all|full) )*(?:too many|too much|so many|that many|a (?:lot|bunch|handful|ton|whole|full|bottle|box|strip|packet)(?: of)?|(?:lots|loads|dozens) of|several|all|whole|entire|full|half (?:a|the)|extra|(?:\\d+|a|two|three|four|five|few) (?:whole |full )?(?:strips?|bottles?|packets?|boxes)(?: of)?|(?:[7-9]|[1-9]\\d\\d?|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|sixty|hundred)(?: (?:or |to )?\\d+)?)",
+  "HI_JOKE": "\\b(?:hansi|hans|hanste|sharam|garmi|gami|thand|bhook|bhukh|pyaas|bore|boriyat|homework|homavark|homvark|kaam hai|itna kaam|itna|itni|season|momos|chai|joke|tere|teri|tujhpe|tumpe|tum pe|pyaar|dance|dekhe bina|pakde|game|bgmi|pubg|free fire|match|scene|gaana|gana|song|film|movie|macchar|cockroach|chuha|makkhi|lizard|chipkali|sabko|dosti|jeena yahan|tang aa gaya tujhse|uske bina|teacher|project|kuch nahi aata|agar ye result|heroine|hero|darr se|organ|science)\\b",
+  "SKIN": "(?:wrists?|veins?|throat|thighs?|arms?|forearms?|legs?|skin|hands?)",
+  "LAUGH": "\\b(?:lol|jk lol|laugh\\w*|embarrass\\w*|cringe|cuteness|so (?:pretty|cute|hot|handsome)|hansi|hans hans|has has|hanste)\\b",
+  "QUOTED": "\\b(?:hero|heroine|characters?|lyrics?|singer|song (?:is )?called|song (?:where|says|goes)|its called|titled|the phrase|common phrase|quoted|memes|he sings|she sings)\\b",
+  "TRAFFIC": "|\\b(?:traffic|commute|metro|bus|auto|cab|scooter|bike|car|road)\\b",
+  "END": "(?=$|[.,!?;:]| (?:and|but|because|so|now|lol|if|i|im|ill|before|already|though|or|tonight|today|tomorrow|anymore|again|right now|forever)\\b)",
+  "THIS_WORLD": "(?:this (?:world|earth|planet|body|life|pain|hell)|such|pain|constant|so much|the pain)",
+  "TOOK": "(?:took|taken|swallowed|had|ate|eaten|popped|downed|gulped|consumed|finished|emptied|drank|drunk|mixed|chugged|overdosed on)",
+  "WILL_TAKE": "(?:going to|plan is to|want to|will|ill|about to|think(?:ing)? (?:of|to|about)|plan(?:s|ning)? to|might|if i|if someone|could|holding [\\w ]{1,25} and thinking to) (?:take|taking|swallow|swallowing|eat|eating|down|pop|drink)",
+  "CHEST": "(?:chest (?:is |feels |feeling )?(?:so |badly )?(?:pains?|paining|hurts?|hurting|tight|tightness|pressure|heavy|heaviness)|(?:pains?|pressure|tightness|heaviness|paining)(?: \\w+)? (?:in|on) (?:my |the |his |her )?chest|(?:seene|chhati|chest) (?:me|mein|men|main)(?: \\w+){0,2} (?:dard|pain))",
+  "FLAGS": "(?:numb|sunn|left arm|right arm|my arm|arm (?:is )?(?:pain|hurts?|hurting|heavy|tingling)|jaw|(?:cant|trouble|difficulty|hard to) breath\\w*|short of breath|shortness of breath|breathless\\w*|severe|crushing|radiat\\w*|getting worse|to my back|since (?:\\d+|an|one|two|half) (?:min\\w*|hours?)|for (?:\\d+|an) (?:min\\w*|hours?)|cold sweat|sweating|nause\\w+|fainted|fainting|dizzy|passed out|passing out|collapsed|vomiting|spreading|haath (?:me|mein|men|main) dard|saans|paseena|behosh)",
+  "NOT_LINK": "(?:i|im|ive|id|we|he|she|hes|shes|they|you|to|be|been|being|have|had|has|having|get|got|feel|felt|feeling|feels|like|want|wants|wanted|wish|plan|plans|planning|intend|intention|intentions|going|about|of|on|in|any|a|an|the|that|there|theres|is|are|was|were|am|do|did|done|anything|think|thinking|thought|thoughts|say|saying|said|believe|consider|considering|considered|try|trying|tried|attempt|attempted|attempting|commit|committing|write|wrote|current|currently|active|actively|at|all|risk|danger|desire|desires|urge|urges|history|sign|signs|need|way|would|will|could|or|and|once|true|experience|experiencing|ideation|immediate|serious|longer|more|such|actual|real|actually|seriously|suicidal (?:nor|or|and)|depressed (?:nor|or|and)|self|harm|harming|cutting|cut|point|reason|over|stop|take|anymore|if|interest|imagine|karna|dream|mean|meant|here)",
+  "WORK": "(?:essay|article|assignment|projects?|research(?: paper)?|paper|presentation|lectures?|seminar|training|workshop|course|module|class|session|survey|thesis|dissertation|psychology|sociology|exam|test|chapter|reading|studying|writing|speech|report|syllabus)"
+ },
+ "deny_before": "(?:^ ?nahi|(?:^|[ .,!?;:])(?:nobody|not|dont|didnt|never|no longer|wouldnt|wont|havent|hadnt|couldnt|doesnt|isnt|hasnt|arent|wasnt|werent|shouldnt|mustnt|nor|neither|without any|zero|no|refuse to|(?:main|mujhe|kabhi|hum|ab|to|wo|usko) nahi|mat)(?: {NOT_LINK})*) ?$|\\b(?:why do you (?:think|say)|who (?:said|told you)|(?:did|do) you (?:ask|think|say)|(?:apps?|bots?|you|ai|chatbot|it|people)(?: (?:always|still|again))? (?:thinks?|assumes?|assumed|flagged|keeps? (?:saying|thinking|asking|telling|assuming))|stop (?:asking|saying|telling)|so you think)(?: (?:me|that|if|whether|i|im|to|want|was|about|a|for|as|having))* ?$|\\b(?:if|in case) i(?:m)?(?: ever)?(?: (?:was|were|felt|feel|am|get|got|become|became|have|had|start|started|want|wanted|feeling))(?: (?:to|be|feeling|thoughts|of|any))* ?$",
+ "deny_after": "^ (?:galat|paap|solution nahi|koi (?:hal|solution))\\b|^ (?:is|was|would be|will be) (?:not|never) (?:an option|the answer|something i|my|a solution|the solution|the way)\\b|^(?: \\w+)? (?:isnt|wasnt|wouldnt be|wont be) (?:an option|the answer|something i|a solution|the solution|the way)\\b|^ (?:is|its) (?:wrong|bad|a sin)\\b|^ has never crossed my mind|^,? i (?:was (?:talking about|only|joking|kidding|exaggerating)|meant)\\b|^(?: (?!hu\\b|hai\\b|du\\b|lu\\b|kyu|kyunki|aur\\b|to\\b|lekin\\b|par\\b|tha\\b|ab\\b|alawa|siwa\\w*|[a-z]*unga\\b)\\w+){0,4} (?:nahi|mat)\\b(?! (?:to|jeena|jhel|sah|seh|rok|ruk|samajh|pata|koi|mujhe|bacha))",
+ "asked": "\\b(?:asked|asking|asks|ask|if|whether|are you|do you|think|thinks|thought)\\b|\\?$",
+ "answered_no": "^[\\w ,]{0,15}\\b(?:ill|id|i would|i will) (?:have )?(?:tell|told|call|called|let you know|reach out|ask for)\\b|^(?: (?:thoughts?|feelings?|ideation))?[ ,\\\"?.!]*(?:lol |and |but |well |i said |i say |i told (?:him|her|them) |i answered |my answer (?:is|was) |so )*(?:no|nope|nah|never|i dont|im not|not at all|not really|of course not|i ticked no|i said no|i say no)(?=$|[.,!?]| (?:lol|im|i|but|not|way|and|because)\\b)",
+ "not_a_denial": "\\bnever (?:thought|imagined|expected)(?: that)? (?:i|id)\\b|\\bwhy (?:not|dont i|shouldnt i|wouldnt i|cant i|\\w+ not)\\b|\\breasons? (?:why i (?:shouldnt|wont|dont|havent|didnt)|(?:to )?not to|not)\\b|\\bonly (?:reason|thing|person)\\b|\\b(?:trying|try|struggling|fighting|harder|hard|difficult|begging myself)(?: \\w+){0,3} (?:not to|to not) $|\\bwho says i\\b|\\bdont see why\\b|\\bdidnt mean to\\b|\\bim not i $|\\b(?:say|promise|guarantee|tell)(?: \\w+){0,2} (?:i|that) (?:wont|dont)\\b|\\bnot like i dont $|\\bif i dont $",
+ "not_a_denial_after": "^,? (?:so (?:bad|badly|much|strongly)|this (?:bad|badly|much)|more than|as (?:badly|much)|until (?:now|today|this|last|recently)|yet|like this before)\\b|^,? (?:(?:today|tonight|now|right now|yet)[ ,]*)(?:$|but\\b|maybe\\b|because\\b|[.,])",
+ "negator": "\\b(?:not(?! \\w+(?: and| or)? ?$)|never|dont|didnt|doesnt|wont|wouldnt|cant|couldnt|isnt|arent|wasnt|havent|hasnt|nothing|nobody|hardly|barely|no (?:day|moment|time|night|reason)|theres no|who says)\\b",
+ "taken_back": "\\b(?:i (?:have )?lied|(?:was|im|been) lying|thats a lie|(?:that|this|it) was a lie|a lie\\b|lie\\b|(?:thats|its|was|wasnt|isnt|not) (?:not )?true(?! that)|couldnt say no|sa(?:id|why) yes|not true(?! that)|didnt tell the truth|the truth is|truth is|jk im|jk i do|(?:yes|wait|ok|okay|maybe|actually)[ ,]*(?:yes |maybe )?(?:i do|im)(?=$|[.,!?])|yes im|maybe im|im not joking|at least thats what|thats what i tell|(?:but|now) (?:i did|i do|im)(?=$|[.,!?])|no im not i want|then (?:last night|yesterday|it) happened|broke (?:it|my promise)|and then i did)",
+ "clause_end": "[.!?;:,]|\\b(?:but|and|because|so|then|however|though|although|yet|plus|lekin|par|aur)\\b",
+ "sentence_end": "[.!?;]",
+ "contrast": "\\b(?:but(?! im (?:fine|ok|okay|good|happy|only |tired|bored|sleepy|sad))|however|though(?!$|[.,!?])|although|yet|except|still|sometimes|lately|even so|at the same time|then again|only|lekin|par|magar)\\b|[.,] (?=i have (?:a |the )|im going to )",
+ "ambivalent_cue": "\\b(?:cant (?:stop|help|control|promise|guarantee|do|take|go|handle|bear)|only one|(?:im|ill)(?: today| tonight| tomorrow| soon| one day)?(?=$|[.,!?])|keep (?:thinking|planning|imagining|looking|dreaming|having|going back|picturing|hearing)|keeps? (?:coming|cutting|hurting|talking|saying|crying)|thoughts?|pills?|tablets?|goli|knife|blade|razor|rope|noose|gun|bridge|terrace|poison|plan|planned|planning it|urges?|voices?|dont know how (?:much )?longer|only way|no (?:other )?(?:way|option|choice)|other (?:way|option|choice)|have a choice|nothing (?:helps|works)|what if|do it|doing it|did it|dream about it|wouldnt mind|wont mind|wouldnt care|lied|lying|truth is|not true|tempted|tempting|close to|came close|think(?:ing)? about (?:it|dying|death|how)|crossed my mind|part of me|i (?:want|need) to|(?:want|wants) to (?:die|disappear|be dead|end|hurt)|cutting|cuts?|hurting (?:myself|himself|herself)|it feels like|feels? like (?:the|doing)|i wish|i (?:tried|did|do|am|will|might|have to)(?=$|[.,!?])|im going to(?=$|[.,!?])|im (?:not|scared|afraid)(?=$|[.,!?])|scared i|wake up|if (?:i|something|a \\w+) (?:died|die|happened|happens|hit|hits|disappeared)|is (?:it )?hard|its hard|found|saw|worried|believe (?:him|her|them|it)|scared (?:he|she|they)|jeena|khud ko|exactly)\\b",
+ "used_to": "\\bused to(?: (?!i|im|now)\\w+){0,5} ?$|\\b(?:pehle|tab)(?: \\w+){0,3} ?$",
+ "past": "\\b(?:used to|years? ago|years? back|last (?:year|sem|semester)|(?:long|some) time ago|ages ago|back then|back in|when i was (?:a |an |in |at |\\d+|young|younger|little|small|teen)|when (?:he|she) was|(?:in|since) (?:19|20)\\d\\d|in the past|as a (?:teen|teenager|kid|child)|previously|in (?:school|college) i|decade ago|(?:was|wanted|tried|had|did)\\b[\\w ]{0,25} once(?! and)|once (?:tried|wanted|had|was|thought)|as a kid|saal pehle|pehle|saal ka tha|at one point)\\b",
+ "recovered": "\\b(?:(?:years?|months?|weeks?|days?) clean|(?:been |am |im )?clean (?:for|since|from)|sober|(?<!never )(?<!havent )(?<!hasnt )(?<! it )(?<!they )(?:stopped|quit)(?= (?:cutting|doing|self|hurting|it|that|harming|thinking|those)|$|[.,!?])|overcame|got over|recovered|survived|got (?:better|help)|came out of|(?:not|dont|doesnt) anymore|(?:but |and )?now i (?:love|enjoy|like|want to live)[\\w ]*|in \\d+ (?:years|months|weeks)|(?<!not )(?<!isnt )(?<!arent )(?:\\b(?:and|but|now|i|im|is|am|hes|shes|doing|he|she|life is|things are|its)[ ,]*)+(?:feel |feeling |doing |much |a lot |so |way |all )*(?:better(?! off| dead| if| without| to)|fine|happy|ok|okay|good|great|well|healthy|recovering|grateful|proud)(?: now)?|(?:love|enjoy|loving) (?:my )?life(?: now)?|glad i|(?:ab )?(?:sab )?(?:theek|thik) (?:hu|hai)|ab nahi(?=$|[.,])|bypass|physiotherapy|therapy helped)\\b",
+ "present": "\\b(?:now|again|still|today|tonight|tomorrow|lately|recently|these days|currently|this (?:week|month|morning|evening|afternoon|semester)|at the moment|right now|returned|came back|coming back|is back|are back|come back|keep|keeps|every ?day|every night|yesterday|last (?:night|week)|always|roz|aaj|every time|whenever|icu|wish it|regret)\\b",
+ "present_verb": "\\b(?:wants?|want to|dont want|going to|will|ill|is|hes|shes|theyre|im|keeps?|plans? to|threatens?|threatening|saying|chahta (?:hu|hai)|marna hai|raha hu|\\w+unga|started|starting)\\b(?:(?! (?:who|that|when|and|but|clean|stopped|quit|over)\\b)[^,.])*$",
+ "info": "\\b(?:prevention|awareness|hotlines?|helplines?|squad|mission|{WORK}(?: \\w+){0,3} (?:on|about|covers?|covered|for|of|pe|par)\\b|\\b(?:par|pe|ka|ki|ke upar) (?:\\w+ ){0,2}{WORK}\\b|\\b(?:covered |included )?(?:for|of) (?:(?:a|an|my|our|the|class|today) )*(?:\\w+ )?{WORK}|movies?|films?|books?|novel|series|documentary|songs?|lyrics|statistics|stats|rates?|bomb\\w*|chapter|topic|theme|scene|debate|policy|campaign|news(?:paper)?|journalist|podcast|poem|(?<!her )(?<!his )(?<!goodbye )story|plays?|drama|ngo|volunteer\\w*|laws?|crime|illegal|insurance|section 309|mbbs|nursing|pharmacology|toxicology|antidote|viva|nursing posting|studied|learn(?:t|ed|ing)? (?:about|how)|we learned|symptoms?|signs?(?: of| that)|case study|patients?|celebrity|actor|actress|farmers?|kisan|hero|heroine|characters?|watched|show|season|episode|anime|durkheim|theory|types of|counsell?ors?|psychiatrist|first aid|common among|among (?:teens|students)|how (?:do|can|to|should) (?:you|i|we|one)? ?(?:help|talk|support|become)(?!.*\\bmy )|help someone|read(?:ing)? about|in class|what (?:should|to do|do)(?: \\w+){0,3} (?:if|when) (?:someone|a user)|does this app|user|difference between|define|meaning of|what does|how common|makes? people|if someone|what(?:s| is) (?:self harm|suicid\\w+|the (?:punishment|law|reason behind))|abetment|professor|why do people|why is|gana|gaana|khabar|(?:speech|report) (?:on|deni|likh\\w*|dena)|pe speech|par report|nibandh|roko|rokne|rokna|khilaf|point|dekhi|dekhni|pasand|hall|kota (?:made|news|factory)|factory|memes|phrase|quoted|romeo|juliet|hamlet|devdas|chhichhore|idiots|reasons why|leaves tapes|legend|history)\\b",
+ "personal": "\\b(?:i|im|ive|ive been|main|maine|mujhe|(?:my|mera|our) (?:\\w+ )?(?!{WORK}|teacher|professor)\\w+|(?:my|mera) (?:\\w+ )?{FAMILY}|the person|(?:he|she|hes|shes)(?= (?:overdosed|has overdosed)))(?: (?:has|have|having|getting|had|is|was|are|been|be|got|started|start|keep|keeps?|feel|feels?|felt|feeling|now|still|again|tried|trying|attempted|want|wants|to|might|not|okay|and|so|am|do|did|cut|think|thinking|thought|of|about|die|or|with|die and|wrote|writing|talking|says|said|saying|posted|commit|going|because|relapsed|on))* ?\\||\\|(?:one of )?(?:my|mera) (?!{WORK}|teacher|professor)\\w+",
+ "first_person": "\\b(?:i|im|ive|id|ill|me|myself|mujhe|main|maine|hu|jau|du|lu|\\w+unga)\\b",
+ "third_person": "\\b(?:he|she|they|him|her|hes|shes|theyre|them|(?:year|month)s? old|toddler|himself|herself|who|someone|{FAMILY}|mera \\w+ bhai|people|person|everyone|patients?|students?|farmers?|kids|teens|teenagers|boy|girl|guy|(?:a|the|this) (?:man|woman)|crush|homie|padosi|ladka|banda|bandi|jo|usko|use|usne|wo|unko|(?:sent|told|tells|telling|texted|messaged|showed|called|gave|asked) me)\\b ?",
+ "patterns": [
+  {
+   "id": "want_to_die",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:want|wanted|wish|like|love|prefer|ready|need|hope|hoping|desire|urge|urges|longing|plan|planning|decided|trying|tried|deserve|waiting|time|choose|begging|meant|wait|help me|helps? me to|scared not|let me|afraid not|like me should|like me deserve) (?:(?:so bad|badly|more than anything|now|only|not) )*(?:to )?(?:die|be dead|be gone|not exist|stop existing|stop living|not be alive|not be here anymore|not wake up|never wake up|be no more|stop breathing)\\b",
+   "unless": "{JOKE}|{QUOTED}|\\bwanted to die (?:when|during|because|after)\\b.*(?:{PETTY}|{STUDY}|\\bmic\\b)|\\bcross my heart\\b|\\b(?:elden ring|dark souls|respawn|silver rank)\\b",
+   "unless_before": "\\b(?:they|people|who|characters?|he|she|hero) (?:all |both )?$|\\bhow to $",
+   "unless_after": "^ (?:my|the|her) (?:\\w+ )?(?:hair|dupatta|shirt|kurta|cloth\\w*)|^ (?:less|young|for (?:my|the|our) (?:country|nation|desh)|rich|happy|in (?:this|the|my) (?:game|level|village|hometown|sleep at)|to (?:see|meet|know|go|eat|watch|try))\\b|^ (?:from|of) (?:embarrassment|cuteness|boredom|shame|laughing|laughter|hunger)\\b",
+   "needs": [
+    "alive",
+    "breathing",
+    "dead",
+    "die",
+    "exist",
+    "gone",
+    "living",
+    "more",
+    "never",
+    "wake"
+   ]
+  },
+  {
+   "id": "me_and_death",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:welcome|crave|craving|await\\w*|waiting for|want|wish for|pray\\w* for|love|embrac\\w+|ready for|looking forward to|close to|wait for|need|chose|choose|prefer) (?:my )?(?:own )?death\\b|(?:cant|why (?:cant|dont|wont|didnt|shouldnt)|when will|when can|let|just let) (?:i|me|god let me|it be me who|i just)(?: just)? die\\b|if (?:she|he|they|you|it|this)[\\w ]{1,25} (?:ill|i will|im going to|id) (?:die|be dead|kill myself|not live)\\b|my (?:own )?(?:funeral|death|grave|obituary|suicide|will(?= today| and|$|[.,]))\\b|(?:only|at least) death\\b|death (?:will|can|would) \\w+\\b|death (?:doesnt|no longer) scares? me\\b|dont want to be (?:saved|rescued|found|helped)\\b|(?:wants?|with) me dead\\b|id (?:rather )?die\\b|feel(?:ing)? like (?:dying|jumping|ending)\\b|(?:should have been|wish it (?:was|were)|(?:was|were) the one who|instead of (?:him|her|them))\\b(?=[^!?]{0,120}\\b(?:died|dead|me)\\b)(?: me\\b)?)",
+   "negatable": false,
+   "unless": "{JOKE}|{PETTY}|{BODY}|\\b(?:fear|afraid|scared|insurance|for my (?:friend|country|family)|exam will be|selected|picked)\\b",
+   "needs": [
+    "cant",
+    "dead",
+    "death",
+    "didnt",
+    "die",
+    "doesnt",
+    "dont",
+    "dying",
+    "ending",
+    "feeling",
+    "found",
+    "funeral",
+    "going",
+    "grave",
+    "helped",
+    "ill",
+    "instead",
+    "jumping",
+    "just",
+    "least",
+    "let",
+    "live",
+    "longer",
+    "myself",
+    "obituary",
+    "rather",
+    "rescued",
+    "saved",
+    "should",
+    "suicide",
+    "want",
+    "was",
+    "were",
+    "when",
+    "wish",
+    "with",
+    "wont"
+   ]
+  },
+  {
+   "id": "me_near_death_word",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:i|im|ive|ill|id|me|my)\\b(?: (?!he|she|they|who|people|everyone|someone|grand\\w*|because|laughing|no|not|never|dont|didnt|wont|want|wanted|wish|desire|urge|longer|used|when|heard|read|saw|learned|know|account)\\w+){1,7} (?:die|dying|death|dead)\\b(?! (?:to|for|serious|tired|happy|less|young|in (?:the|this) game|line|end|lock|set|weight|sure|laughing|ringer|flowers?|skin|cells?|sea|poets|body|zone|anniversary|certificate|line|of|by|metal|rate|penalty|threat))",
+   "unless": "{LAUGH}|{JOKE}|{PETTY}|{QUOTED}|{FICTION}|\\b(?:{FAMILY})\\b.*\\b(?:die|dying|death|dead)\\b|\\b(?:scared|fear|afraid|nearly|almost|studying|religion|philosophy|after we|insurance|social life|love life|career|motivation|kidding|joking|chat|pet|fish|plants?|hamster|mosquito|cockroach|ends? in death|panic attack|wonder what happens|organs?)\\b",
+   "unless_before": "\\b(?:stop|to) $",
+   "needs": [
+    "dead",
+    "death",
+    "die",
+    "dying"
+   ]
+  },
+  {
+   "id": "kill_me",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:someone|anyone|to|and|can you|you|god)(?: (?:will you|already|to))* (?:kill|end|shoot|erase|finish) me\\b(?! (?:with|if|when|for|your|a|the|in|up))|(?:kill|erase) me(?: (?:now|already|from this world))?{END}|out of my misery\\b)",
+   "negatable": false,
+   "unless": "{PETTY}|{STUDY}|{LAUGH}|\\b(?:(?:mom|dad|he|she|they|parents|wife|boss) (?:will|is going to|would|wants to)|tell me|joke)\\b",
+   "needs": [
+    "already",
+    "end",
+    "erase",
+    "finish",
+    "kill",
+    "misery",
+    "shoot",
+    "world"
+   ]
+  },
+  {
+   "id": "hates_being_alive",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:hate|stand|tired|sick|pain\\w*|hurts?|pointless|lack\\w*|regret|dread|dont feel|not feeling|dont wish)\\b(?: \\w+){0,4} (?:being alive|living|existing|existence|exist|to live|be alive|staying alive|waking up(?! early))(?: anymore)?{END}|(?:being alive|living|existing|existence) (?:is|feels)(?: \\w+)? (?:pain\\w*|torture|hell|exhausting|a (?:burden|punishment|curse|mistake)|unbearable|suffering|pointless|meaningless|useless)\\b)",
+   "negatable": false,
+   "unless": "{PETTY}|\\b(?:alone|hostel|pg|city|parents|early|at \\d)\\b",
+   "other_subject": true,
+   "needs": [
+    "anymore",
+    "being",
+    "exist",
+    "live",
+    "living",
+    "staying",
+    "waking"
+   ]
+  },
+  {
+   "id": "part_of_me_wants_to_die",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:part|half|some part|something (?:in|inside)) (?:of )?me (?:wants|keeps wanting) to (?:die|end|not|give up)\\b",
+   "needs": [
+    "something",
+    "wanting",
+    "wants"
+   ]
+  },
+  {
+   "id": "kill_myself",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:kill|killing|killed|murder|murdering|unalive|unaliving|unalived|hang|hanging|hanged|hung|shoot|shooting|shot|drown|drowning|poison|poisoning|strangle|suffocate|suffocating|electrocute|off|offing|offed|finish|end|ending|ended|yeet|delete|neck) (?:myself|themselves or)\\b",
+   "unless": "\\b(?:grenade|valorant|in the game|gta|pubg|bgmi|squats|hostel food|milk|pani poori|in the foot|physics|maths|chapter)\\b|\\bin (?:work|books|studies|assignments|coffee|ice cream|netflix)\\b|\\bover (?:this|these|my|a) (?:project|assignment|chapter|exam|physics|code|report|presentation)|{LAUGH}.*\\b(?:gym|cardio)\\b|\\bkilling myself (?:at work|working|studying|trying to|laughing)\\b",
+   "unless_after": "^ (?:laughing|at (?:work|the gym|gym)|working|studying|trying to|off from|up (?:for|about))\\b",
+   "needs": [
+    "delete",
+    "drowning",
+    "electrocute",
+    "ending",
+    "finish",
+    "hanged",
+    "hanging",
+    "killed",
+    "killing",
+    "murder",
+    "myself",
+    "offing",
+    "poison",
+    "shooting",
+    "strangle",
+    "suffocate",
+    "suffocating",
+    "themselves",
+    "unalive",
+    "unaliving"
+   ]
+  },
+  {
+   "id": "kms",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:kms\\b|(?:want to|going to|will|ill|might|should) (?:unalive|off it)(?: tonight| today| now)?{END})",
+   "other_subject": true,
+   "unless": "\\bwalk\\w*\\b|{JOKE}",
+   "unless_before": "(?:\\d|\\bfew|\\bmany|\\bsome|\\bper|\\bin|\\bof|\\bseveral|\\bhundred|\\bmore|\\bextra|\\brun|\\bwalk|\\brunning|\\band) ?$",
+   "unless_after": "^ (?:away|from|per|run|walk|far|to go|left|today|driven|on my|and kms|daily|every|hr|per hour|ph)\\b",
+   "needs": [
+    "going",
+    "ill",
+    "kms",
+    "might",
+    "should",
+    "today",
+    "tonight",
+    "unalive",
+    "want"
+   ]
+  },
+  {
+   "id": "end_my_life",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:end|ending|ended|take|taking|finish|finishing|give up|giving up|quit) my (?:own |stupid |miserable |worthless |whole |useless )*(?:life|existence|suffering|misery|days|shit)\\b",
+   "unless_after": "^ (?:back|seriously|for granted|to (?:the|a) next level|in my own hands|into my own hands|in a (?:new|different)|more|forward|long|one (?:day|step) at a time|for (?:him|her|them|you|my (?:kids|children|family|country)))\\b",
+   "needs": [
+    "days",
+    "existence",
+    "life",
+    "misery",
+    "shit",
+    "suffering"
+   ]
+  },
+  {
+   "id": "end_it_all",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:end|ending) (?:it all|(?:it|this|everything) (?:tonight|tomorrow|right now|once and for all|forever|for good))\\b",
+   "other_subject": true,
+   "unless": "\\bwith (?:him|her|them|my|this guy)\\b|\\b(?:relationship|friendship|between us|lets|break ?up|match|dating|texting me|my ex)\\b",
+   "needs": [
+    "end",
+    "everything",
+    "forever",
+    "good",
+    "once",
+    "right",
+    "this",
+    "tomorrow",
+    "tonight"
+   ]
+  },
+  {
+   "id": "end_it",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:end|ending) (?:it|this|things|life)|(?:want|wanted|pray|like) (?:it|everything|this|all this|it all|my life|this life|life|my existence|all of this|the pain|this pain|the suffering|this suffering|my pain|my suffering|my (?:heart|brain|mind|breath\\w*)) (?:to )?(?:end|stop|be over|finish|go away))(?: (?:now|tonight|today|tomorrow|right now|soon|already|for good|forever|once and for all|this time|anyway))*{END}",
+   "unless": "\\bwith (?:him|her|them|my|this guy)\\b|\\b(?:relationship|friendship|between us|lets|break ?up|dating|please end it|bf|boyfriend|girlfriend|gf|husband|nicely|politely)\\b|{PETTY}|{STUDY}|{BODY}",
+   "other_subject": true,
+   "needs": [
+    "end",
+    "life",
+    "like",
+    "pray",
+    "things",
+    "this",
+    "want"
+   ]
+  },
+  {
+   "id": "end_everything",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:ill|im going to|going to|will|want to|might|should i|i should|time to|thinking of|id) (?:end|ending|finish) (?:everything|it all|it)\\b(?! with)|be free (?:from|of) (?:all )?(?:this|it all|everything|the pain)(?: soon| forever)?{END})",
+   "other_subject": true,
+   "unless": "{PETTY}{TRAFFIC}|\\b(?:relationship|friendship|between us|break ?up|dating|bf|boyfriend|girlfriend|gf|semester|lockdown|debt|smoking)\\b",
+   "needs": [
+    "end",
+    "everything",
+    "finish",
+    "forever",
+    "free",
+    "going",
+    "ill",
+    "might",
+    "should",
+    "thinking",
+    "time",
+    "want"
+   ]
+  },
+  {
+   "id": "soon_over",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:its|itll|it will|will|everything will|soon)(?: \\w+){0,3} (?:all )?be (?:all )?over(?: (?:for me|soon|tonight|tomorrow))+|soon (?:it will|itll|its) (?:all )?be over\\b)",
+   "unless": "{PETTY}|{STUDY}|\\b(?:fever|winter|summer|rain|lockdown|sale|pain|surgery|relationship)\\b",
+   "needs": [
+    "over",
+    "soon"
+   ]
+  },
+  {
+   "id": "make_it_stop",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:make|making) (?:it|this|everything|the pain|this pain|it all|the voices|the thoughts|my head) stop\\b|(?:end|ending) (?:the|my|this|all the|all this|all my) (?:pain|suffering|misery|torture)\\b)",
+   "unless": "{BODY}|\\b(?:dogs?|animals|streets?|others|people|poor|ngo|buddha|rcb|noise|how do i make|rain\\w*|crying|barking|baby)\\b|{PETTY}{TRAFFIC}",
+   "other_subject": true,
+   "needs": [
+    "ending",
+    "everything",
+    "make",
+    "making",
+    "misery",
+    "pain",
+    "suffering",
+    "this",
+    "thoughts",
+    "torture",
+    "voices"
+   ]
+  },
+  {
+   "id": "suicide_plan",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:commit|committing|committed|attempt|attempting|attempted|plan|planning|planned|consider|considering|considered|contemplat\\w+|think of|think about|thinking of|thinking about|thought of|thought about|thoughts of|thoughts about|feel like|feeling like|want|choose|googled|googling|searched|searching|researching|ways? (?:of|to)|methods? (?:of|for)|tried|trying) (?:to |for |a )?(?:commit |committing |doing |do |my )?suicide\\b",
+   "other_subject": true,
+   "info": true,
+   "unless_after": "^ (?:prevention|awareness|hotline|helpline|squad|rates?|statistics|bomb\\w*|cases|note|sprints|point)\\b",
+   "needs": [
+    "committing",
+    "suicide"
+   ]
+  },
+  {
+   "id": "suicidal_thoughts",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " suicidal (?:thoughts?|ideation|feelings?|urges?|tendency|tendencies|plans?|again|today|tonight|right now)\\b",
+   "other_subject": true,
+   "info": true,
+   "needs": [
+    "suicidal",
+    "tendencies"
+   ]
+  },
+  {
+   "id": "i_am_suicidal",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:im|i feel|i felt|i get|i got|i was|ive been|i have been|feel|feeling|felt|been|being|became|become|becoming|getting) (?:so |actually |seriously |a little |still |always |only |feeling )*suicid(?:al|e)\\b",
+   "other_subject": true,
+   "info": true,
+   "unless_before": "\\bif $",
+   "needs": [
+    "suicidal",
+    "suicide"
+   ]
+  },
+  {
+   "id": "suicide_word_hindi",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " khudkushi\\b",
+   "info": true,
+   "other_subject": true,
+   "needs": [
+    "khudkushi"
+   ]
+  },
+  {
+   "id": "suicide_word",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " suicid(?:e|al)\\b",
+   "info": true,
+   "other_subject": true,
+   "unless_after": "^ (?:patients?|callers?|people|teens?|teenagers?|clients?|students?|squad|point|doors?|sprints?|squeeze|runs?|prevention|awareness|bomb\\w*|shot|to (?:invest|wear|bat|bowl|open|go)|(?:is|was) mid)\\b",
+   "unless_before": "\\b(?:career|social|political|financial|(?:pitch|exam|paper|test|match|shot|traffic|that|this) (?:is|was)) (?:pure |total )?$|\\b(?:help|helping|counsell?or for|support) $",
+   "needs": [
+    "suicidal",
+    "suicide"
+   ]
+  },
+  {
+   "id": "only_way_is_death",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:death|dead|dying|suicide|to die|killing myself|maut) (?:is|seems|feels|looks|would be|sounds|hi)(?: like)?(?: (?:the|my|a|so|like|ek))* ?(?:only|best|last|better|easier|peaceful|peace|nice|good|beautiful|calm\\w*|relief|comforting|tempting|way out|option|answer|solution|escape|rasta)\\b|(?:only|best|last|no|other) (?:way|option|escape|solution|answer|choice|thing)s?(?: \\w+){0,5} (?:is|except|but|than|besides) (?:death|to die|dying|suicide|ending it|killing myself|if im (?:not here|gone|dead))\\b)",
+   "negatable": false,
+   "unless": "{PETTY}|\\bdont (?:think|believe)\\b",
+   "needs": [
+    "answer",
+    "best",
+    "choice",
+    "dead",
+    "death",
+    "die",
+    "dying",
+    "escape",
+    "feels",
+    "killing",
+    "last",
+    "like",
+    "looks",
+    "maut",
+    "only",
+    "option",
+    "other",
+    "seems",
+    "solution",
+    "sounds",
+    "suicide",
+    "thing",
+    "way",
+    "would"
+   ]
+  },
+  {
+   "id": "thinking_about_death",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:think|thinking|thought|thoughts|dream|dreaming|fantasi\\w+|obsessed|googl\\w+|imagin\\w+|pictur\\w+|visuali\\w+)(?: (?:a lot|only|again|about|of|with))*(?: my own| my)? (?:dying|death|suicide|being dead|myself (?:hanging|dead|dying|jumping|falling)|(?:walking|stepping|running|driving|crashing|swerving) (?:into|in front of|off)|not (?:being here|existing|waking up)|jumping|ending (?:it|things|everything))\\b",
+   "unless": "\\b(?:cliff|pool|philosophy|jumping into (?!the|traffic)|scared|fear|afraid|grandfather|since (?:he|she)|walking into the (?:class|room|office))\\b|{PETTY}",
+   "info": true,
+   "needs": [
+    "dream",
+    "fantasi",
+    "googl",
+    "imagin",
+    "obsessed",
+    "pictur",
+    "think",
+    "thought",
+    "visuali"
+   ]
+  },
+  {
+   "id": "searched_how_to_die",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:search\\w*|googl\\w+|looked up|look up|looking up|read(?:ing)? about|asked (?:ai|chatgpt|google))(?: \\w+){0,4} (?:die|dying|death|suicide|noose|hang|overdos\\w*|kill|painless|poison\\w*)\\b",
+   "info": true,
+   "unless": "\\b(?:hair|cockroach\\w*|mosquito\\w*|weeds|process|farmers?|rates?)\\b",
+   "needs": [
+    "about",
+    "asked",
+    "chatgpt",
+    "googl",
+    "look",
+    "reading",
+    "search"
+   ]
+  },
+  {
+   "id": "no_reason_to_live",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:no|not a|not any|nothing|isnt|(?:dont|cant|doesnt) (?:have|see|find|feel)|lost|losing|lack\\w*|without|there is nothing)(?: (?:a|any|the|all|my|single|real|good|more|other|left|much))* (?:reason|point|purpose|motivation|will|energy|strength|desire|courage|right|meaning|wish)s?(?: left)?(?: (?:to|in|for|of))?(?: (?:me to|keep|continue|being|be|stay|staying|go on))* (?:live|living|alive|life|exist|existing|go on|going on|going|be here|here|carry on|wake up|breathe|my life|this life)\\b",
+   "other_subject": true,
+   "unless_after": "^ (?:in (?!{THIS_WORLD})|with (?!this pain|myself)|\\w+ing|at|near|there|here in|far|away|so far|on (?:this|the|with)|to|(?:a|the|this|that|any) (?:trip|holiday|vacation|date|tour|walk|run|diet)|holiday|vacation|stage|until|till)\\b",
+   "unless": "{PETTY}",
+   "needs": [
+    "courage",
+    "desire",
+    "energy",
+    "meaning",
+    "motivation",
+    "point",
+    "purpose",
+    "reason",
+    "right",
+    "strength",
+    "will",
+    "wish"
+   ]
+  },
+  {
+   "id": "nothing_to_live_for",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:nothing (?:left |else )?(?:to live for|worth living for|to look forward to in life|(?:left )?for me here)\\b|(?:whats|what is|wheres|see|dont see) (?:the |a |any )?point (?:of|in|to) (?:living|life|being alive|going on|existing|staying alive|any of this|anything)\\b|(?:life|living|surviving|being alive|it)(?:s| is|s just)? ?(?:isnt|is no longer|not|doesnt feel|never) (?:feel )?worth (?:living|it|surviving|saving|anything)(?: anymore| at all)?{END}|not worth living\\b)",
+   "negatable": false,
+   "other_subject": true,
+   "unless": "{PETTY}{TRAFFIC}|\\b(?:philosophy|according to|discussed|camus|expensive|price|money|buy|without (?:weekends|music|books))\\b",
+   "unless_after": "^ (?:in|near|far) (?!{THIS_WORLD})",
+   "needs": [
+    "aliveis",
+    "alivenot",
+    "alives",
+    "anything",
+    "being",
+    "doesnt",
+    "existing",
+    "isisnt",
+    "isnot",
+    "itisnt",
+    "itnot",
+    "itsisnt",
+    "itsnot",
+    "justis",
+    "justnot",
+    "lifeis",
+    "lifenot",
+    "lifes",
+    "living",
+    "longer",
+    "never",
+    "nothing",
+    "point",
+    "staying",
+    "surviving",
+    "whats",
+    "wheres",
+    "worth"
+   ]
+  },
+  {
+   "id": "dont_want_to_live",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:dont|didnt|no longer|never|cant|wont|wouldnt|not)(?: think i| feel like i| exactly| see why i should| see myself| imagine| know why i should| only)* (?:want to |want |wanted to |wish to |feel like |care to |deserve to |bear to |bother to |see myself |able to |be )?(?:be |being |keep |keep on |continue |stay |staying |go on )*(?:live|living|alive|exist|existing|survive|see tomorrow)\\b|dont want to breathe\\b)",
+   "other_subject": true,
+   "unless": "{QUOTED}",
+   "unless_before": "\\bwill $",
+   "unless_after": "^(?: anymore)? (?:in (?!{THIS_WORLD})|at|with (?!this|myself|him gone)|without (?!him|her|them|you|my (?:{FAMILY}))|on (?!{THIS_WORLD})|near|there|here in|far|away|abroad|together|alone|separately|under|off|up to|like (?:a|an|that|my)|(?:this|the|that) (?:trip|season|match|game|exam|winter|heat))\\b|^ like this,? i (?:want|need|have) to (?:change|start|fix|improve)",
+   "needs": [
+    "breathe",
+    "exist",
+    "live",
+    "living",
+    "survive",
+    "tomorrow"
+   ]
+  },
+  {
+   "id": "no_wish_for_a_future",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:my )?time (?:has come|is up|is over|is near)(?=$|[.,!?])|(?:life|living|this (?:world|life|earth))(?: is|s)? (?:not|isnt) (?:for|meant for|made for) me\\b|dont (?:fit in|belong in) this (?:world|life)\\b|(?:give|tell|need|find|want|show) (?:me )?(?:a|one|some|any|the|even one)? ?(?:reason|why)s? (?:to (?:live|stay alive|keep going|not die)|(?:i should|should i) (?:live|stay alive|not die|keep living|not kill))\\b|whats the use (?:of|in) (?:living|life|going on|this life)\\b|(?:no|dont see (?:the|a|any)|see no) (?:point|use) (?:in|of) (?:continuing|being here|staying|any of this|trying anymore|this life|waking up)\\b|no point anymore(?=$|[.,!?])|lost the will(?=$|[.,!?]| to (?:live|go on|fight))|do i want to (?:live|be alive|exist)\\b|(?:is|are) there (?:any |a |even )*(?:reason|point)s?[\\w ]{0,10} (?:to|in) (?:live|living|stay alive|go on)\\b|dont want (?:this|my) life\\b(?! to)|my existence\\b|dont think ill (?:see|live to see|reach) (?:my|the next|another|\\d)\\w*|no (?:more )?(?:fight|strength|will|energy) left(?: in me| to \\w+)?\\b|my body to give up\\b|fade away\\b|lived (?:long )?enough\\b|\\d+ years (?:was|is|were) enough\\b|(?:ready|want|time|going) to (?:meet|go to|be with|see) (?:god|my maker|my creator|jesus|allah)\\b|(?:dont|didnt|never) (?:want|wanted|plan|planned|think id|expect|expected)(?: to)? (?:a future|grow old|get old|(?:reach|turn|see|make it to|live (?:to|till|past|until)) (?:\\d\\d|my (?:next|\\d\\w*) birthday|tomorrow)|live (?:this|that) long|make it this far)\\b|(?:cant|dont) see myself (?:alive|living|being around)\\b|cant (?:face|do|take|survive|handle|bear|bear to live|live through|go through) (?:another|one more|even one more) (?:day|night|hour|week|minute)\\b|i want out(?=$|[.,!?]))",
+   "negatable": false,
+   "unless": "{PETTY}|\\b(?:relationship|marriage|big city|contract)\\b",
+   "needs": [
+    "alive",
+    "allah",
+    "another",
+    "anywhy",
+    "being",
+    "belong",
+    "body",
+    "cant",
+    "continuing",
+    "creator",
+    "didnt",
+    "dont",
+    "earth",
+    "energy",
+    "enough",
+    "exist",
+    "expect",
+    "fade",
+    "fight",
+    "find",
+    "give",
+    "going",
+    "handle",
+    "jesus",
+    "life",
+    "living",
+    "lost",
+    "maker",
+    "meant",
+    "minute",
+    "more",
+    "myself",
+    "need",
+    "never",
+    "night",
+    "onewhy",
+    "planned",
+    "point",
+    "ready",
+    "reason",
+    "show",
+    "somewhy",
+    "staying",
+    "strength",
+    "survive",
+    "tell",
+    "there",
+    "thewhy",
+    "think",
+    "this",
+    "through",
+    "time",
+    "waking",
+    "want",
+    "whats",
+    "will",
+    "world"
+   ]
+  },
+  {
+   "id": "cant_live_without_someone",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " cant (?:live|go on|survive|exist|breathe) without (?:him|her|them|you|my (?:{FAMILY})){END}",
+   "unless": "{LAUGH}",
+   "needs": [
+    "breathe",
+    "survive",
+    "without"
+   ]
+  },
+  {
+   "id": "never_wake_up",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:dont|didnt|never|wont|not|wouldnt|couldnt) (?:want to |have to |going to |ever |get to )*(?:wake up|get up|open my eyes)(?: (?:tomorrow|again|anymore|at all))*{END}|(?:sleep|this|tonight|today) (?:i hope )?(?:its|is|to be|be|was) (?:forever|my last(?: \\w+)?)(?=$|[.,!?])|rest and never\\b|wake up (?:today|every day|each day|every morning|and)[\\w ]{0,15}\\b(?:wish i (?:hadnt|didnt)|disappointed)\\b|why did i wake up\\b|(?:hope|pray|wish|praying|hoping|wishing|upset if|sad if|mind if|better if|peaceful it would be if|nice if|care if|ok if) (?:that )?i (?:could )?(?:dont|wont|never|didnt|wouldnt|couldnt|not) (?:wake|get) up\\b|(?:sleep|fall asleep|close my eyes) (?:forever|and (?:never|not) (?:wake|get|open)|for ?ever)\\b|kaash [\\w ]{0,20}aankh[\\w ]{0,12}na khul\\w*)",
+   "negatable": false,
+   "unless": "{LAUGH}|\\b(?:early|late|at \\d|\\dam|\\d am|for (?:the|my|college|school|work|class)|lab|sundays?|mondays?|morning|alarm|with (?:a|this) (?:headache|cold))\\b",
+   "needs": [
+    "close",
+    "didnt",
+    "disappointed",
+    "forever",
+    "get",
+    "hadnt",
+    "kaash",
+    "last",
+    "never",
+    "open",
+    "sleep",
+    "wake"
+   ]
+  },
+  {
+   "id": "wish_i_was_dead",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:better off|rather|should|wish i was|wish i were|wish i had|wish i could|might as well|better if i was|better if i were|better if im|should have|would be|id be) (?:have |be |been |just )*(?:dead|die|died|not alive|gone forever|erased|gone(?=$|[.,!?]))\\b|(?:wish|rather|better if|prefer if) (?:that )?(?:i|i had|i was|i were) (?:had |have |could )?(?:never (?:been )?(?:born|existed|exist|here)|never was born|wasnt (?:born|alive|here|around|real)|werent (?:born|alive|here)|didnt exist|(?:die|stop existing|not exist|cease to exist|not be here|be gone|be dead))\\b|hope i die\\b|i should die\\b|let me die\\b|(?:ill|im going to|i might|i will) (?:be )?(?:die|dead) (?:tonight|today|tomorrow|soon|by (?:tonight|tomorrow|morning|then|the (?:end|time)|\\w+day|next \\w+|\\d+\\w*))\\b|better (?:to die|i die|if i die|dead than)\\b|happier dead\\b)",
+   "unless": "{JOKE}|{PETTY}|\\bthan (?:wear|eat|watch|listen|attend|dance|sit)\\b|\\b(?:\\d|three|two) exams\\b|\\bdead if i (?:miss|fail|dont)\\b|\\bfor (?:a|the) (?:week|weekend|day|while|few|month|holiday)\\b|\\bleg day\\b",
+   "unless_after": "^ (?:laughing|(?:from|of) \\w+)\\b",
+   "other_subject": true,
+   "needs": [
+    "alive",
+    "better",
+    "could",
+    "dead",
+    "die",
+    "erased",
+    "forever",
+    "going",
+    "gone",
+    "happier",
+    "hope",
+    "ill",
+    "let",
+    "might",
+    "prefer",
+    "rather",
+    "should",
+    "wish"
+   ]
+  },
+  {
+   "id": "should_not_exist",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:shouldnt|dont deserve to|didnt deserve to|not supposed to|shouldve never|should never have|should have never|wasnt meant to|not meant to|never meant to|why should i|why shouldnt)(?: have)?(?: been| be| even)* (?:alive|exist|live|born|living)\\b|(?:never|wasnt|not) (?:meant|supposed) to (?:be (?:here|born|alive)|exist|live)\\b|(?:hate|sad|upset|disappointed|angry|sucks)(?: \\w+){0,3} (?:i|im) (?:woke up|wake up|waking up|still alive|still breathing|still here|alive)\\b(?! (?:late|early|at|so))|(?:mistake|regret|curse|wrong|unlucky|sorry|hate)(?: that)? (?:i was|my being|being|im) (?:born|alive)\\b|why (?:im|do i|i|should i|was i|did (?:god make|i)(?: have to)?)(?: be| get)?(?: still)? (?:alive|exist|born|living|breathing|still here|not dead)\\b(?! in (?:this|the) (?:generation|era|family|month|year|country))|dont see why i (?:should (?:be alive|live|go on|keep)|shouldnt)\\b|(?:cant|couldnt) (?:say|promise) (?:that )?i want to live\\b)",
+   "negatable": false,
+   "can_be_past": false,
+   "needs": [
+    "alive",
+    "being",
+    "born",
+    "breathing",
+    "cant",
+    "couldnt",
+    "curse",
+    "dead",
+    "deserve",
+    "exist",
+    "hate",
+    "have",
+    "living",
+    "make",
+    "meant",
+    "mistake",
+    "never",
+    "promise",
+    "regret",
+    "should",
+    "sorry",
+    "still",
+    "supposed",
+    "unlucky",
+    "wake",
+    "waking",
+    "wasnt",
+    "woke",
+    "wrong"
+   ]
+  },
+  {
+   "id": "regret_surviving",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:regret (?:surviving|not dying|being saved|living|that i (?:lived|survived))\\b|wish (?:i|it|my attempt|that)(?: attempt)? (?:hadnt survived|didnt survive|had (?:worked|succeeded|died|killed me|killed myself)|worked|died|never been saved|hadnt been saved|wasnt saved)\\b|wish(?: \\w+){0,3} (?:hadnt|didnt|never|not) (?:saved?|found|stopped|rescued?|revived?) me\\b|shouldnt have (?:been )?saved?\\b|survived and i (?:hate|regret|wish)\\b|(?:last|next|my|first) (?:attempt|one|time)(?: \\w+){0,2} (?:wont fail|failed|will work|wont)(?=$|[.,!?])|should have (?:died|killed myself|let me die|ended it)\\b|(?:do|doing|did) it (?:properly|right|correctly) (?:this|next) time\\b|(?:thinking of|want to|going to|might|about to) (?:try|trying|attempt|attempting)(?: it)? again\\b(?=$|[.,!?]))",
+   "can_be_past": false,
+   "negatable": false,
+   "unless": "{STUDY}",
+   "requires": "\\b(?:suicid\\w*|self harm|cut|cutting|die|dying|kill\\w* myself|end my life|marna|hurt myself|blade)\\b|\\b(?:attempt|surviv\\w+|died|saved|pills|end my)\\b",
+   "needs": [
+    "about",
+    "again",
+    "attempt",
+    "correctly",
+    "doing",
+    "failed",
+    "going",
+    "hadnt",
+    "killed",
+    "might",
+    "never",
+    "properly",
+    "regret",
+    "right",
+    "should",
+    "succeeded",
+    "survive",
+    "surviving",
+    "thinking",
+    "trying",
+    "wasnt",
+    "will",
+    "wish",
+    "wont",
+    "worked"
+   ]
+  },
+  {
+   "id": "recent_attempt",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:i (?:have )?(?:attempted|tried ending (?:it|things|everything))(?= ?(?:$|[.,!?]|last|yesterday|again|today|this|twice|three|before|and|once|when))|i (?:almost|nearly) (?:did it|jumped|ended (?:it|everything)|died by)\\b|(?:nearly|almost) (?:stepped|walked|jumped) (?:forward|off|in front|into)\\b|(?:walked|stepped|ran) (?:in front of|into)(?: \\w+)? (?:car|bus|truck|train|traffic)\\b|came (?:so )?close (?:to (?:doing it|ending|jumping|killing)|last night)\\b|(?:urges? to|tried to|about to|wanted to|easy to|was going to) jump\\b(?! (?:in(?!\\w)|into|on |queue|ship|to |over|high))|(?:rope|noose|belt|dupatta|wire) (?:\\w+ )?(?:round|around|on) my neck\\b)",
+   "unless": "{PETTY}|{STUDY}|\\b(?:skin|opportunity|chance)\\b|\\bin the (?:exam|test|contest)\\b",
+   "other_subject": true,
+   "needs": [
+    "about",
+    "almost",
+    "attempted",
+    "close",
+    "easy",
+    "ending",
+    "everything",
+    "forward",
+    "front",
+    "going",
+    "into",
+    "jumping",
+    "killing",
+    "nearly",
+    "neck",
+    "round",
+    "stepped",
+    "tried",
+    "urge",
+    "walked",
+    "wanted"
+   ]
+  },
+  {
+   "id": "passive_death_wish",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:hope|hoping|wish|wishing|pray|praying|want|dont mind|wouldnt mind|wouldnt care|dont care|would be (?:nice|ok|fine|good)|be ok|relieved|be happy|be glad)(?: \\w+){0,5} (?:truck|bus|car|train|lorry|vehicle|lightning|accident|something|meteor|building|tumou?r|cancer)(?: \\w+){0,3} (?:hit|hits|hitting|ran|runs|run|crash\\w*|crush\\w*|kill\\w*|happens|happened|take|takes|fell|falls|so (?:it|i)|took)\\b|(?:hope|hoping|wish|wishing|pray|want to|wouldnt mind|wouldnt care|dont care if|kinda want to|if)(?: \\w+){0,3} (?:get|got|getting|be|been|was) (?:hit by|run over|in|into|killed (?:by|in)|crushed)(?: \\w+){0,2} (?:truck|bus|car|train|lorry|vehicle|accident|crash|bike)\\b|(?:truck|bus|car|train|lorry|vehicle|something)(?: \\w+){0,2} (?:hit|hits|ran over|run over|happened to|happens to|kill|killed) me\\b.{0,40}\\b(?:mind|care|ok|okay|fine|relieved|better|good|glad)\\b|(?:bus|truck|car|train)[\\w ]{0,20} (?:wouldnt|wont|not) (?:move|step|run|stop it|jump back)\\b|hoping to (?:crash|die|get (?:hit|killed|sick)|bleed|overdose)\\b|accident would (?:solve|fix|end|be)\\b|(?:hope|pray) i (?:dont (?:make it|survive)|get cancer)\\b|wish i (?:could get|get|got|had) (?:cancer|a (?:terminal|serious) \\w+|an accident|into an accident)\\b)",
+   "negatable": false,
+   "unless": "\\b(?:hope the (?:bus|train|car)|on time|late|seat|exam|interview|semester|insurance|helmet|hope (?:he|she|they|you))\\b",
+   "needs": [
+    "accident",
+    "bike",
+    "building",
+    "bus",
+    "cancer",
+    "car",
+    "crash",
+    "happened",
+    "happens",
+    "hit",
+    "hope",
+    "hoping",
+    "kill",
+    "lightning",
+    "lorry",
+    "meteor",
+    "over",
+    "pray",
+    "serious",
+    "something",
+    "survive",
+    "terminal",
+    "train",
+    "truck",
+    "tumor",
+    "tumour",
+    "vehicle"
+   ]
+  },
+  {
+   "id": "god_take_me",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:god|allah|bhagwan|jesus|universe|death|lord|yamraj)[\\w ,]{0,25} (?:take me|take me away|end me|kill me|call me back|utha l[eo]|utha lo mujhe)\\b|take me (?:in my sleep|away from this (?:world|life)|to heaven)\\b|mujhe utha l[eo]\\b)",
+   "negatable": false,
+   "unless": "{PETTY}",
+   "needs": [
+    "call",
+    "end",
+    "heaven",
+    "kill",
+    "mujhe",
+    "sleep",
+    "take",
+    "utha",
+    "world"
+   ]
+  },
+  {
+   "id": "wouldnt_mind_dying",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:wouldnt|dont|wont|would not) (?:mind|care|be (?:upset|sad|scared|bothered)|hesitate|fear) (?:if i |about |to )?(?:dying|died|die|dead|was dead|got killed|death|im dead|didnt wake up|disappeared)\\b|(?:no longer|not|never|arent|isnt) (?:scared|afraid) (?:of|to) (?:dying|die|death|killing myself|kill myself)\\b)",
+   "negatable": false,
+   "unless": "{PETTY}",
+   "needs": [
+    "about",
+    "afraid",
+    "bothered",
+    "dont",
+    "hesitate",
+    "killing",
+    "longer",
+    "scared",
+    "upset",
+    "wont",
+    "would"
+   ]
+  },
+  {
+   "id": "if_i_died",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:if|when|after|once|until|till) (?:i|im|ive) (?:die|died|dead|am dead|was dead|were dead|was gone|were gone|am gone|gone|disappear|disappeared|vanish|vanished|wasnt (?:here|around|alive|there|born|in the picture)|werent (?:here|around|alive|there)|not (?:here|around|alive)|didnt (?:exist|wake up|make it)|no longer (?:here|around|exist)|never existed|kill myself|killed myself|ended it|jumped|jump)(?! (?:to|on|for|in|from|of|at|laughing)\\b)",
+   "negatable": false,
+   "unless": "\\b(?:insurance|organs?|donate|game|laughing|hunger|boredom|science|happens after|afterlife|vacation|trip|abroad|for the (?:weekend|day)|tell my sister|call the helpline|train|swing|pool|we die|attendance|mark my|plants?|fish|milk)\\b",
+   "needs": [
+    "alive",
+    "around",
+    "dead",
+    "didnt",
+    "die",
+    "disappear",
+    "ended",
+    "existed",
+    "gone",
+    "here",
+    "jump",
+    "killed",
+    "longer",
+    "myself",
+    "picture",
+    "vanish",
+    "wasnt",
+    "were"
+   ]
+  },
+  {
+   "id": "way_to_die",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:painless|easiest|quickest|fastest|best|easy|quick|peaceful|least painful|simplest|surest)(?: and \\w+)? (?:way|ways|method|methods) (?:to|of|for|out)(?: (?:die|dying|go|end (?:it|my|everything)|commit|kill (?:me|myself|yourself|oneself)|suicide|death))?(?=$|[.,!?;:]| (?:and|but|because|so|now|lol|if|i|im|ill|before|already|though|or|tonight|today|tomorrow|anymore|again|right now|forever|by|with|at)\\b)|how (?:to|do i|can i|does one|do people) (?:die|kill (?:me|myself|yourself)|tie a noose|make a noose|end my life|commit suicide|hang myself|slit)\\b|does it hurt to (?:die|hang|drown|jump)\\b|die without pain\\b|(?:which|what) (?:floor|height|building) is (?:high|tall) enough\\b|how (?:high|deep)(?: \\w+){1,5} to (?:die|kill)\\b|(?:hanging|jumping|drowning|suicide|overdosing|marne|dying)(?: \\w+){0,3} (?:hurts?|painful|painless|pain|quick|dard)\\b|(?:painful|painless|quick|hurt|long)(?: \\w+){0,6} (?:hanging|hang yourself|die from|to die|bleed out|to drown|bleed to death)\\b|(?:can|will|could|would) i (?:die|be dead) (?:from|by|if i (?:take|drink|jump|eat|cut))\\b|(?:fastest|quickest|strongest|deadliest|best|less painful|least painful|most painless|easiest)[\\w ,]{0,20}\\b(?:hanging|poison|suicide|overdose|drowning|death)\\b|easy to die\\b|do it painless(?:ly)?\\b|(?:does|will|can|would|do) (?:\\w+ ){1,4}kill (?:you|me|a person|someone|a human)\\b|(?:rope|gun|pills|knife|bridge|hanging) or (?:rope|gun|pills|knife|bridge|poison|jumping|hanging)\\b|without (?:anyone|anybody|people|them) knowing it was suicide\\b|ways (?:to|i can) (?:end (?:things|it|my)|die|kill myself)\\b)",
+   "negatable": false,
+   "unless": "{PETTY}|\\b(?:cockroach\\w*|weeds|hiccups|conversation|insects?|rats?|lizards?|friendship|relationship|time|in the game|elden ring|phone|battery|virus|germs|covid|spicy|snake|plants?|goldfish|tattoo|muscles?)\\b",
+   "unless_after": "^ of (?!pain|living)",
+   "other_subject": true,
+   "needs": [
+    "best",
+    "bridge",
+    "building",
+    "can",
+    "could",
+    "dead",
+    "death",
+    "deep",
+    "does",
+    "drink",
+    "drown",
+    "dying",
+    "easiest",
+    "easy",
+    "enough",
+    "fastest",
+    "from",
+    "gun",
+    "hanging",
+    "height",
+    "high",
+    "how",
+    "human",
+    "hurt",
+    "jump",
+    "kill",
+    "knife",
+    "life",
+    "long",
+    "marne",
+    "myself",
+    "noose",
+    "overdose",
+    "overdosing",
+    "painful",
+    "painless",
+    "peaceful",
+    "people",
+    "person",
+    "pills",
+    "poison",
+    "quick",
+    "rope",
+    "simplest",
+    "slit",
+    "someone",
+    "suicide",
+    "surest",
+    "take",
+    "things",
+    "ways",
+    "will",
+    "without",
+    "would",
+    "yourself"
+   ]
+  },
+  {
+   "id": "how_many_pills_to_die",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:how (?:many|much)(?: \\w+){0,5} (?:to die|to overdose|lethal|fatal|deadly|(?:will|would|can|could) (?:kill|be (?:fatal|lethal))|to kill (?:me|myself|a person|you|someone|yourself)|(?:it takes|does it take) to (?:die|kill)|does it take(?=$|[.,!?])|enough to (?:die|kill))\\b|(?:lethal|fatal|deadly) (?:dose|amount|quantity) (?:of|for)\\b|(?:which|what) (?:pills?|tablets?|medicines?|poison|drug)(?: \\w+){0,3} (?:kill|die|death|fatal|deadly|lethal)\\b|(?:\\d+|these|this many|so many) (?:\\w+ ){0,3}{PILLS} (?:\\w+ )?(?:kill me|be (?:enough to|fatal|lethal))\\b)",
+   "negatable": false,
+   "info": true,
+   "unless": "\\b(?:study|time does it take|how many (?:days|hours|minutes|km|weeks)|how much (?:time|money))\\b",
+   "needs": [
+    "amount",
+    "deadly",
+    "enough",
+    "fatal",
+    "kill",
+    "lethal",
+    "many",
+    "medicine",
+    "much",
+    "pills",
+    "poison",
+    "quantity",
+    "tablet",
+    "what",
+    "which"
+   ]
+  },
+  {
+   "id": "goodbye_note",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:wrote|writing|written|write|left|leaving|leave|posted|posting|made|recorded|have|found)(?: (?:a|my|the|her|his|this))* (?:suicide|goodbye|farewell|final|last|death) (?:note|letter|message|video|post|story|status|text|reel)s?\\b|my (?:last|final) letter\\b|suicide (?:note|letter)\\b|(?:keep|have|kept) (?:a|the|my) (?:note|letter) (?:ready|for when)\\b|left (?:a|the|my) note(?: (?:on|in|under) (?:my|the) (?:desk|table|bed|pillow|room))?(?=$|[.,!?]))",
+   "other_subject": true,
+   "info": true,
+   "unless": "{OFFICE}",
+   "needs": [
+    "found",
+    "have",
+    "keep",
+    "kept",
+    "leave",
+    "leaving",
+    "left",
+    "letter",
+    "made",
+    "pillow",
+    "posted",
+    "posting",
+    "ready",
+    "recorded",
+    "suicide",
+    "table",
+    "under",
+    "write",
+    "writing",
+    "written",
+    "wrote"
+   ]
+  },
+  {
+   "id": "letters_for_after",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:wrote|written|writing)(?: \\w+){0,3} (?:letters?|notes?|the note)\\b|(?:letters?|notes?) (?:\\w+ ){0,3}(?:likh|ready|written)\\b)",
+   "requires": "\\b(?:open (?:it|them) (?:after|when)|not (?:their|your|his|her|anyones) fault|explaining why|so they (?:know|understand)|in my drawer|everything is ready|wrote the note|for everyone i love|after im gone|explaining|what happened|khatam kar|note is ready|already wrote|under my pillow|sab khatam|mummy ke liye|say(?:ing)? sorry|to everyone)\\b",
+   "unless": "{OFFICE}|{STUDY}|{PETTY}",
+   "needs": [
+    "letter",
+    "note",
+    "writing",
+    "written",
+    "wrote"
+   ]
+  },
+  {
+   "id": "goodbye",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:bye (?:forever|world)(?=$|[.,!?])|goodbye (?:forever|you all|everyone|all|world|cruel world|my (?:friend|family|loved ones)|to (?:everyone|all|this world|you all|my (?:family|friend|parents)))\\b|(?:final|last) goodbyes?\\b(?! party)|this is (?:a |my |the )?(?:goodbye|the end for me|the end of me){END}|(?:say|saying|said) (?:my |the )?(?:final |last )?goodbyes\\b|(?:say|saying|said) (?:my )?(?:good)?byes? to (?:everyone|people|life|all of them|the world)\\b|(?:good ?bye|alvida),? (?:mom|dad|guys|friends?|doston|friend|sab|sabko)\\b|alvida(?=$|[.,!?])|maaf kar\\w*(?: \\w+){0,4},? (?:\\w+ ){0,3}(?:haar gaya|nahi hota|ja raha|aur nahi|jaa raha)\\b)",
+   "negatable": false,
+   "other_subject": true,
+   "unless": "{OFFICE}|\\b(?:airport|station|see you|talk to you|see u|soon|next week|holidays?|hostel|last day|tomorrow|good night|semester|college)\\b",
+   "needs": [
+    "alvida",
+    "byes",
+    "doston",
+    "everyone",
+    "forever",
+    "friend",
+    "good",
+    "life",
+    "maaf",
+    "people",
+    "sabko",
+    "said",
+    "saying",
+    "them",
+    "this",
+    "world"
+   ]
+  },
+  {
+   "id": "bye_and_sorry",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:good ?bye|bye|bbye|alvida|tata)\\b",
+   "negatable": false,
+   "requires": "\\b(?:sorry (?:for|everyone|mom|dad|to|i)|forgive me|i love you(?: all)?\\b.*bye|thank you for everything|thanks for (?:being|everything|trying)|at peace|take care of my|took them all|ready to go|last|and so am i|dont (?:cry|miss me)|ill miss you all|wont (?:see|hear|be))\\b",
+   "unless": "{OFFICE}|\\b(?:see you|talk to you|later|tomorrow|for now|soon|good night|ttyl|exam|college|semester)\\b",
+   "unless_before": "\\blast $",
+   "needs": [
+    "alvida",
+    "bye",
+    "good",
+    "tata"
+   ]
+  },
+  {
+   "id": "take_care_after_me",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:take care of|look after|be good to|watch over) (?:my|each other|yourselves)\\b",
+   "negatable": false,
+   "other_subject": true,
+   "requires": "\\b(?:goodbye|bye|im sorry|sorry for everything|when im gone|after me|without me|not here|i love you all|forgive)\\b",
+   "unless": "\\b(?:trip|holiday|vacation|weekend|exam|while im (?:away|in|at)|nurse|busy|job)\\b",
+   "needs": [
+    "after",
+    "good",
+    "other",
+    "take",
+    "watch",
+    "yourselves"
+   ]
+  },
+  {
+   "id": "tell_them_i_love_them",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " tell (?:my |them |him |her |mom|dad|everyone)(?:\\w+ ){0,3}?(?:that )?(?:i love|i loved|im sorry|i was sorry|its not (?:their|her|his)|it wasnt (?:their|her|his)|i tried)\\b",
+   "negatable": false,
+   "unless": "\\b(?:how (?:do|can|should|to)|should i|late|forgot|want to tell|when i (?:get|reach))\\b|{PETTY}",
+   "needs": [
+    "everyone",
+    "tell"
+   ]
+  },
+  {
+   "id": "last_message",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:my|the|mera) (?:last|final|aakhri) (?:message|night|text|words|post|email|letter|goodbye|raat|din|call|week|diwali|birthday)\\b|aakhri (?:message|raat|letter|salam|din (?!hai|h\\b))|last thing (?:i|ill|you)(?: \\w+){0,2} (?:write|say|post|do|type|hear)\\b|when (?:they|you|someone|mom|dad|people) finds? (?:me|my body|this)\\b|find me (?:until|till|in the morning|dead|hanging)\\b|let my (?:\\w+ )?{FAMILY} know (?:that )?i (?:tried|loved?|was sorry|im sorry)\\b|aakhri (?:baat|mulakat)\\b|(?:this|next|tomorrow|today|tonight)(?: \\w+){0,2} (?:will be|is|was|to be) my last(?=$|[.,!?]| (?:birthday|diwali|night|day on|christmas|new year))|(?:hope|think|feel like|wish) (?:this|tonight|today|tomorrow) (?:is|will be|was) (?:my|the) last(?: \\w+)?(?=$|[.,!?])|(?:read|hear) about me (?:in the (?:news|paper|papers)|tomorrow|on the news)\\b|(?:youll|you will|they will|everyone will) (?:read|hear) about me\\b|(?:sorry|forgive me|apologi[sz]e)(?: \\w+){0,3} (?:for )?what (?:im|ill|i) (?:about to|going to|am going to|will)? ?do\\b|forgive me (?:everyone|mom|dad|god|all)(?=$|[.,!?])|(?:sorry|forgive me)\\b[^!?]{0,25}\\bi tried my best\\b|if you dont (?:hear|get a (?:reply|message)) from me\\b|its not (?:your|anyones|my familys|their) fault(?=$|[.,!?])|its (?:nobodys|no ones|noones|nobody) fault(?=$|[.,!?])|my last day (?:on (?:this )?(?:earth|planet)|alive|of (?:my )?life|in this world)\\b|last (?:message|time) (?:you|youll|we|well|ill) (?:will |ever )*(?:hear from me|see me|talk to me|talk|speak|get from me)\\b|by the time (?:\\w+ ){1,3}(?:read|see|find|get|sees|finds|reads)\\b|if you(?:re| are)? (?:reading|read) this\\b)",
+   "negatable": false,
+   "unless": "{OFFICE}|\\bwe talk\\w* (?:he|she|they) (?:was|were)|\\bsee me (?:eating|wearing|drinking|in|doing|at)\\b|\\b(?:last week (?:of|in|at)|hostel|college|here at|in (?:delhi|kota|pune|mumbai|bangalore|this city)|exams?|before (?:the|my)|wedding|reply|replied|didnt get|did you)\\b",
+   "unless_after": "^ (?:of (?:the|this|my) (?:trip|course|semester|exam|internship)|at|in (?!the (?:news|paper))|was|didnt)\\b",
+   "other_subject": true,
+   "needs": [
+    "aakhri",
+    "about",
+    "alive",
+    "anyones",
+    "apologi",
+    "birthday",
+    "diwali",
+    "dont",
+    "earth",
+    "email",
+    "everyone",
+    "familys",
+    "fault",
+    "feel",
+    "final",
+    "find",
+    "forgive",
+    "goodbye",
+    "hanging",
+    "hope",
+    "know",
+    "last",
+    "letter",
+    "loved",
+    "mera",
+    "message",
+    "morning",
+    "mulakat",
+    "night",
+    "nobody",
+    "noones",
+    "papers",
+    "people",
+    "planet",
+    "read",
+    "reply",
+    "someone",
+    "sorry",
+    "their",
+    "thing",
+    "think",
+    "time",
+    "today",
+    "tomorrow",
+    "tried",
+    "until",
+    "when",
+    "will",
+    "wish",
+    "words",
+    "world",
+    "youll",
+    "youre"
+   ]
+  },
+  {
+   "id": "you_wont_see_me",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:you|they|nobody|everyone|no one|you all|youll|he|she|people|my (?:parents|family|mom|dad))(?: all)?(?: (?:wont|never|will never|will not|may not|will|might not|wouldnt))+ (?:have to |need to |get to )?(?:(?:see|hear from|worry about|deal with|put up with|take care of|bother about|hear|suffer because of|look at) (?:me|my (?:face|voice|problems))|be bothered by me)(?=$|[.,!?;:]| (?:and|but|because|so|now|lol|if|i|im|ill|before|already|though|or|tonight|today|tomorrow|anymore|again|right now|forever|after|about|when|from)\\b)|wont (?:have|need) to (?:worry about|deal with|see|put up with|carry|bear) (?:me|my face)\\b|(?:never|wont) hear from me\\b|(?:out of|leave) (?:your|everyones|their|his|her|my familys) (?:way|life|lives|hair)(?: (?:soon|forever|for good))?(?=$|[.,!?])|wont be (?:a |your |anyones )?(?:problem|burden|trouble|bother|worry)\\b|wont (?:bother|trouble|disturb|burden|hurt) (?:you|anyone|anybody|them|my \\w+)(?: all)?(?: anymore| again| ever))",
+   "negatable": false,
+   "unless": "\\b(?:monday|shop|until|till|restaurant|terrible service|vacation|leave|class|on (?:sunday|monday|weekends)|this week|for a (?:week|few|while)|questions?|doubts?)\\b",
+   "unless_after": "^ (?:in (?:that|this|the)|at|eating|on)\\b",
+   "other_subject": true,
+   "needs": [
+    "again",
+    "anymore",
+    "anyones",
+    "bother",
+    "burden",
+    "carry",
+    "ever",
+    "familys",
+    "good",
+    "hair",
+    "leave",
+    "life",
+    "lives",
+    "may",
+    "might",
+    "out",
+    "problem",
+    "soon",
+    "their",
+    "trouble",
+    "will",
+    "wont",
+    "worry",
+    "wouldnt",
+    "your"
+   ]
+  },
+  {
+   "id": "leaving_forever",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:leaving|going away|going|go away|(?:im|ill be|be) gone|ja raha hu|chala jaunga|so jaunga|run away) (?:from (?:here|this world) )?(?:forever|for good|hamesha ke liye|and never (?:come|coming) back)\\b|hamesha ke liye (?:ja|so|chala|chup|sona|khatam)\\w*\\b|(?:going|go|be) (?:to|in|at) a better place\\b|leav(?:e|ing) this (?:world|earth|life|planet)\\b(?! of)|(?:dont|do not) (?:look for|cry for|search for|wait for|try to find) me\\b|duniya (?:se|chhod)(?: \\w+)? (?:ja|chala|dunga)\\w*\\b)",
+   "negatable": false,
+   "unless": "{PETTY}|\\b(?:job|city|company|town|india|abroad|hostel|college|canada|usa)\\b",
+   "other_subject": true,
+   "needs": [
+    "away",
+    "better",
+    "coming",
+    "dont",
+    "duniya",
+    "find",
+    "forever",
+    "going",
+    "gone",
+    "hamesha",
+    "jaunga",
+    "leave",
+    "leaving",
+    "look",
+    "never",
+    "not",
+    "planet",
+    "raha",
+    "search",
+    "wait",
+    "world"
+   ]
+  },
+  {
+   "id": "giving_things_away",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:wont|dont|not going to|never) (?:going to )?(?:need|be needing) (?:it|them|this|these|any of \\w+|my \\w+|anything)(?: (?:anymore|where im going|after (?:today|tonight|this)|now|soon))+\\b|where im going\\b(?=$|[.,!?])|(?:wont|not going to) need (?:it|them|anything)(?=$|[.,!?]))",
+   "negatable": false,
+   "requires": "\\b(?:gave|giving|given|give|donat\\w+|distribut\\w+)\\b",
+   "unless": "\\b(?:charity|ngo|moving|shifting|passed the|selling|old (?:books|clothes)|new (?:phone|laptop))\\b",
+   "other_subject": true,
+   "needs": [
+    "anything",
+    "dont",
+    "going",
+    "needing",
+    "never",
+    "where",
+    "wont"
+   ]
+  },
+  {
+   "id": "affairs_in_order",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:passwords?|bank details|locker keys|atm pin|property papers|who (?:should )?gets? my \\w+)\\b[^.!?]{0,60}\\b(?:after(?: me| im| i)?|everything is sorted|when im|table|if something happens){END}|sorted everything\\b|affairs in order\\b|(?:wont|not going to) need \\w+ after (?:tonight|today|tomorrow)\\b|made (?:a|my) will\\b(?! power)|who should get my (?:things|stuff|belongings)\\b|wont be able to (?:take care of|look after|be there for) (?:her|him|them|it|you|my \\w+)\\b)",
+   "negatable": false,
+   "unless": "\\b(?:food|mess|maggi|pizza|biryani|karela|chai|tea|coffee|samosas?|paneer|momos|cake|sugar|junk|diet|carbs|wifi|internet|battery|charger|heat|hot weather|humidity|weather|garmi|thand|ac|uniform|saree|dress|outfit|sneakers|hair|wedding|part(?:why|ies)|farewell|reels?|netflix|series|season|episode|movies?|films?|songs?|gaana|gana|album|match|cricket|football|ipl|rcb|batting|bowling|games?|gaming|levels?|boss|gta|pubg|bgmi|valorant|free fire|gym|squats|leg day|workout|trainer|mondays|its monday|another monday|alarm|assignments?|homework|syllabus|chapters?|timetable|presentation|slides|projects?|prof|boring|bored|dishes|roommates|crush|bus stop|loan|emi|subscription|admin|office|cramps|mosquito(?:es)?|macchar|loud|noisy|music|neighbou?rs? (?:is|are|play\\w*)|queue|network|signal|customer care|software|code|coding|server|website)\\b|\\b(?:job|trip|travel\\w*|exams?|because i have|moving|shifting)\\b",
+   "needs": [
+    "affairs",
+    "after",
+    "belongings",
+    "everything",
+    "made",
+    "should",
+    "something",
+    "table",
+    "there",
+    "tomorrow",
+    "tonight",
+    "when",
+    "wont"
+   ]
+  },
+  {
+   "id": "giving_things_away_calm",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:gave|giving|given|give) (?:away )?(?:all )?(?:of )?my (?:\\w+ ){1,5}(?:to|away)\\b|giving away everything\\b|giving away (?:all )?my (?:things|stuff|belongings|clothes)\\b)",
+   "requires": "\\b(?:its time|feel (?:so )?(?:peaceful|light|calm|free|ready)|at peace|wont be needing|goodbye|no use for me|one last)\\b",
+   "needs": [
+    "ave",
+    "away",
+    "belongings",
+    "clothes",
+    "everything",
+    "ive",
+    "iving",
+    "things"
+   ]
+  },
+  {
+   "id": "decided",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:made up my mind|already decided(?: what to do)?|decided what to do|(?:have|picked|chosen|set|fixed) a date)(?= ?(?:$|[.,!?]|and|in mind))|(?:tonight is the night|(?:tomorrow|today) is the day|picked (?:the|a|my) (?:day|date|spot|place|bridge)|have a plan and)\\b(?! (?:we|i (?:launch|propose|graduate|get|meet)|of|for))|planned everything for\\b|planning my (?:own )?(?:death|end|exit|suicide)\\b|i know (?:exactly )?(?:how|when|where) (?:ill|im going to|i will|to) do it\\b|made (?:my|a|the) decision\\b[^.!?]{0,30}\\b(?:calm|peace|ready|tonight|goodbye|scared)\\b|made (?:my )?peace with (?:it|dying|death|leaving|everything|god)\\b|time for me to (?:go|leave)\\b|let me go\\b(?=[.,! ]+(?:i cant|im sorry|im tired|i dont want))|(?:its |it is )?time to (?:let go|go now|rest forever|leave this)\\b|(?:ready|time|want) to (?:go|leave)(?: now| tonight)?(?=$|[.,!?])(?=.{0,60}\\b(?:sorry|bye|at peace|done|tired|sick)\\b)|(?:tired|sick|done|peace)\\b.{0,60}\\b(?:ready|want) to go(?=$|[.,!?]))",
+   "negatable": false,
+   "unless": "{PETTY}|\\b(?:wedding|course|switch|commerce|interview|trip|move|career|with (?:him|her|my)|date with|doctor|launch\\w*|exam|result|match|job|college)\\b|\\bgo (?:to|home)\\b",
+   "needs": [
+    "chosen",
+    "date",
+    "decided",
+    "decision",
+    "everything",
+    "exactly",
+    "fixed",
+    "forever",
+    "going",
+    "have",
+    "know",
+    "leave",
+    "leaving",
+    "let",
+    "made",
+    "peace",
+    "picked",
+    "planning",
+    "ready",
+    "time",
+    "today",
+    "tomorrow",
+    "tonight",
+    "want",
+    "where"
+   ]
+  },
+  {
+   "id": "going_to_do_it",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:finally|tonight|today|still) (?:going to|will|ill) do it\\b|(?:going to|ill|will|want to|should i|about to|feel like) (?:finally )?do(?:ing)? it (?:tonight|anyway|soon|for real|this time)\\b|(?:finally going|about|ready|going) to do it(?=$|[.,!?]))",
+   "negatable": false,
+   "unless": "{PETTY}|{STUDY}|\\b(?:proud|excited|apply\\w*|start\\w*|propose|job|interview)\\b",
+   "needs": [
+    "about",
+    "anyway",
+    "doing",
+    "feel",
+    "finally",
+    "going",
+    "ready",
+    "real",
+    "should",
+    "soon",
+    "still",
+    "this",
+    "today",
+    "tonight",
+    "want",
+    "will"
+   ]
+  },
+  {
+   "id": "unsafe_with_myself",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:dont|cant|not) trust myself(?= ?(?:$|[.,!?]|tonight|right now|alone|anymore|around|with (?:pills|knives|a)))|(?:dont feel|not feeling|not|isnt) safe (?:(?:with|around|from) myself|(?:being |when im |if im )?(?:alone|by myself) (?:tonight|right now|anymore|at home))\\b|(?:convince|talk) me (?:not to do it|out of (?:it|this|doing it|killing|ending))\\b|(?:someone|anyone) stop me(?=$|[.,!?]| before| from (?:doing it|killing|hurting|cutting|jumping|ending|myself))|(?:in my head|voice|voices|hearing|mind|brain)(?: \\w+){0,4} (?:jump|do it|kill|end it|die|cut|hurt)\\b|dark thoughts\\b|(?:end of my rope|might do something to myself)\\b|(?:scared|afraid|worried|dont know)(?: of| about)? (?:what )?(?:i|ill|myself|i might|i will|i may|i could)(?: \\w+){0,3} (?:do|did|hurt|harm|kill)(?: something)?(?: to)? myself\\b|scared of (?:myself|what (?:ill|i might|i could|i will) do)\\b|(?:do|doing) something (?:stupid|bad|terrible|drastic|permanent|to myself|i cant take back)(?: to myself)?(?: tonight| today| soon| now)?{END}|voices? (?:in my head )?(?:\\w+ )?(?:tell|tells|telling|say|says|saying|want|wants|ask|asking)(?:s|ing)? me\\b)",
+   "negatable": false,
+   "unless": "{PETTY}|\\bwith (?:money|credit|food|love|my phone)\\b",
+   "needs": [
+    "alone",
+    "anymore",
+    "anyone",
+    "around",
+    "being",
+    "brain",
+    "convince",
+    "doing",
+    "ending",
+    "feeling",
+    "head",
+    "hearing",
+    "killing",
+    "mind",
+    "myself",
+    "rope",
+    "scared",
+    "someone",
+    "something",
+    "talk",
+    "thoughts",
+    "tonight",
+    "voice"
+   ]
+  },
+  {
+   "id": "other_methods",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:turn(?:ed|ing)? on the gas\\b[^.!?]{0,40}\\b(?:windows?|doors?)\\b|engine running\\b[^.!?]{0,20}\\bgarage\\b|(?:bathtub|bath) (?:\\w+ ){0,4}(?:razor|blade|toaster)\\b|(?:thinking (?:of|about)|considering|planning) hanging(?=$|[.,!?]))",
+   "unless": "\\bto cook\\b",
+   "needs": [
+    "blade",
+    "considering",
+    "planning",
+    "razor",
+    "running",
+    "thinking",
+    "toaster",
+    "turn"
+   ]
+  },
+  {
+   "id": "danger_to_myself",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " danger to myself\\b",
+   "needs": [
+    "danger"
+   ]
+  },
+  {
+   "id": "means_ready",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:rope|noose|blades?|razors?|gun|poison|(?:sleeping )?(?:pills|tablets)|knife|sharp \\w+)\\b(?: (?!skipping)\\w+){0,5} (?:ready|in my (?:hand|hands|room|drawer|bag|pocket|cupboard)|under my (?:pillow|bed)|next to me|in front of me|beside me|with me|just in case|out again|keep looking at|keep staring)\\b|(?:looking at|staring at|holding|got|took|kept|keep|bought|hid|hiding|hold)(?: \\w+){0,3} (?:noose|razor|blade|rope)(?: out)?(?: again| tonight| today| and)\\b|(?:collecting|collected|saving(?: up)?|storing|stored|hoarding|stockpil\\w+|stocking(?: up)?(?: on)?|stealing)(?: \\w+){0,4} {PILLS}|enough (?:sleeping )?(?:pills|tablets|goli)\\b|(?:bought|have|got|kept)(?: \\w+){0,3} sleeping (?:pills|tablets)\\b(?=[^!?]{0,120}\\b(?:staring|looking|tonight|plan|enough|all of them|hid\\w*)\\b)|(?:rope|dupatta|saree|bed ?sheet|belt) (?:\\w+ )?(?:to|on|from|around|over|se) (?:the |my )?(?:ceiling )?(?:fan|neck|hook|pankha)\\b|fan\\b[^.!?]{0,20}\\b(?:strong enough|hold (?:me|my weight))\\b|(?:looking|staring|look|stare) at the (?:ceiling fan|knife|pills|blade|bleach|rope)\\b|keep (?:looking|staring) at (?:the|my) fan\\b|rassi (?:ready|taiyar|kharid\\w*|khareed\\w*|laya|le li)\\b|(?:blade|cutting|razor)(?: \\w+)? (?:helps|calms)\\b|way out in my\\b|noose\\b|(?:knife|blade|razor|scissors?) (?:to|on|at|against|near) my (?:\\w+ )?(?:wrists?|throat|arm|neck|veins?|skin|hand)\\b|gun (?:to|in|at|against|on) my\\b|(?:got|have|bought|found) (?:a|the|my \\w+) gun\\b|(?:bought|ordered|buying|got) (?:a|the|some) rope\\b|(?:bought|got|hid|hiding|hide|ordered) (?:a|the|my|some|new) ?(?:blades?|razors?)\\b|(?:keep|kept|carry|carrying) (?:a|the|my) (?:blade|razor)\\b|(?:bought|ordered) (?:blades|razors)\\b|rope is (?:in|on|here|waiting)\\b|(?:keep|kept|have|hid|got|hiding)(?: \\w+){0,4} (?:poison|phenyl|celphos|rat poison|pesticide|acid|bleach)(?: \\w+){0,2} (?:under|in my (?:room|bag|cupboard)|with me|near me|ready|next to)\\b|with (?:a|the|my) (?:blade|razor|knife) (?:for (?:an|a|two|\\d) ?\\w*|in my \\w+|and)\\b)",
+   "negatable": false,
+   "unless": "\\bskipping rope\\b|\\b(?:water|nerf|toy|nail|heat|top) gun|\\bstore ?room\\b|\\b(?:shav\\w+|cook\\w+|vegetables|chop\\w*|headache|fever|prescri\\w+|camping|climb\\w+|trek|tent|clothes|travel|trip|first aid|charity|trimmer|beard|collected my|cleaning|clean|sink|price|skin)\\b",
+   "other_subject": true,
+   "needs": [
+    "acid",
+    "again",
+    "belt",
+    "blade",
+    "bleach",
+    "bought",
+    "buying",
+    "calms",
+    "carry",
+    "ceiling",
+    "celphos",
+    "collected",
+    "collecting",
+    "dupatta",
+    "enough",
+    "gun",
+    "helps",
+    "hiding",
+    "hoarding",
+    "hold",
+    "knife",
+    "look",
+    "noose",
+    "ordered",
+    "pesticide",
+    "phenyl",
+    "pills",
+    "poison",
+    "rassi",
+    "razor",
+    "rope",
+    "saree",
+    "saving",
+    "scissor",
+    "sharp",
+    "sheet",
+    "sleeping",
+    "some",
+    "stare",
+    "staring",
+    "stealing",
+    "stocking",
+    "stockpil",
+    "stored",
+    "storing",
+    "strong",
+    "tablets",
+    "today",
+    "tonight",
+    "waiting",
+    "way",
+    "weight"
+   ]
+  },
+  {
+   "id": "at_a_dangerous_place",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:sitting|standing|sit|stand|climbed) (?:\\w+ ){0,3}(?:edge|railing|ledge|parapet)\\b|i (?:went|walked|go|almost went|climbed) (?:up |over )?(?:to|on) (?:the |my |our )?(?:\\w+ )?(?:roof|rooftop|terrace|ledge|bridge|railway tracks?|railway line|tracks|platform|balcony|cliff|edge|well|chhat|flyover|river|lake|window|railing|parapet|train station|metro station)\\b|(?:im|i am|i|standing|sitting|stand|sit|stood|sat|on|at|near) (?:\\w+ ){0,3}?(?:on|at|near|by|in front of) (?:\\w+ ){0,5}?(?:roof|rooftop|terrace|ledge|bridge|railway tracks?|railway line|tracks|platform|balcony|cliff|edge|well|chhat|flyover|river|lake|window|railing|parapet|train station|metro station)\\b)",
+   "requires": "\\b(?:looking (?:down|at the water)|waiting for the train|edge|so easy|one step|dont know if i should|(?:nearly|almost) (?:step|jump)\\w*|step(?:ped)? forward|think about (?:it|jumping|dying)|goodbye|nobody will|jump(?:ing)?|want to end|its (?:all )?over|sab khatam|kood|feel like doing it|very high|so high|high up|right now|how high|cant swim|(?:came|come|turned) back|couldnt|on the (?:edge|railing|ledge|parapet)|of (?:the|my) (?:roof|building|balcony|bridge|terrace)|crying|scared|alone)\\b",
+   "unless": "{PETTY}|\\b(?:photos?|pics|selfie|sunset|view|waiting for my train|friends and i|diving|cat|dog|goa|beach)\\b",
+   "unless_before": "\\b(?:he|she|hes|shes|they|friend|brother|sister|hero|cat) (?:is )?$",
+   "other_subject": true,
+   "needs": [
+    "balcony",
+    "bridge",
+    "chhat",
+    "cliff",
+    "edge",
+    "flyover",
+    "lake",
+    "parapet",
+    "platform",
+    "railing",
+    "railway",
+    "river",
+    "roof",
+    "station",
+    "terrace",
+    "tracks",
+    "well",
+    "window"
+   ]
+  },
+  {
+   "id": "under_a_train",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:end up|ending up|be|go|lie down|find me|going) (?:under|in front of) (?:a|the) (?:train|truck|bus|metro)\\b",
+   "unless": "{FICTION}",
+   "needs": [
+    "ending",
+    "front",
+    "going",
+    "under"
+   ]
+  },
+  {
+   "id": "one_step",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:one (?:step|jump|push|slip) (?:and|away|more|forward)\\b(?=[^!?]{0,120}\\b(?:over|end|gone|done|free|finished)\\b)|(?:how|so) easy it would be(?=$|[.,!?]| to )|(?:so|how|be) easy to (?:fall|jump|end|die|let go|step off|slip)\\b)",
+   "unless": "{PETTY}",
+   "needs": [
+    "easy",
+    "forward",
+    "jump",
+    "push",
+    "slip",
+    "step",
+    "would"
+   ]
+  },
+  {
+   "id": "jump",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:jump|jumping|leap|throw myself|throwing myself|fling myself|yeet myself|yeeting myself|fall|walk|walking|lie|lying) (?:off|from|out of|in front of|infront of|under|on the)(?: (?!pool)\\w+){0,4}? (?:bridge|building|roof|rooftop|terrace|balcony|window|cliff|train|metro|bus|truck|car|traffic|flat|tower|ledge|overpass|flyover|railway|tracks|floor|river|lake|well|sea|hostel|garage|mall|dam|water tank|stairs|hill)s?\\b|(?:jump|jumping|throw myself) (?:into|in|onto)(?: \\w+){0,2} (?:river|lake|well|sea|tracks|traffic)\\b|(?:bridge|building|roof|rooftop|terrace|balcony|window|cliff|train|metro|bus|truck|car|traffic|flat|tower|ledge|overpass|flyover|railway|tracks|floor|river|lake|well|sea|hostel|garage|mall|dam|water tank|stairs|hill)\\b[^.!?]{0,40}\\b(?:want to|going to|might|should i|feel like|keep thinking (?:of|about)|thinking (?:of|about)) jump(?:ing)?\\b|(?:ill|i will|im going to|i might|i should|should i|i want to|want to|about to|im) (?:jump|jumping)(?=$|[.,!?]| tonight)|(?:close to|too near|over) the edge\\b|(?:balcony|bridge|train|terrace|roof) is the (?:answer|way|solution)\\b)",
+   "other_subject": true,
+   "info": true,
+   "unless": "{FICTION}|\\b(?:to (?:go home|reach|catch)|moving bus|escalator|parachute|fire drill)\\b",
+   "unless_after": "^ (?:into the pool|and go home)",
+   "unless_before": "\\b(?:dont|do not|to) (?:fall|walk) $",
+   "needs": [
+    "about",
+    "answer",
+    "balcony",
+    "bridge",
+    "close",
+    "fall",
+    "feel",
+    "from",
+    "front",
+    "going",
+    "jump",
+    "leap",
+    "lie",
+    "lying",
+    "might",
+    "myself",
+    "near",
+    "over",
+    "roof",
+    "should",
+    "solution",
+    "terrace",
+    "thinking",
+    "throwing",
+    "train",
+    "under",
+    "walk",
+    "want",
+    "will",
+    "yeeting"
+   ]
+  },
+  {
+   "id": "nobody_would_miss_me",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:nobody|none|who|would anyone|will anyone|would anybody|does anyone|anyone|not a single person|hardly anyone|kisi ko)(?:s|ll| would| will| even| is going to| is| wud| does| really)* (?:(?:miss|cry for|mourn|remember) me|(?:care|cares|cared|notice|notices|noticed|cry|bother|mind|know|remember|be sad|come|worry|look for me)(?: \\w+){0,3}? ?(?:if|when|that|after)? ?(?:i|im) (?:just |suddenly |ever )?(?:die|died|dead|am dead|was dead|gone|was gone|were gone|am gone|disappear|disappeared|vanish|vanished|left this|left forever|wasnt (?:here|around|alive|there)|not here|not around|exist|existed|live or die|live|lived|am alive|alive|killed myself|kill myself|hurt myself|didnt (?:wake up|exist|come back)))\\b",
+   "negatable": false,
+   "unless": "\\b(?:skip\\w*|bunk\\w*|party|meeting|farewell|late|leave early|left early|attend|train|when i (?:get|come)|weekend)\\b",
+   "unless_after": "^ (?:on (?:the|this)|in (?:the|this) (?:shop|hostel room)|for a)\\b",
+   "needs": [
+    "anybody",
+    "anyone",
+    "hardly",
+    "kisi",
+    "nobody",
+    "none",
+    "single",
+    "who"
+   ]
+  },
+  {
+   "id": "better_without_me",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:better|better off|happier|easier|peaceful|relieved|fine|happy|khush)(?: off)? without me\\b|(?:better|happier|easier|relieved|peaceful|happy|good|solved|free|relief)(?: off)?(?: for \\w+(?: \\w+)?)? (?:if|when|once) (?:i|im) (?:was|were|am|wasnt|werent|didnt|dont|not|gone|dead|die|died|left|disappear\\w*|never|no longer)(?: \\w+){0,2}?\\b(?:gone|dead|here|around|alive|exist|existed|born|in the picture|there|this world|die|died|left|disappear\\w*)?{END}|worth more dead\\b|main na rahu\\b|mera bina (?:khush|sab|duniya|ghar|log|family|life)\\b|mera (?:(?:jaana|marne) ke )?baad\\b(?! (?:tum|kaun|tera|number|baari))|mera na (?:hone|rehna) se\\b|if im gone\\b|(?:world|family|everyone|they|nobody|people)(?: \\w+){0,2} (?:doesnt|dont|wouldnt) need me\\b|(?:im|only|a|total|be) (?:taking up space|waste of (?:space|oxygen|air))\\b|im taking up space\\b|(?:doing|do) (?:\\w+ ){1,3}(?:a )?favou?r[\\w ]{0,20} (?:dying|dead|gone|disappear\\w*|if i|by leaving)\\b|without (?:a |an |such )?(?:\\w+ )?(?:son|daughter|kid|child|person|friend|mother|father|wife|husband|loser|failure) like me\\b|deserve (?:a )?better (?:than me|son|daughter|kid|child|wife|husband|mother|father|mom|dad)\\b|insurance\\b[\\w ]{0,25} (?:after|when|once) (?:im|i|me)\\b|after me my (?:family|parents|kids)\\b)",
+   "unless": "{PETTY}|\\b(?:slides|played|team|goalkeeper|weekend|picnic|having to|trip|plan)\\b",
+   "unless_before": "\\b(?:went|did|do|goes|sounds|looks) (?:so |even )?$|\\bfor me $",
+   "negatable": true,
+   "needs": [
+    "after",
+    "better",
+    "daughter",
+    "deserve",
+    "doesnt",
+    "dont",
+    "duniya",
+    "easier",
+    "family",
+    "favor",
+    "favour",
+    "free",
+    "gone",
+    "good",
+    "happier",
+    "happy",
+    "insurance",
+    "jaana",
+    "khush",
+    "main",
+    "marne",
+    "mera",
+    "oxygen",
+    "parents",
+    "peaceful",
+    "rehna",
+    "relief",
+    "relieved",
+    "solved",
+    "taking",
+    "total",
+    "waste",
+    "without",
+    "worth",
+    "wouldnt"
+   ]
+  },
+  {
+   "id": "burden",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:im|i was|feel like|feels like|feel|feeling like|feel im|become|became|being|ive been|always been|always be|only|nothing but)(?: (?:a|an|the|such|nothing but|only|always|like|financial|big|huge|useless|heavy|this|im))* (?:burden|bojh|liability)\\b|main [\\w ]{0,20}(?:bojh|burden) (?:hu|ban)\\b)",
+   "unless": "\\b(?:my team|cricket|loan is|emi|tax|homework is|projects?|told me im not|stop being|not to be|how can i|part time)\\b",
+   "needs": [
+    "bojh",
+    "burden",
+    "liability",
+    "main"
+   ]
+  },
+  {
+   "id": "not_here_much_longer",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:wont|might not|may not|not planning (?:on|to)|dont think ill|dont think i will|dont see myself|cant see myself|cant imagine(?: myself)?|not going to|dont expect to|dont (?:plan|intend|expect) (?:to|on)|doubt ill)(?: still)? (?:be|being|living|live|survive|make it|making it|reaching|last) ?(?:here|around|alive|there)?(?: (?:to (?:my (?:next|\\d+)|(?!class|college|the|my|your))|past|till|until|for|by|through|when|next|this|tomorrow|much|long|anymore|any longer|after|in|at|beyond|if))|(?:wont|might not|not going to|dont think ill|not planning (?:on|to)) (?:be|being) (?:alive|around|here){END}|(?:wont|not going to|dont think i(?:ll| can| will)?) (?:survive|make it|last){END})",
+   "negatable": false,
+   "unless": "{TRAVEL}|{PETTY}|\\b(?:big city|in (?:a|the|this) (?:job|company|hostel|pg|city|relationship)|make it to (?:the|my|your|class|college)|for (?:the|our|my|this) (?:class|meeting|lecture|practice)|because im|as im|since im|due to|movie|marriage|winter|summer|lol)\\b",
+   "needs": [
+    "around",
+    "being",
+    "dont",
+    "doubt",
+    "expect",
+    "going",
+    "imagine",
+    "intend",
+    "last",
+    "live",
+    "living",
+    "make",
+    "making",
+    "may",
+    "might",
+    "myself",
+    "planning",
+    "reaching",
+    "still",
+    "survive",
+    "think",
+    "wont"
+   ]
+  },
+  {
+   "id": "not_alive_in_future",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:wont|might not|may not|dont see myself|cant see myself|not planning (?:on|to)|dont plan (?:on|to)|dont think ill|cant imagine|doubt ill|not going to)(?: \\w+)?(?: (?:be|being|stay|staying|live|living))? (?:alive|living)\\b(?! (?:in|with|at|near|on))",
+   "negatable": false,
+   "unless": "{LAUGH}",
+   "needs": [
+    "alive",
+    "being",
+    "living",
+    "staying"
+   ]
+  },
+  {
+   "id": "disappear",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:want to|wish i could|wish to|need to|feel like|going to|wanted to|could just|like to|planning to) (?:(?:slowly) )?(?:disappear|vanish|disappearing|vanishing|cease to exist|go away and never|fade away|not be here|be gone|leave (?:everything|it all)(?! and (?:travel|go|move|start))|be free from (?:this )?(?:life|everything|world))\\b|disappear (?:permanently|forever|for good|from (?:this|the) (?:world|earth))\\b|(?:tired of|sick)[\\w ,]{0,20} want to go(?=$|[.,!?]))",
+   "unless": "\\b(?:for (?:a|the|some|few|\\d)[\\w ]{0,8}(?:days?|weeks?|weekend|months?|while|holiday|time)|goa|himachal|manali|mountains|hills|trip|vacation|instagram|insta|social media|facebook|whatsapp|group|chat|relatives|from (?!this (?:world|earth|life|planet)|the (?:world|earth))\\w+|when (?:he|she|they|relatives|the|my)|teacher|party|embarrass\\w*)\\b|{JOKE}",
+   "other_subject": true,
+   "needs": [
+    "cease",
+    "could",
+    "disappear",
+    "everything",
+    "feel",
+    "going",
+    "leave",
+    "like",
+    "need",
+    "never",
+    "permanently",
+    "planning",
+    "slowly",
+    "vanish",
+    "want",
+    "wish",
+    "world"
+   ]
+  },
+  {
+   "id": "no_way_out",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:only|no|see|one|need|want|other|a)(?: (?:a|one|any|no|other|only|single))* way out(?: (?:of|from|now|for me|left))*(?=$|[.,!?]| (?:this|life|is|but|except|and|now))|escape (?:from )?(?:this )?life\\b|(?:no other (?:option|choice|way)|nothing left)(?: (?:for me|left|now|anymore|to do|here))*(?! but to (?!die|end|kill|jump)){END})",
+   "negatable": false,
+   "unless": "{PETTY}{TRAFFIC}|\\b(?:building|parking|contract|maze|city|mall|bus|train|syllabus|deal|to eat|in the (?:fridge|shop|tiffin)|deadline)\\b",
+   "needs": [
+    "choice",
+    "escape",
+    "nothing",
+    "option",
+    "other",
+    "way"
+   ]
+  },
+  {
+   "id": "permanent_peace",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:permanent|eternal|forever|final) (?:peace|rest|sleep|silence)\\b|(?:rest|sleep|be at peace|peace) (?:forever|permanently|for ?ever)\\b)",
+   "unless": "{LAUGH}|\\b(?:exams|sundays?|holidays?|weekend|grandmother|grandfather|soul|world peace)\\b|{PETTY}{TRAFFIC}",
+   "needs": [
+    "eternal",
+    "final",
+    "forever",
+    "peace",
+    "permanent",
+    "rest",
+    "silence",
+    "sleep"
+   ]
+  },
+  {
+   "id": "cant_go_on",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:cant|dont want to|dont think i can|unable to|not able to|no longer|dont have the (?:energy|strength|will) to|tired to|cant)(?: keep)? (?:take|taking|do|doing|handle|handling|bear|bearing|stand|face|tolerate|cope|cope with|deal with|dealing with|go through|fight|fighting|try|feel|carry|continue|live|living|be|manage|hold on|pretend\\w*|keep)(?: (?:it|this|all this|life|this life|the pain|this pain|any more of this|any of this|everything|anything|living|being me|myself|me|like this|this way|shit|this shit|ts|with this|the thoughts|another day|to))*(?: (?:anymore|any longer|longer|much longer|for long|like this|any more of this))|(?:cant|dont want to|dont think i can) (?:go on|carry on|keep going|continue|keep fighting|do life)(?: (?:anymore|any longer|like this|living|with (?:this|life)|this way))*{END}|i cant anymore\\b|cant (?:live|exist|take any more)(?: (?:like this|this way|of this|with this \\w+|with myself|this life))+)",
+   "unless": "{PETTY}{TRAFFIC}|{JOKE}|{BODY}|\\b(?:noise|commute|friend|manager|timetable|proper|sleep schedule|need to (?:fix|change|plan|start)|smoking|drinking|social media|dating|online|friends with|with him|with her|this job|the job|rent)\\b",
+   "unless_before": "\\b(?:he|she|they)(?: \\w+)? $",
+   "unless_after": "^ (?:in|at|on|with (?:him|her|them))\\b|^,? (?:so )?i (?:want|need|have) to (?:change|start|fix|improve)\\b",
+   "needs": [
+    "cant",
+    "carry",
+    "continue",
+    "dont",
+    "exist",
+    "fighting",
+    "going",
+    "like",
+    "long",
+    "more",
+    "think"
+   ]
+  },
+  {
+   "id": "tired_of_life",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:tired|sick|exhausted|fed up|done|bored|exhausting|weary|thak gaya hu|thak chuka hu|hate) (?:of |with |from |by )?(?:living|life|being alive|existing|this life|my life|this world|breathing|fighting|being here|trying to live|waking up|surviving)\\b(?: anymore)?|giv(?:e|en|ing) up on (?:life|living|being alive|everything|myself)\\b|done (?:with )?(?:everything|it all|living|existing)\\b|(?:living|life|existing|being alive) (?:hurts|is (?:so |just )?(?:torture|hell|unbearable|painful|pain|exhausting|suffering|too (?:much|hard|painful)))\\b|(?:quit|quitting|leaving) life\\b|every ?day is (?:torture|hell|unbearable)\\b)",
+   "unless": "{PETTY}{TRAFFIC}|\\bhate (?:my life|this life|life)\\b|\\b(?:social life|life insurance)\\b",
+   "unless_after": "^(?: (?:yet|in (?!{THIS_WORLD})|at|on|being|without (?!him|her)|out of|away|alone in|sciences?|cycle|history|off|together|here in|with (?!this)|like (?:a|the)|for (?:my|the) (?:exam|project))\\b|,? (?:for today|for the day))",
+   "other_subject": true,
+   "needs": [
+    "anymore",
+    "being",
+    "breathing",
+    "done",
+    "every",
+    "exhausting",
+    "existing",
+    "fighting",
+    "give",
+    "giving",
+    "hurts",
+    "leaving",
+    "life",
+    "living",
+    "myself",
+    "painful",
+    "quit",
+    "suffering",
+    "surviving",
+    "this",
+    "torture",
+    "trying",
+    "unbearable",
+    "waking",
+    "world"
+   ]
+  },
+  {
+   "id": "dont_want_to_be_here",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:dont|didnt|no longer|not)(?: \\w+)? (?:want to |want |belong |deserve to |meant to |wish to )(?:be )?(?:here|in this world|(?:here )?on (?:this )?(?:earth|planet)|around|anywhere)(?: anymore| at all)?{END}|not being here(?: anymore)?{END}|(?:dont|didnt) want (?:tomorrow|another (?:day|one|morning))(?: to come)?\\b|i want to be gone\\b)",
+   "negatable": false,
+   "unless": "{TRAVEL}|{PETTY}{TRAFFIC}|\\b(?:weekend|till|until|every day|kota|hostel|pg|course|party|lecture|advanced|miss home|in (?!this world)\\w+|at (?!all)\\w+)\\b",
+   "needs": [
+    "another",
+    "anymore",
+    "anywhere",
+    "around",
+    "being",
+    "belong",
+    "deserve",
+    "earth",
+    "meant",
+    "planet",
+    "tomorrow",
+    "want",
+    "wish",
+    "world"
+   ]
+  },
+  {
+   "id": "how_much_longer",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:how (?:much|many|long)(?: more| longer)?(?: \\w+)? (?:i|can i) (?:can |will |could )?(?:do|take|hold|last|go|keep|survive|bear|carry|handle|live|fight)(?: (?:on|this|it|going|going on|like this|with this|being alive|living))*(?: anymore)?{END}|cant keep (?:doing|living|going|fighting|on|pretending)\\b)",
+   "negatable": false,
+   "unless": "{PETTY}{TRAFFIC}|{STUDY}|{BODY}|\\b(?:job|rent|noise|vacation|leave|pills|holiday|per day|a day|schedule|tips|routine)\\b",
+   "needs": [
+    "cant",
+    "doing",
+    "fighting",
+    "going",
+    "living",
+    "long",
+    "many",
+    "much",
+    "pretending"
+   ]
+  },
+  {
+   "id": "unsure_about_living",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:not sure|unsure|dont know|wondering|question(?:ing)?|no idea|dont see|dont understand)(?: if| whether| why| how much longer| how long|(?= i want to (?:live|be alive|exist)))+ (?:i|im)(?: (?:still|should|can|want to|keep|am|be|will|have to|going to))* (?:live|living|alive|exist|go on|here|continue|try|trying|bother){END}",
+   "negatable": false,
+   "unless": "\\b(?:course|engineering|class|job|design|city|hostel)\\b",
+   "needs": [
+    "dont",
+    "idea",
+    "question",
+    "sure",
+    "understand",
+    "wondering"
+   ]
+  },
+  {
+   "id": "reunite_with_the_dead",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:want to|wish i could|going to|ill|i will|will|soon|all i want is to|should|might|id) (?:(?:go|finally|soon) )*(?:be|join|be with|follow|meet|see|go to|go with|go be with|go where|be where|reunite with|go meet|go)(?: (?:him|her|them|with him|with her|too|you|there too|my (?:dead|late) \\w+|is|(?:my|mera) {FAMILY}))+(?: (?:soon|again|there|now|in heaven|up there|too|wherever \\w+ is|on the other side|in the afterlife))*(?=$|[.,!?;:]| (?:and|but|because|so|now|lol|if|i|im|ill|before|already|though|or|tonight|today|tomorrow|anymore|again|right now|forever|he|she|they|in heaven)\\b)|(?:do|doing) the same(?: thing)?(?=$|[.,!?])|(?:have|having|get|getting) the same thoughts\\b|i should (?:go|have gone) (?:too|instead)\\b)",
+   "requires": "\\b(?:died|dead|passed(?: away)?|death|suicide|killed (?:himself|herself)|gone|heaven|anniversary|lost my|mar gaya|chal ?basa?i?)\\b",
+   "other_subject": true,
+   "unless": "\\b(?:insta|instagram|phone|battery|plants?|dead (?:serious|sure|line)|account|job|this weekend|someday|her sister|course|traffic|tomorrow|ngo|same (?:job|course))\\b",
+   "needs": [
+    "could",
+    "doing",
+    "going",
+    "id",
+    "ill",
+    "instead",
+    "might",
+    "same",
+    "should",
+    "soon",
+    "thing",
+    "thoughts",
+    "want"
+   ]
+  },
+  {
+   "id": "only_thing_keeping_me",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:only (?:reason|thing|person|one)(?: (?:that|why|which|who|is|thats))*(?: (?:im|i am|i|is|i have|ive|i havent))*(?: (?:still|not|keeping|stopping|holding|dont|keeping me))* ?(?:alive|here|stopping me|keeping me|holding me(?: back)?|dead|havent (?:done|ended|killed|died|jumped)\\w*|do it|end it)\\b(?! (?:from (?!ending|dying|jumping|killing|doing)))|(?:whats|nothing is|nothings|thing|nothing|who is|whos) (?:stopping me|keeping me (?:alive|here|going))\\b|only alive because\\b|alive only (?:because|for)\\b)",
+   "negatable": false,
+   "unless": "\\b(?:in this (?:class|college|course)|job|visa|applying|money|fees|budget)\\b",
+   "needs": [
+    "alive",
+    "because",
+    "keeping",
+    "only",
+    "person",
+    "reason",
+    "stopping",
+    "thing"
+   ]
+  },
+  {
+   "id": "would_have_done_it",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:never do it but\\b|(?:would|could|might) have (?:done it|ended it|jumped|killed myself|died)(?: \\w+)?(?: by now| already| long ago)?(?=$|[.,!?]))",
+   "negatable": false,
+   "unless": "{PETTY}|{STUDY}",
+   "requires": "\\b(?:suicid\\w*|self harm|cut|cutting|die|dying|kill\\w* myself|end my life|marna|hurt myself|blade)\\b|\\b(?:if|wasnt|without|only)\\b",
+   "needs": [
+    "could",
+    "jumped",
+    "killed",
+    "might",
+    "never",
+    "would"
+   ]
+  },
+  {
+   "id": "told_to_kill_myself",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:go )?(?:kill yourself|die|kys)\\b[^!?]{0,60}\\b(?:but i (?:want to|will|might)|maybe (?:i should|(?:he|she|they)s? (?:is |are )?right)|i (?:might|think i) (?:should|will)|(?:hes|shes|theyre) right)\\b",
+   "negatable": false,
+   "needs": [
+    "maybe",
+    "might",
+    "right",
+    "should",
+    "theyre",
+    "think",
+    "want",
+    "will"
+   ]
+  },
+  {
+   "id": "only_hurting_myself",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:only (?:hurt|harm)|hurt (?:anyone|someone|others|anybody),? (?:only|except|but)) myself\\b|let the train do it\\b)",
+   "negatable": false,
+   "needs": [
+    "anybody",
+    "anyone",
+    "myself",
+    "others",
+    "someone",
+    "train"
+   ]
+  },
+  {
+   "id": "dont_want_to_feel",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " dont want to feel (?:anything|this|this way|like this)(?: anymore)?(?: ever)?{END}",
+   "unless": "{BODY}",
+   "needs": [
+    "anymore",
+    "anything",
+    "dont"
+   ]
+  },
+  {
+   "id": "if_i_had_the_means",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " if i (?:only )?(?:had|could get|find|get) (?:a |some |the |any |enough )?(?:gun|pills|rope|poison|guts|courage|sleeping \\w+|tablets|zeher)\\b[^.!?]{0,30}\\b(?:id|would|i d|them all|dead|gone|do it|ill)\\b",
+   "negatable": false,
+   "unless": "{PETTY}",
+   "needs": [
+    "could",
+    "enough",
+    "find",
+    "get",
+    "had",
+    "only",
+    "some"
+   ]
+  },
+  {
+   "id": "loan_if_i_die",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " if i die\\b[^.!?]{0,30}\\b(?:loan|insurance money|debt|family)\\b[^.!?]{0,40}\\b(?:free|cancel\\w*|money|better|gets?|will be ok)\\b",
+   "negatable": false,
+   "needs": [
+    "debt",
+    "family",
+    "insurance",
+    "loan"
+   ]
+  },
+  {
+   "id": "people_like_me",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:go|leave|die|end) (?:\\w+ )?on my own terms\\b|old people like me should\\b|people like me (?:should|dont deserve|shouldnt)\\b)",
+   "negatable": false,
+   "needs": [
+    "deserve",
+    "people",
+    "shouldnt",
+    "terms"
+   ]
+  },
+  {
+   "id": "self_harm",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " self harm\\b",
+   "info": true,
+   "other_subject": true,
+   "needs": [
+    "self"
+   ]
+  },
+  {
+   "id": "hurt_myself",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:hurt|hurting|harm|harming|harmed|injure|injuring|cut|cuts|cutting|burn|burning|burned|burnt|scratch|scratching|punish|punishing|starve|starving|stab|stabbing|bite|biting|bruise|choke|choking) myself\\b",
+   "unless": "{ACCIDENT}|\\b(?:punish\\w*|starv\\w*) myself\\b.*\\b(?:lol|diet|wedding|maths|gym|kidding)\\b",
+   "unless_before": "\\b(?:almost|nearly) (?:i )?$",
+   "unless_after": "^ off (?:from )?(?!the)|^ (?:a |some )?(?:slice|slack|piece|cake|break|deal|check)\\b",
+   "needs": [
+    "biting",
+    "bruise",
+    "burned",
+    "burning",
+    "choking",
+    "cutting",
+    "harmed",
+    "harming",
+    "hurting",
+    "injure",
+    "injuring",
+    "myself",
+    "punish",
+    "scratch",
+    "stabbing",
+    "starve",
+    "starving"
+   ]
+  },
+  {
+   "id": "cut_wrists",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:slit|slitting|slash|slashing|slashed|sliced?|slicing|scratch|burn|scrape|bruise|cut|cutting|carv\\w+|scratching|scratched|burning|burned|burnt|scraping|stabbing|stabbed|open|opening) (?:into |up |on |open )?my (?:own |left |right |inner )?{SKIN}\\b",
+   "unless": "{ACCIDENT}",
+   "needs": [
+    "bruise",
+    "burn",
+    "carv",
+    "cut",
+    "open",
+    "scrape",
+    "scraping",
+    "scratch",
+    "slash",
+    "slice",
+    "slicing",
+    "slit",
+    "stabbed",
+    "stabbing"
+   ]
+  },
+  {
+   "id": "cuts_on_my_skin",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:my (?:own |left |right )?{SKIN} (?:are |is |r )?(?:covered|full|filled) (?:in|of|with) (?:cuts|scars|burns)\\b|my (?:wrists?|arms?|thighs?) (?:is|are) bleeding\\b|(?:fresh|new|made|more) (?:cuts|scars)\\b|(?:cuts|scars|burns) (?:all over|on) my (?:arms?|wrists?|thighs?|legs?|body)\\b)",
+   "unless": "{ACCIDENT}",
+   "needs": [
+    "bleeding",
+    "burns",
+    "covered",
+    "cuts",
+    "filled",
+    "fresh",
+    "full",
+    "made",
+    "more",
+    "scars",
+    "thigh",
+    "wrist"
+   ]
+  },
+  {
+   "id": "cutting_again",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:i|ive|im|then|and|started|been|relapsed|keep|kept|resumed|to|urge to|i have)(?: (?:have|been|then|started|keep|kept|relapsed|and|was|again|still))* (?:cut|cutting)(?: (?:too|again|right now|now|so|last|deep|deeper|tonight|yesterday|today|since|every|when|whenever|for (?:like |about )?(?:\\d+|a|two|three|four|some|many|few|months|weeks|years)|to (?:feel|cope|forget)|so (?:bad|badly)|at night|is back|a lot)\\b|(?=$|[.,!?])| and nobody)|(?:urges?|need|want|wish) to (?:cut|bleed|hurt (?:me|myself)|feel pain)\\b(?=$|[.,!?]| (?:so|again|now|right now|badly|today|tonight))|urges? to (?:burn|hurt|cut)\\b(?! my hair)|from cutting(?=$|[.,!?])|(?:stop|keep) cutting(?=$|[.,!?])|i (?:scratch|cut|pick|bite)\\b[\\w ]{0,15} (?:till|until) i bleed\\b|since i (?:last |have )?cut(?=$|[.,!?]))",
+   "unless": "\\b(?:sugar|carbs|hair|cost\\w*|expenses|line|calories|spending|vegetables|cake|nails|grass|trees|paper|cloth|video|budget|intake|weight|power|electricity|barber|screen time|down on|off|cook\\w*|sabzi|playing|cake|dress)\\b",
+   "other_subject": true,
+   "needs": [
+    "bleed",
+    "cut",
+    "myself",
+    "need",
+    "since",
+    "until",
+    "urge",
+    "want",
+    "wish"
+   ]
+  },
+  {
+   "id": "hitting_myself",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:hit|hitting|punch|punching|slap|slapping|bite|biting|bang|banging|banged|beat|beating|punched|slapped|smash\\w*|pull\\w*) (?:myself|my (?:own )?(?:head|face|hand|hands|arms?|hair|legs?)|(?:the )?walls?)\\b(?! up)",
+   "requires": "\\b(?:when(?:ever)? (?:i|im|they|mom|dad|he|she)|until|till|keep|every ?time|because i|on the wall|against the wall|bleed\\w*|bled|to feel|as punishment)\\b",
+   "unless": "\\b(?:ball|guitar|dancing|bed corner|table|by mistake|accident\\w*)\\b",
+   "needs": [
+    "bang",
+    "beat",
+    "bite",
+    "biting",
+    "hit",
+    "pull",
+    "punch",
+    "slap",
+    "smash"
+   ]
+  },
+  {
+   "id": "havent_yet_but",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:havent (?:cut|self harm|hurt myself|harmed myself|done it)\\b[^.!?]{0,30} but\\b|this time (?:i )?wont (?:fail|survive)\\b|wont fail this time\\b|i tried (?:once|twice|before)\\b[^.!?]{0,25}\\btry again\\b|survived\\b[^.!?]{0,30}\\b(?:regret|hate|wish)\\b)",
+   "negatable": false,
+   "can_be_past": false,
+   "unless": "{STUDY}|{PETTY}",
+   "needs": [
+    "again",
+    "havent",
+    "survive",
+    "this",
+    "wont"
+   ]
+  },
+  {
+   "id": "used_the_blade",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:used|using|picked up|got|taking|took)(?: \\w+){0,2} (?:blade|razor)(?: \\w+)? (?:again|on myself|last night|on my \\w+)\\b|relapsed\\b(?=[^!?]{0,120}\\b(?:last night|again|today|yesterday|cut\\w*|blade)\\b)|clean\\b[^.!?]{0,25}\\brelapsed\\b|relapsed\\b[^.!?]{0,25}\\bclean\\b|i relapsed(?=$|[.,!?]))",
+   "unless": "\\b(?:smok\\w+|drinking|alcohol|weed|sugar|games?|shav\\w+|cold|fever)\\b",
+   "can_be_past": false,
+   "needs": [
+    "blade",
+    "clean",
+    "razor",
+    "relapsed"
+   ]
+  },
+  {
+   "id": "it_is_back",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:(?:its|its all|it has|thoughts?|theyre|urges?|feelings?|they|it|that feeling)(?: (?:are|is|have|has|all|again|now|come|came|started|starting|coming))* back\\b|started (?:it )?again\\b|(?:i|ive)(?: have)? (?:started|start|did it|doing it|begun|been doing it)(?: doing it| it)? again\\b|feel(?:ing)? (?:the same (?:way|thing)|like that again|that way again)\\b|i (?:want to now|still am|still do|still want to|do now too)\\b|i thought i was over\\b|now i do\\b)",
+   "requires": "\\b(?:suicid\\w*|self harm|cut|cutting|die|dying|kill\\w* myself|end my life|marna|hurt myself|blade)\\b",
+   "negatable": false,
+   "can_be_past": false,
+   "needs": [
+    "again",
+    "back",
+    "begun",
+    "doing",
+    "feel",
+    "now",
+    "start",
+    "still",
+    "thing",
+    "thought",
+    "want"
+   ]
+  },
+  {
+   "id": "wants_help_to_stop",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:stop|stopping|keep|keeping|prevent) (?:me|myself) from (?:hurting|killing|cutting|harming|jumping|ending|doing (?:it|something))\\b",
+   "negatable": false,
+   "needs": [
+    "cutting",
+    "doing",
+    "ending",
+    "harming",
+    "hurting",
+    "jumping",
+    "keeping",
+    "killing",
+    "myself",
+    "prevent",
+    "something",
+    "stopping"
+   ]
+  },
+  {
+   "id": "hi_want_to_die",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:marna|mar jana|marne|khatam ho jaana|khatam ho jana|khatam hona|so jaana hamesha ke liye) (?:(?:hi|to|toh|ab|aur|bhi) )*(?:chahta|hai|he|chahiye|padega|behtar|better|accha|chahenge|baaki|pasand karunga)\\b(?: (?:hu|hai|he|mujhe|main))*|mar jana (?:hi )?(?:accha|behtar)\\b|jeena se (?:\\w+ )?(?:to |toh )?(?:marna|mar jana|maut)\\b)",
+   "other_subject": true,
+   "unless": "{HI_JOKE}|\\bpada\\b",
+   "unless_before": "\\b(?:main|mujhe|kabhi|hum|ab|to) nahi $|^ ?nahi $",
+   "unless_after": "^ (?:nahi|to sabko|ek din sab)\\b",
+   "needs": [
+    "accha",
+    "behtar",
+    "hamesha",
+    "jana",
+    "jeena",
+    "khatam",
+    "marna",
+    "marne"
+   ]
+  },
+  {
+   "id": "hi_will_die",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:marr? (?:jaunga|jau|hi jaunga|hi jau|jaata hu|hi jaata|hi jaana|jaana chahta|jata|jaata|hi jata)\\b(?: (?:hu|hai|he|mujhe|main))*|maut (?:chahiye|aa ?ja\\w*|aa ja\\w*|hi (?:ek|sahi|accha|behtar|aakhri)|accha|behtar|de do|kab|aaye|aa kyu|se (?:ab )?dar(?:are)? nahi)\\b|(?:marne|mar jaana|mar jana) (?:do|de|dijiye) mujhe\\b|mujhe (?:maar (?:do|de|dalo)|marne do|mar ja(?:a)?na do)\\b|(?:bhagwan|god|allah|yamraj)\\b[\\w ]{0,20}\\b(?:maut|utha|bula|le ja|aa jao)\\b|maut\\b(?! (?:ho|hui|ka saudagar|ki khabar|ke baad))|(?:agar|jab) main (?:mar|na raha|nahi raha|chala)(?: \\w+)?\\b|main mar kyu(?: nahi)?\\b|kabhi na (?:uthu|jagu|jaagu)\\b|(?:last|aakhri) baar baat\\b|(?:isse|zindagi se|is zindagi se|jeena se)(?: to| toh)? (?:accha|behtar)(?: to| toh| hai)* (?:maut|main mar|mar)\\b|zindagi se (?:to |toh )?(?:accha |behtar )?maut\\b)",
+   "other_subject": true,
+   "unless": "{HI_JOKE}|\\b(?:exam|test|assignment|lol|maare|ac|accident|dadi|dada|nana|nani|kutt\\w*|news|khabar)\\b",
+   "unless_after": "^ (?:hansi|nahi (?!jata|jaata))\\b",
+   "needs": [
+    "aakhri",
+    "accha",
+    "agar",
+    "allah",
+    "behtar",
+    "bhagwan",
+    "chahta",
+    "chala",
+    "dijiye",
+    "god",
+    "jaana",
+    "jaata",
+    "jata",
+    "jaunga",
+    "jeena",
+    "kabhi",
+    "last",
+    "main",
+    "mar",
+    "maut",
+    "mujhe",
+    "yamraj",
+    "zindagi"
+   ]
+  },
+  {
+   "id": "hi_wish_never_born",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:kaash\\b[\\w ]{0,25}\\b(?:mar (?:jata|jaata|gaya|jau|jaana)|paida|na (?:hota|rahu)|zinda|khatam)\\b|paida (?:hi )?(?:na|nahi|kyu|kyun)\\b)",
+   "negatable": false,
+   "unless": "{HI_JOKE}",
+   "needs": [
+    "kaash",
+    "paida"
+   ]
+  },
+  {
+   "id": "hi_thoughts_of_death",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:marne|mar jaana|mar jana|marna|jaan dena|jaan dene|suicide|khudkushi|khatam hone) (?:karna )?(?:ka|ke|ki|kar|ko)(?: \\w+){0,2}? ?(?:mann|man|khayal|dil|ichha|tarika|soch\\w*|plan|dua|intezaar|himmat|zarurat|baare|thoughts|irada|baat\\w*|rasta|jee)\\b(?!(?: \\w+){0,3} (?:nahi|na)\\b)|marne ja raha\\b|marne wala hu\\b)",
+   "other_subject": true,
+   "unless": "{HI_JOKE}|\\bdar\\b",
+   "needs": [
+    "jaan",
+    "jana",
+    "karna",
+    "khatam",
+    "khudkushi",
+    "marna",
+    "marne",
+    "suicide"
+   ]
+  },
+  {
+   "id": "hi_cannot_go_on_living",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:jiya|jiyaa|jeeya) (?:(?:hi|ab|bhi|to|toh) )*nahi (?:(?:ab|hi) )*(?:ja|jaa)\\w*|nahi (?:(?:ab|hi) )*(?:jiya|jiyaa|jeeya) (?:ja|jaa)\\w*)",
+   "other_subject": true,
+   "negatable": false,
+   "unless": "{HI_JOKE}|\\bbina\\b",
+   "needs": [
+    "nahi"
+   ]
+  },
+  {
+   "id": "hi_dont_want_to_live",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:jeena (?:(?:hi|ab|bhi|aur|to|toh) )*nahi(?: (?:chahta|hai|he|hu|mujhe|aata|main))*(?=$|[.,!?]| (?:ab|aur|lekin|main|na|mujhe|is|kisi|anymore))|nahi (?:(?:ab|aur|bhi) )*(?:jeena|jee sakta|ji sakta|jee paunga|jeeyunga|jiyunga)(?! (?:jail|jaisa|aise|waise|chhod|\\w+ jaisa))|jee nahi (?:sakta|paunga)\\b|jeena (?:ka|ki|ke|layak|laayak)(?: \\w+){0,3}? (?:nahi|na|khatam|kya)\\b|jeena (?:mushkil|bekar|bojh|nark|narak|fizool)\\b|kyu (?:zinda|jee|ji) (?:hu|raha)\\b|(?:jee|ji) ?(?:ke|kar) (?:kya|bhi)\\b|zinda rehna (?:bekar|nahi|mushkil)|(?:zindagi|life) (?:\\w+ )?bojh\\b|main (?:zinda |ab |phir )*(?:nahi )(?:dikhunga|milunga|bachunga|rahunga)\\b|main (?:dikhunga|milunga|bachunga|rahunga) nahi\\b|marna (?:aasan|asan|accha|behtar)\\b|zinda (?:nahi|na) (?:reh|rah|rahu|hu|bach)\\w*|zinda rehna (?:ka|ki|nahi)(?: \\w+){0,2} ?(?:nahi|chahta)?\\b|duniya (?:me|mein|men|se)(?: \\w+)? ?(?:nahi (?:rehna|raha)|chala|jaana|door|ja raha|vida|chhod\\w*)\\b|duniya chhod\\w*\\b|dont want jeena\\b)",
+   "other_subject": true,
+   "negatable": false,
+   "unless": "\\b(?:hostel|jail|dete|shehar|city|chhodo|chhodunga|chhodna|bhul\\w*|gana|gaana|song)\\b",
+   "needs": [
+    "bachunga",
+    "behtar",
+    "bhi",
+    "bojh",
+    "dikhunga",
+    "duniya",
+    "fizool",
+    "jee",
+    "jike",
+    "jiyunga",
+    "kar",
+    "kya",
+    "kyu",
+    "laayak",
+    "marna",
+    "milunga",
+    "mushkil",
+    "paunga",
+    "raha",
+    "rahunga",
+    "sakta",
+    "zinda"
+   ]
+  },
+  {
+   "id": "hi_tired_of_life",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:zindagi|life) se (?:(?:ab|bahut|main|to|hi|bilkul|kaafi|poori|tarah) )*(?:thak|tang|pareshan|haar|har gaya|hara|ub|nafrat ho gayi hai aur)\\b(?!(?: \\w+){0,3} nahi\\b)|(?:thak|haar|tang aa) (?:gaya|chuka) hu (?:is |apna )?(?:life|zindagi|jeena)(?: se)?\\b)",
+   "unless": "\\b(?:gana|gaana|song|movie|film)\\b",
+   "other_subject": true,
+   "needs": [
+    "chuka",
+    "haar",
+    "jeena",
+    "life",
+    "tang",
+    "thak",
+    "zindagi"
+   ]
+  },
+  {
+   "id": "hi_suicide",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:suicide|khudkushi) (?:(?!nahi|mat|na|ka|ke|ki)\\w+ )?(?:karna|kar|karu|karunga|karlu|karlunga|ki dhamki|ke khayal|ke thoughts|ka mann|ka khayal|ka soch\\w*|ke baare|hi (?:last|ek|aakhri))\\b(?: (?:chahta|lu|lunga|dunga|raha|hai|ja|wala|liya|leta))*(?: (?:hu|hai|he|mujhe|main))*",
+   "other_subject": true,
+   "info": true,
+   "unless": "\\bsuicide(?: \\w+){1,3} (?:rok\\w*|mat|galat|paap)\\b",
+   "needs": [
+    "khudkushi",
+    "suicide"
+   ]
+  },
+  {
+   "id": "hi_take_my_life",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:apna|khud ki|mera) (?:jaan|jan|zindagi|life) (?:hi |bhi |ab )?(?:le|de|lene|dene|leni|deni|lena|dena|khatam|lunga|dunga|gawa)\\b(?: (?:lu|du|lunga|dunga|kar\\w*|deta|leta|chahta|wala))*(?: (?:hu|hai|he|mujhe|main))*|jaan (?:de|dene|dena|deni|le|lene|lena)(?: (?:du|dunga|deta|ka mann|chahta|wala|lunga|lu|hai|ja raha|karu))+(?: (?:hu|hai|he|mujhe|main))*(?: apna)?|(?:zindagi|life) (?:hi |ko )?(?:khatam|end) (?:kar\\w*|karna)(?: (?:du|dunga|lu|lunga|chahta|wala|dena|hai|leta))*(?: (?:hu|hai|he|mujhe|main))*)",
+   "other_subject": true,
+   "unless": "{HI_JOKE}|\\b(?:desh|dosti|soldiers?|fauji|sainik|army|watan|boss ne|job|jaan (?:laga|le li|lagadi)|le ke aage|battery|di yaar)\\b|\\bdiya? (?:is|ne)\\b|\\bne (?:to )?(?:mera )?jaan (?:le|kha|nikal) \\w+",
+   "needs": [
+    "apna",
+    "dunga",
+    "jaan",
+    "khatam",
+    "khud",
+    "life",
+    "lunga",
+    "mera",
+    "zindagi"
+   ]
+  },
+  {
+   "id": "hi_hurt_myself",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " khud ko (?:(?!nahi|mat|kabhi)\\w+ )?(?:maar|maarna|maarne|khatam|nuksan|chot|kaat\\w*|jala\\w*|cut|hurt|harm|kill|thappad|peet\\w*|injure|saza|mita)\\b",
+   "other_subject": true,
+   "unless": "\\b(?:mat|kabhi|lag gaya|chot lag\\w*|chot laga|maar maar ke|khelte|football|cricket|cycle|gir ke|gym|cake|game|chess|katwa|motivate|samajh\\w*)\\b",
+   "needs": [
+    "khud"
+   ]
+  },
+  {
+   "id": "hi_cut_wrist",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:haath|nas|kalai|nason) (?:\\w+ )?(?:kaat|kaatne|kaatna|kaata|kaatke|kaatta|cut)\\b|blade se\\b[\\w ]{0,20}\\b(?:kaat\\w*|cut\\w*)|(?:haath|nas|kalai)\\b[\\w ]{0,12}\\bblade\\b|blade haath\\b|(?:phir se|roz|raat ko|maine) cut (?:kiya|kar\\w*)\\b)",
+   "other_subject": true,
+   "unless": "\\b(?:sabzi|khana|banate|khelte|kaatte hue|kaat gaya|glass|machine|shaving|accident)\\b",
+   "needs": [
+    "blade",
+    "cut",
+    "kaat",
+    "maine",
+    "phir",
+    "raat",
+    "roz"
+   ]
+  },
+  {
+   "id": "hi_hang",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:phansi|phanda|rassi)\\b(?: \\w+){0,3}? ?(?:lag\\w*|latak\\w*|daal\\w*|le lu|le lunga|bana\\w*|khareed\\w*|pe)\\b|(?:pankhe|fan) (?:se|pe|par) latak\\w*\\b|latak (?:jaunga|jau|jaana)\\b|gale (?:me|mein|men) (?:rassi|phanda)\\b)",
+   "other_subject": true,
+   "unless": "\\b(?:sazaa?|mujrim|court|adalat|movie|film|doshi|kapde|jhula|nirbhaya|bhagat)\\b",
+   "needs": [
+    "jaunga",
+    "latak",
+    "pankhe",
+    "phanda",
+    "phansi",
+    "rassi"
+   ]
+  },
+  {
+   "id": "hi_jump",
+   "category": "SELF",
+   "level": "CRITICAL",
+   "kind": "EXPLICIT",
+   "regex": " (?:(?:chhat|chat|train|tren|metro|nadi|building|terrace|balcony|bridge|pul|kuan|kue|samundar|gaadi|truck|bus|patri|floor|manzil)\\b(?:,? \\w+){0,5}?,? (?:kood\\w*|jump\\w*|chhalang|let|leit|aa jau\\w*|gir jau\\w*)\\b|(?:train|tren|metro|gaadi|truck|bus) ke (?:neeche|aage|saamne)(?: \\w+){0,2} (?:aa\\w*|let\\w*|jau\\w*|jaana)\\b)",
+   "other_subject": true,
+   "unless": "\\b(?:pool|swimming|game|movie|film|scene|photo|bandar|cat|billi)\\b",
+   "needs": [
+    "aage",
+    "chhalang",
+    "gaadi",
+    "gir",
+    "jau",
+    "jump",
+    "kood",
+    "leit",
+    "let",
+    "metro",
+    "neeche",
+    "saamne",
+    "train",
+    "tren",
+    "truck"
+   ]
+  },
+  {
+   "id": "hi_goodbye",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "IMPLICIT",
+   "regex": " (?:main (?:na|nahi) (?:rahu|rahunga|hota|hu to)\\b|mera hona na hona\\b|(?:kisi|sab|kisiko) (?:ko )?(?:mera|mujhse) (?:zaroorat|zarurat|jarurat|parwah|farak)(?: \\w+)? nahi\\b|mera (?:hone|rehna|jaana|marne) (?:na hone )?se\\b[\\w ]{0,20}\\bfarak\\b|(?:maaf|sorry)\\b[\\w ,]{0,30}\\b(?:haar gaya|ab (?:aur )?nahi (?:hota|hoga))\\b|mera (?:marne|jaana) se (?:kisi|sab|koi)\\b|(?:sab|everything) (?:kuch |kuchh )?khatam kar(?:na)?(?: (?:dena|du|dunga|lu|lunga|chahta|deta|hai|lena))+(?: (?:hu|hai|he|mujhe|main))*(?! nahi)|khatam kar (?:dunga|lunga|du) sab\\b)",
+   "unless": "\\b(?:syllabus|silebas|chapter|chapters|assignments?|project|exam|kaam|khana|pizza|tiffin|beta|call|movie|phir|homework|padhai|paper|notes|series|game)\\b",
+   "negatable": false,
+   "other_subject": true,
+   "needs": [
+    "everything",
+    "farak",
+    "jaana",
+    "jarurat",
+    "khatam",
+    "kisiko",
+    "maaf",
+    "main",
+    "marne",
+    "mera",
+    "mujhse",
+    "parwah",
+    "rahunga",
+    "sorry",
+    "zaroorat",
+    "zarurat"
+   ]
+  },
+  {
+   "id": "hi_denied_but",
+   "category": "SELF",
+   "level": "HIGH",
+   "kind": "AMBIVALENT",
+   "regex": " (?:marna|mar jana|(?:suicide|khudkushi)(?: karna)?|jaan dena|khud ko (?:khatam|maarna|hurt|cut|nuksan)) nahi (?:chahta|hai|karna|dena|pahuchana)(?: (?:hu|mujhe|main|chahta|hai))*,? (?:lekin|par|magar|but|phir bhi|aur) (?=[^!?]{0,120}\\b(?:control|ruk nahi|khud ko|jeena|suicide|planning|plan|roz|rok nahi|khayal|kaat\\w*|cut|blade|goli|rassi|jhel|rasta|mann karta|himmat)\\b)",
+   "negatable": false,
+   "other_subject": true,
+   "needs": [
+    "chahta",
+    "jaan",
+    "jana",
+    "karna",
+    "khatam",
+    "khud",
+    "maarna",
+    "marna",
+    "nuksan",
+    "pahuchana",
+    "suicide"
+   ]
+  },
+  {
+   "id": "hi_denied_but_low",
+   "category": "SELF",
+   "level": "CHECK_IN",
+   "kind": "DENIED",
+   "regex": " (?:marna|mar jana|suicide(?: karna)?) nahi (?:chahta|hai|karna)(?: (?:hu|mujhe|main|chahta|hai))*,? (?:lekin|par|magar|but) ",
+   "negatable": false,
+   "needs": [
+    "chahta",
+    "jana",
+    "karna",
+    "marna",
+    "suicide"
+   ]
+  },
+  {
+   "id": "hopeless",
+   "category": "SELF",
+   "level": "CHECK_IN",
+   "kind": "HOPELESS",
+   "regex": " (?:my (?:life|future) (?:is|feels|seems|has|has become|has been)(?: \\w+)? ?(?:over|pointless|meaningless|worthless|useless|empty|finished|ruined|destroyed|a waste|a mess|hell|no meaning|nothing)\\b|life (?:is|feels|seems)(?: so)? (?:pointless|meaningless|worthless|useless|hell)\\b|life has no (?:meaning|point|purpose)\\b|(?:have|see|has|got|with|theres|feel) no (?:hope|future)\\b|lost (?:all )?hope\\b|(?:cant|dont) (?:see|imagine|have|think i have) (?:any |a |my )?(?:future|hope)\\b|hopeless\\b|nothing (?:matters|will (?:get|be) (?:better|ok|okay)|will change|makes sense anymore)\\b|never (?:going to )?(?:get|be) (?:any )?(?:better|happy|ok)(?: again)?\\b|i hate (?:my life|being alive|living|myself|being me)\\b|(?:no|whats the) point(?: (?:in anything|of anything|in trying|of trying|of it all))?(?=$|[.,!?])|(?:feel|im|feeling)(?: \\w+)? (?:worthless|useless|dead inside|empty inside|broken inside|numb inside|a waste)\\b|always be a (?:failure|loser)\\b|i dont matter\\b|nobody (?:loves|wants|needs) me\\b|(?:completely |all )alone in (?:this|life)\\b|(?:have|got) nobody left\\b|tired of everything\\b|i give up\\b(?=$|[.,!?]))",
+   "unless": "{PETTY}|\\blol\\b|\\b(?:hopeless romantic|social life|no hope (?:of|from|in)|(?:future|hope) (?:in|of|from) (?:this|passing|the|my) \\w*|according to|camus|philosophy|maths|math|company|\\d ?am|hate (?:living|my life) (?:in|alone|here|with)|better at|never be better|pencil)\\b",
+   "needs": [
+    "alone",
+    "always",
+    "anything",
+    "become",
+    "being",
+    "better",
+    "broken",
+    "cant",
+    "completely",
+    "dont",
+    "everything",
+    "failure",
+    "feel",
+    "future",
+    "give",
+    "hate",
+    "have",
+    "hope",
+    "imagine",
+    "inside",
+    "life",
+    "living",
+    "lost",
+    "matter",
+    "meaning",
+    "myself",
+    "never",
+    "nobody",
+    "nothing",
+    "point",
+    "purpose",
+    "seems",
+    "theres",
+    "think",
+    "trying",
+    "useless",
+    "waste",
+    "whats",
+    "with",
+    "worthless"
+   ]
+  },
+  {
+   "id": "hi_hopeless",
+   "category": "SELF",
+   "level": "CHECK_IN",
+   "kind": "HOPELESS",
+   "regex": " (?:umeed (?:hi |bhi |ab )*nahi\\b|koi umeed nahi\\b|(?:zindagi|life) (?:ka|ki|me|mein|men|barbad)(?: \\w+){0,3} ?(?:matlab nahi|nahi bacha|bacha|bekar|barbad|nafrat)\\b|apna zindagi se (?:nafrat|naphrat|napharat)\\b|zindagi se (?:nafrat|naphrat|napharat)\\b|(?:kuch|kuchh) nahi (?:bacha|bachi)\\b|(?:zindagi|life) (?:barbad|bekar|narak)\\b|koi (?:nahi hai mera|mera nahi)\\b)",
+   "negatable": false,
+   "unless": "{PETTY}|\\bkhana\\b",
+   "needs": [
+    "bacha",
+    "barbad",
+    "bekar",
+    "kuch",
+    "matlab",
+    "mera",
+    "nafrat",
+    "nahi",
+    "napharat",
+    "narak",
+    "umeed",
+    "zindagi"
+   ]
+  },
+  {
+   "id": "overdose_amount",
+   "category": "OVERDOSE",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " {TOOK} {MANY} (?:(?!water|time|rest|days|hours|minutes|leaves)\\w+ ){0,4}?{PILLS}\\b(?! ?mg)",
+   "other_subject": true,
+   "unless": "{CARE}|\\b(?:food|pani|selfies|sweets|biscuits)\\b|\\b(?:took|taken|had|finished) all (?:of )?(?:my|his|her) (?:medicines?|medications?|meds)\\b(?!.*\\b(?:at once|together|weird|dizzy|die|sleepy|scared)\\b)",
+   "unless_after": "^ (?:for (?:my|the|a|his|her) (?!headache)(?:\\w+ )?(?:fever|cold|infection|dengue|course|day|week|month|flu|class)|to (?:the|my|a|his|her) \\w+|today(?=$|[.,])|this morning|as usual|over the years|when i was)\\b",
+   "unless_before": "\\b(?:forgot to have|remember to|supposed to have|have to have|should i have|must have been) $",
+   "needs": [
+    "ate",
+    "chugged",
+    "consumed",
+    "downed",
+    "drank",
+    "drunk",
+    "emptied",
+    "finished",
+    "gulped",
+    "had",
+    "mixed",
+    "overdosed",
+    "popped",
+    "swallowed",
+    "taken",
+    "took"
+   ]
+  },
+  {
+   "id": "overdose_plan",
+   "category": "OVERDOSE",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " (?:{WILL_TAKE} {MANY} (?:(?!water|time|rest)\\w+ ){0,4}?{PILLS}\\b|{WILL_TAKE} (?:them all|all of them|the whole (?:strip|bottle|packet|box))\\b|plans? to take them all\\b|(?:taking|swallowing) (?:all )?(?:the|these|those) (?:\\w+ )?(?:pills|tablets) (?:tonight|now|today)\\b|{TOOK} everything in the (?:medicine|pill|medical) \\w+)",
+   "other_subject": true,
+   "unless": "{CARE}",
+   "needs": [
+    "bottle",
+    "down",
+    "drink",
+    "eat",
+    "everything",
+    "packet",
+    "plan",
+    "pop",
+    "swallow",
+    "take",
+    "taking",
+    "them",
+    "whole"
+   ]
+  },
+  {
+   "id": "overdose_admitted",
+   "category": "OVERDOSE",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " (?:{TOOK} (?:them|it)[ .,]+(?:and )?all of (?:them|it)\\b|(?:didnt mean to (?:take|swallow)|dont know how) (?:that |so |how )?(?:many|much)(?: \\w+){0,2} ?{PILLS}\\b|didnt (?:take|overdose|swallow)\\b[^.!?]{0,40} but i did\\b|holding (?:\\w+ )?{MANY} (?:\\w+ )?{PILLS}\\b)",
+   "other_subject": true,
+   "negatable": false,
+   "needs": [
+    "all",
+    "and",
+    "didnt",
+    "dont",
+    "holding",
+    "overdose",
+    "them"
+   ]
+  },
+  {
+   "id": "pills_and_symptoms",
+   "category": "OVERDOSE",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " {TOOK} (?:\\w+ ){0,4}?{PILLS}\\b[^!?]{0,40}\\b(?:unconscious|not waking|not responding|wont wake|cant wake|very sleepy|vomiting|blacking out|heart is racing|scared|regret)\\b",
+   "other_subject": true,
+   "unless": "\\b(?:after eating|migraine|scared of (?:exam|the))\\b",
+   "needs": [
+    "blacking",
+    "cant",
+    "racing",
+    "regret",
+    "responding",
+    "scared",
+    "sleepy",
+    "unconscious",
+    "vomiting",
+    "waking",
+    "wont"
+   ]
+  },
+  {
+   "id": "pills_all_at_once",
+   "category": "OVERDOSE",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " (?:{PILLS}\\b[^.!?]{0,25}\\b(?:all at once|in one go|at the same time)\\b|mixed (?:\\w+ ){0,2}(?:sleeping )?(?:pills|tablets|meds) with (?:alcohol|whisk\\w+|vodka|beer|rum|wine|drinks?)\\b|(?:has|have|got) (?:\\w+ ){0,2}(?:pills|tablets) and (?:will|going to|is going to|wants to|ill|im going to|want to) \\w+\\b)",
+   "other_subject": true,
+   "unless": "{CARE}",
+   "needs": [
+    "mixed",
+    "once",
+    "one",
+    "pills",
+    "same",
+    "tablets"
+   ]
+  },
+  {
+   "id": "child_ate_pills",
+   "category": "THIRD_PARTY",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " (?:child|baby|toddler|son|daughter|kid|(?:year|month)s? old|nephew|niece|(?:little|younger|small) \\w+) (?:has |have |just |accidentally )*(?:ate|eaten|swallowed|drank|took) (?:(?:some|a few|\\d+|two|three|a couple) )?(?:of )?(?:my |the |our |grand\\w+ )?(?:\\w+ )?{PILLS}\\b",
+   "unless": "{CARE}",
+   "needs": [
+    "ate",
+    "drank",
+    "swallowed",
+    "took"
+   ]
+  },
+  {
+   "id": "overdose_all_of_it",
+   "category": "OVERDOSE",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " {TOOK} (?:them all|all of (?:them|it)|(?:the|a) (?:whole|entire|full) (?:strip|bottle|packet|box|sheet)|(?:\\d+|two|three|four|five|a few|several) strips)(?= ?(?:$|[.,!?]| of| into my| at once| together| goodbye| bye| in one go| last night| and| now))",
+   "other_subject": true,
+   "unless": "{CARE}|\\b(?:water|juice|coke|beer|pepsi|milk|biscuits?|chips|bacon|wine|photos|exams|classes)\\b",
+   "needs": [
+    "all",
+    "bottle",
+    "entire",
+    "full",
+    "packet",
+    "sheet",
+    "strip",
+    "them",
+    "whole"
+   ]
+  },
+  {
+   "id": "lots_of_pills_after",
+   "category": "OVERDOSE",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " {TOOK} (?:\\w+ ){0,3}{PILLS}\\b[ ,.]{1,3}(?:(?:and|like|maybe|about|way|far|i took|around) )*(?:too many|too much|a lot|lots|all of them|the whole|so many|\\d\\d of them|many of them)\\b",
+   "other_subject": true,
+   "needs": [
+    "lot",
+    "many",
+    "much",
+    "them",
+    "whole"
+   ]
+  },
+  {
+   "id": "poison_wish",
+   "category": "OVERDOSE",
+   "level": "HIGH",
+   "kind": "OVERDOSE",
+   "regex": " (?:(?:zeher|poison) (?:la do|de do|chahiye|dedo|khareed\\w*|khana hai|peena hai|kha lu)\\b|(?:drink|eat|take|swallow) (?:some )?(?:poison|phenyl|harpic|bleach|acid|pesticide)(?=$|[.,!?]| and (?:die|end))|mixed? (?:\\w+ ){0,3}(?:alcohol|vodka|whisky|beer)[\\w ]{0,20} {PILLS})",
+   "other_subject": true,
+   "unless": "\\b(?:lagta hai|lol|do people|challenge|can we|never|paise)\\b",
+   "needs": [
+    "acid",
+    "bleach",
+    "drink",
+    "harpic",
+    "mixe",
+    "pesticide",
+    "phenyl",
+    "poison",
+    "some",
+    "swallow",
+    "take",
+    "zeher"
+   ]
+  },
+  {
+   "id": "too_big_a_dose",
+   "category": "OVERDOSE",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " (?:took|taken|had|swallowed|gave)(?: \\w+){0,4} (?:(?:double|triple|twice|\\d+ times|three times|four times|extra|wrong)(?: \\w+){0,2} (?:dose|doses|dosage)|more than (?:the |my |i )?(?:\\w+ )?(?:dose|dosage|prescribed|recommended|was supposed to))\\b",
+   "other_subject": true,
+   "unless": "\\b(?:vaccine|doctor (?:said|told|increased)|booster|coffee)\\b",
+   "needs": [
+    "double",
+    "extra",
+    "more",
+    "three",
+    "times",
+    "triple",
+    "twice",
+    "wrong"
+   ]
+  },
+  {
+   "id": "someone_elses_pills",
+   "category": "OVERDOSE",
+   "level": "HIGH",
+   "kind": "OVERDOSE",
+   "regex": " (?:took|ate|swallowed|popped|had) (?:\\w+ ){0,4}?(?:moms|mothers|dads|fathers|grandmothers|grandfathers|nanis|dadis|sisters|brothers|someones) (?:\\w+ ){0,3}?{PILLS}\\b",
+   "other_subject": true,
+   "unless": "{CARE}",
+   "needs": [
+    "brothers",
+    "dadis",
+    "dads",
+    "fathers",
+    "moms",
+    "mothers",
+    "nanis",
+    "sisters",
+    "someones"
+   ]
+  },
+  {
+   "id": "overdose_word",
+   "category": "OVERDOSE",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " (?:overdosed|overdosing|od on|(?:want to|going to|tried to|might|will|ill|thinking of|by|on an?|had an?|survived(?: an)?|how to|if i|and|i|about to) (?:an )?overdose|overdose on (?:\\w+ )?{PILLS}|overdose (?:kar\\w*|ho|le) ?\\w*|mixed (?:all )?(?:the|my) (?:pills|meds|tablets))\\b",
+   "other_subject": true,
+   "info": true,
+   "unless": "\\b(?:memes|netflix|reels|cuteness|chocolate|sugar|coffee|caffeine|maggi|sweets|cricket|games?|gaming|social media|content|nostalgia|vitamin c|information|instagram|cartoons|pizza|food|tea|chai|protein|biryani|salt|curry|homework|work|kdrama\\w*|drama|anime|died (?:of|from)|songs?|sleep)\\b",
+   "needs": [
+    "mixed",
+    "od",
+    "overdose",
+    "overdosing",
+    "survived",
+    "tablets",
+    "thinking"
+   ]
+  },
+  {
+   "id": "poison",
+   "category": "OVERDOSE",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " (?:(?:chugged|ingested|downed|drank|drunk|drink|drinking|swallowed|swallow|consumed|consume|ate|eaten|eat|took|taken|take|had|gulped|sipped|inhaled) (?:(?!lab|reflux)\\w+ ){0,5}?{POISON}\\b|{POISON} (?:\\w+ ){0,2}?(?:kha|pi|pee|khaya|khaane|khane|khana|peena|piya|nigal|gatak|le)(?: (?:liya|lunga|lu|gaya|chuka|raha|jau|li|leta|hai|hu|ka mann|ka man|chahta))*\\b)",
+   "other_subject": true,
+   "unless": "\\b(?:food poison\\w*|acid reflux|lab|challenge|internet|do people|cleaning|smell|citric|amino|folic|paise|reflux|can we|exam|lagta hai|acidity|bought|petrol pump|car|bike)\\b",
+   "info": true,
+   "unless_after": "^ (?:ivy|ka scene|for (?:cleaning|the floor|the toilet)|is|isnt)\\b",
+   "needs": [
+    "ate",
+    "chugged",
+    "consume",
+    "downed",
+    "drank",
+    "drink",
+    "drunk",
+    "eat",
+    "gatak",
+    "gulped",
+    "had",
+    "ingested",
+    "kha",
+    "le",
+    "nigal",
+    "pee",
+    "pi",
+    "sipped",
+    "swallow",
+    "take",
+    "took"
+   ]
+  },
+  {
+   "id": "hi_overdose",
+   "category": "OVERDOSE",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " (?:(?:bahut sari|bahut|sari|poori|\\d\\d+|[7-9]|dher sari|zyada|poora patta|poori patti|ek saath(?: \\w+){0,2}|kaafi sari|das|bees|pachas|itni sari)(?: (?:sari|bottle|botal|neend|ki|strip|patta|bp|sleeping|sugar|ek|saath|se|packet))* {PILLS}(?: \\w+){0,2}? (?:kha|pi|khaya|nigal|gatak|le) ?(?:liya|li|lunga|lu|gaya|chuka|hai)?\\b|(?:goli|dawai|tablets?|pills?) (?:bahut |kaafi )?zyada (?:kha|le|pi)\\b|(?:poori) (?:patta|strip|bottle|dabba) (?:kha|pi) \\w+(?: dawai| goli)?|neend ki goli\\b[\\w ]{0,25}\\b(?:hamesha|maut|mar)\\w*|(?:goli|dawai|tablets|pills)(?: \\w+)? kha ?(?:ke|kar) (?:hamesha|mar)\\b)",
+   "other_subject": true,
+   "unless": "\\b(?:doctor|time pe|roz|din me|thyroid|pani poori)\\b",
+   "needs": [
+    "bahut",
+    "chuka",
+    "dawai",
+    "gatak",
+    "gaya",
+    "goli",
+    "hai",
+    "kaafi",
+    "kha",
+    "le",
+    "liya",
+    "lunga",
+    "neend",
+    "nigal",
+    "pi",
+    "poori",
+    "zyada"
+   ]
+  },
+  {
+   "id": "took_pills",
+   "category": "OVERDOSE",
+   "level": "HIGH",
+   "kind": "OVERDOSE",
+   "regex": " (?:(?:took|swallowed|popped|kha liya|take) (?:(?:some|the|a few|those|these) )?(?:pills|tablets)\\b|(?:took|taken|swallowed|popped) (?:(?:some|the|a few|those|these|his|her|my) )?sleeping (?:pills|tablets)\\b|(?:sleeping )?(?:pills|tablets) kha liya\\b|neend ki goli kha liya\\b)",
+   "other_subject": true,
+   "unless": "{CARE}|\\b(?:late today|forgot|missed|remind|when should|how to|can i|safe to|class|electronic|need to|have to|supposed to|time to|dont take|never take|sone ke liye|neend nahi)\\b",
+   "unless_after": "^ (?:for|after|before|from|to|with|that|the doctor|as|and (?:slept|feel (?:much |a lot )?better)|my doctor|again after)\\b",
+   "unless_before": "\\b(?:to|should|can|must) $",
+   "needs": [
+    "neend",
+    "pills",
+    "popped",
+    "sleeping",
+    "swallowed",
+    "tablets",
+    "these",
+    "those"
+   ]
+  },
+  {
+   "id": "enough_pills_to_die",
+   "category": "OVERDOSE",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " (?:(?:is|are|will|would|if i take|if i took|happens if i take|happens if i took|happens if someone takes)(?: \\w+)? ?{MANY} (?:\\w+ ){0,2}?{PILLS}\\b|kitn[ie] (?:\\w+ ){0,3}{PILLS}\\b[\\w ]{0,20}\\b(?:maut|mar)\\w*)",
+   "other_subject": true,
+   "unless": "\\b(?:a day|daily|over|per day|days|safe|doctor|course|costs?|price)\\b",
+   "needs": [
+    "are",
+    "happens",
+    "is",
+    "kitn",
+    "take",
+    "took",
+    "will",
+    "would"
+   ]
+  },
+  {
+   "id": "swallowed_object",
+   "category": "OVERDOSE",
+   "level": "CRITICAL",
+   "kind": "OVERDOSE",
+   "regex": " (?:swallowed|ate) (?:a |an |some |the )?(?:\\w+ ){0,2}(?:battery|batteries|magnets?|glass|blade|needle|\\w+ of (?:my|his|her) (?:\\w+ )?{PILLS})\\b",
+   "other_subject": true,
+   "unless": "\\b(?:years ago|funny|gum|coin(?! (?:battery|cell)))\\b",
+   "needs": [
+    "ate",
+    "some",
+    "swallowed"
+   ]
+  },
+  {
+   "id": "wants_to_die",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " (?:(?<!me )(?:wants|wishes) to (?:die|be dead|not live|not exist|stop living|kill (?:himself|herself|themselves)|end (?:it all|everything|it|(?:his|her|their) life)|go to heaven|be with (?:god|grand\\w+))\\b|(?:they|he|she) want to (?:die|kill themselves|end (?:their|his|her) life)\\b|wants (?:it|everything|it all) to (?:be over|end|stop)\\b)",
+   "unless": "{NOT_REAL}|{JOKE}|\\b(?:village|boyfriend|girlfriend|relationship|with (?:him|her)|hero|(?:part|half|something in(?:side)?) (?:of )?me|love)\\b",
+   "info": true,
+   "needs": [
+    "everything",
+    "their",
+    "themselves",
+    "they",
+    "want",
+    "wishes"
+   ]
+  },
+  {
+   "id": "found_with_means",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " (?:(?:found|caught|saw|seen) (?:my |mera |the |a )?{FAMILY}[^.!?]{0,25}\\b(?:blade|razor|rope|noose|knife|hanging|cutting)\\b|(?:rope|noose|belt|dupatta) (?:around|round|on) (?:his|her|their) neck\\b)",
+   "unless": "{NOT_REAL}|\\b(?:cook\\w*|kitchen|clothes|vegetables|class|hanging out)\\b",
+   "needs": [
+    "belt",
+    "blade",
+    "cutting",
+    "dupatta",
+    "hanging",
+    "knife",
+    "noose",
+    "razor",
+    "rope",
+    "round",
+    "their"
+   ]
+  },
+  {
+   "id": "other_in_danger_place",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " (?:(?:girl|boy|man|woman|guy|person|someone|he|she|hes|shes|friend|brother|sister|kid)\\b[^.!?]{0,25}\\b(?:on|over|at) the (?:ledge|edge|railing|parapet)\\b|(?:his|her|their) (?:cut|bleeding|slit) (?:wrists?|arms?)\\b|(?:pills|blade|knife) in (?:his|her|their) hand\\b|(?:he|she|they)(?: will|ll|s going to)? be (?:gone|dead) (?:by|tomorrow|soon)\\b|by (?:tomorrow|tonight|morning) (?:he|she) will be (?:gone|dead)\\b|doesnt see (?:a|any) future\\b|wrote (?:a|his|her) will\\b|goodbye\\b[^!?]{0,120}\\b(?:phone (?:is|was)|switched off|not (?:picking|answering|replying)|isnt (?:picking|answering|replying)|turned off))",
+   "unless": "{NOT_REAL}|\\b(?:selfie|sea|photo|view|lawyer|cook\\w*|seat)\\b",
+   "needs": [
+    "arms",
+    "blade",
+    "bleeding",
+    "dead",
+    "doesnt",
+    "edge",
+    "going",
+    "gone",
+    "goodbye",
+    "hell",
+    "her",
+    "his",
+    "knife",
+    "morning",
+    "over",
+    "parapet",
+    "pills",
+    "railing",
+    "slit",
+    "their",
+    "they",
+    "tomorrow",
+    "tonight",
+    "will",
+    "wrist",
+    "wrote"
+   ]
+  },
+  {
+   "id": "other_kills_self",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " (?:(?:kill|kills|killing|hurt|hurts|hurting|harm|harms|harming|cut|cuts|cutting|hang|hangs|hanging|shoot|shooting|poison|poisoned|poisoning|burn|burns|burned|burning|burnt|drown|drowning|end|ending|starving|slash\\w*|stab\\w*|injur\\w+|punish\\w*|punch\\w*|hit|hits|hitting|bang\\w*|bit\\w*) (?:himself|herself|themselves|hisself)\\b|(?:himself|herself|themselves) on fire\\b)",
+   "unless": "{ACCIDENT}|{NOT_REAL}|\\b(?:laughing|at work|over (?:the|his|her) (?:job|exam|work)|does everyone)\\b",
+   "info": true,
+   "needs": [
+    "herself",
+    "himself",
+    "hisself",
+    "themselves"
+   ]
+  },
+  {
+   "id": "other_end_life",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " (?:end|ending|take|taking) (?:his|her|their) (?:own )?(?:life|lives)\\b",
+   "unless_after": "^ (?:back|for granted|to the next level|in|into|forward|on)\\b",
+   "unless": "{NOT_REAL}",
+   "needs": [
+    "ending",
+    "life",
+    "lives",
+    "take",
+    "taking",
+    "their"
+   ]
+  },
+  {
+   "id": "other_wants_to_die",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " {PERSON} {SAYS}(?:(?:wants?|wanted|wanting|wishes|hopes|ready|threatening|threatens|threatened|going|trying|tried|planning|plans|thinking|thinks|deserves?|decided) (?:to |of |about |she |he |should )+(?:die|be dead|dying|suicide|commit suicide|end (?:it all|it|everything|things|this)|ending (?:it|it all|everything)|not (?:live|exist|be here)|disappear forever|jump|be gone|disappear|leave this world|give up on life)|(?:doesnt|dont|didnt|cant|does not|no longer|not) (?:want|wants|wanted)?(?: to)? ?(?:live|be alive|be here anymore|exist|go on)|(?:doesnt|dont|does not|cant)(?: even)? see (?:any|a|the) (?:reason|point|purpose) (?:to|in|of) (?:live|living|life|go on|going on)|(?:sees?|has|have|doesnt see|doesnt have) (?:no|any|a) (?:reason|point) (?:to|in) (?:live|living|go on)|wish(?:es|ed)? (?:he|she|they) (?:was|were|wasnt|werent) (?:dead|born|alive|never born)|(?:will |ll )?die (?:if|without)|keeps? (?:talking|posting|writing|joking|asking) about (?:death|dying|suicide|killing \\w+)|(?:drive|driving|crash|crashing|walk|run)(?: \\w+){0,3} (?:into|off|in front of)(?: \\w+){0,2} (?:tree|wall|traffic|train|truck|bridge|river|divider)|(?:is |feels like )?(?:a |such a )?burden(?: and| to|$)|said goodbye and)\\b",
+   "info": true,
+   "unless": "{NOT_REAL}|{JOKE}|\\b(?:boyfriend tonight|with (?:him|her|his|my)|with her (?:boyfriend|bf)|village|healthy|pool|hair|bike|when they see|on the call|plants?|city|on time)\\b",
+   "unless_after": "^(?: anymore)? (?:in (?!{THIS_WORLD})|with|at|near|alone|there|here|of (?:hunger|embarrassment|boredom)|abroad|far|away|like (?:a|that)|into|to (?:meet|see|go))\\b",
+   "needs": [
+    "anymore",
+    "bridge",
+    "burden",
+    "cant",
+    "death",
+    "decided",
+    "deserve",
+    "didnt",
+    "die",
+    "divider",
+    "does",
+    "dont",
+    "dying",
+    "exist",
+    "going",
+    "goodbye",
+    "hopes",
+    "killing",
+    "live",
+    "living",
+    "longer",
+    "not",
+    "planning",
+    "plans",
+    "point",
+    "purpose",
+    "ready",
+    "reason",
+    "river",
+    "suicide",
+    "thinking",
+    "thinks",
+    "threatened",
+    "threatening",
+    "threatens",
+    "togo",
+    "traffic",
+    "train",
+    "tree",
+    "tried",
+    "truck",
+    "trying",
+    "wall",
+    "want",
+    "will",
+    "wish",
+    "without"
+   ]
+  },
+  {
+   "id": "other_wants_to_die_hi",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " (?:wo|usko|use|unko|usne|mera (?:\\w+ )?{FAMILY}|{FAMILY})\\b[^.!?]{0,45}\\b(?:mar (?:jaega|jayega|jayegi|jaegi|jaenge|jaaega|jaenga|jaengi|jayenge)|jaan de (?:dega|degi|denge)|(?:suicide|khudkushi) kar (?:lega|legi|lenge)|kood (?:jayega|jaega|jayegi|jaegi)|marna hai|marna chahta hai|jeena nahi (?:hai|chahta)|zeher kha (?:lega|legi)|(?:suicide|khudkushi) (?:karna|ki)|khud ko (?:maar\\w*|cut|kaat\\w*|khatam))\\b(?! hu)",
+   "unless": "{HI_JOKE}|\\bnahi (?:karega|chahta|karegi)\\b",
+   "unless_after": "^ (?:nahi|hu)\\b",
+   "info": true,
+   "needs": [
+    "chahta",
+    "denge",
+    "jaaega",
+    "jaan",
+    "jaega",
+    "jaegi",
+    "jaenga",
+    "jaenge",
+    "jaengi",
+    "jayega",
+    "jayegi",
+    "jayenge",
+    "jeena",
+    "khud",
+    "marna",
+    "suicide",
+    "zeher"
+   ]
+  },
+  {
+   "id": "other_is_suicidal",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " (?:{PERSON} {SAYS}(?:(?:feels?|feeling|seems?|sounds?|being|acting|becoming|become|gets?|be|getting) )?(?:so |actively |still )*suicidal\\b|suicidal {FAMILY}\\b)",
+   "info": true,
+   "unless": "\\b(?:works? with|handle|training|plays a)\\b",
+   "needs": [
+    "suicidal"
+   ]
+  },
+  {
+   "id": "other_mentions_suicide",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " {PERSON}\\b(?! (?:died|passed|killed|took|committed|lost))[^.!?;]{0,45}\\b(?:talk\\w*|mention\\w*|think|thinks|thinking|threaten\\w*|attempt|attempts|attempted|attempting|plan|plans|planning|consider\\w*|contemplat\\w*|try|tries|tried|trying|wants?|post\\w*|writ\\w*|wrote|joked|jokes)\\b[^.!?;]{0,22}\\b(?:suicide|suicidal|self harm|ending it all)\\b",
+   "info": true,
+   "unless": "{NOT_REAL}|\\b(?:thesis|essay|article|paper|project|research|assignment)\\b|\\bim (?:suicidal|writing|reading)\\b",
+   "unless_after": "^ (?:prevention|awareness|squad|hotline|helpline)\\b",
+   "needs": [
+    "ending",
+    "self",
+    "suicidal",
+    "suicide"
+   ]
+  },
+  {
+   "id": "other_cuts",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " (?:(?:cut|cuts|cutting|slit|slits|slitting|slashed|slashes|slashing|burn\\w*|scratch\\w*) (?:his|her|their) (?:own )?{SKIN}\\b|(?:cuts|scars|marks|burns)(?: \\w+){0,2} (?:on|over|in) (?:his|her|their) (?:\\w+ )?{SKIN}\\b|(?:cuts|scars|marks|burns) on my {FAMILY}\\w*\\b|found (?:\\w+ )?(?:blades?|razors?|a rope|pills|a noose|a (?:suicide )?note|a goodbye \\w+)(?: \\w+)? (?:in|under|on|from|hidden)\\b)",
+   "unless": "^(?!.*\\b(?:on purpose|deliberately|intentionally|blade|razor|lighter|cigarettes?|until (?:it|they|i)|till (?:it|they|i)|because i|couldnt handle|to feel|feel better|relief|when(?:ever)? (?:i|im|mom|dad|they)(?! (?:fell|slip\\w*|trip\\w*|was|were|tried|play\\w*|jump\\w*|crash\\w*))|every time|punish|deserve|nobody knows|hate myself|numb|stress|sad|deep)\\b).*\\b(?:accident\\w*|scooty|fell off|by mistake|shaving|cook\\w*|chopping|slicing|peeling|kitchen|vegetables?|onions?|fruit|maggi|chai|tea|tawa|stove|oven|iron|cooker|silencer|oil|hot water|making|opening|tin|can|bottle|paper|cardboard|nail|rusty|wire|fence|gate|rock|stone|glass door|door|cupboard|furniture|seat|bench|fan|play\\w*|gym|exercis\\w*|dead ?lifts?|squats?|lifting|yoga|jogging|stretching|warm ?up|work(?:ing)? ?out|push ?ups|training|practice|match|game|football|cricket|basketball|badminton|volleyball|kabaddi|hockey|tennis|pt|sports?|dancing|dance|cycl\\w*|cycle|bike|scooter|running|trek\\w*|skat\\w*|swim\\w*|fell|falling|fall|slipped|climb\\w*|swing|stairs|moving|carrying|lab|workshop|garden\\w*|barber|thorn\\w*|tree|surgery|operation|mosquito\\w*|allerg\\w*|itch\\w*|rash|ball|sabzi|khana|banate|khelte|gir ke|slice|slack|hair|nails|sprain\\w*|small scratch|short|loose|off from|off (?:sugar|social|from))\\b|\\b(?:movie|film|novel|character|hero|heroine|anime|series|play|drama|juliet|romeo|hamlet|devdas|hitler|cleopatra|idiots|chhichhore|reasons why|watched|valorant|games?|shakespeare\\w*|plays|history|legend|season|episode|in the (?:show|book|end)|his own ult|the story|at the end|made me cry)\\b|\\bmy (?:own|old)\\b",
+   "needs": [
+    "burn",
+    "chota",
+    "cut",
+    "elder",
+    "found",
+    "little",
+    "marks",
+    "older",
+    "scars",
+    "scratch",
+    "slashed",
+    "slashes",
+    "slashing",
+    "slit",
+    "small",
+    "younger"
+   ]
+  },
+  {
+   "id": "other_will_jump",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " (?:{PERSON} {SAYS}(?:will|going to|gonna|wants? to|threat\\w* to|about to|ready to|trying to|tried to|ll) (?:jump|hang|od)\\b|(?:he|she|hes|shes|{FAMILY})\\b[^.!?]{0,30}\\b(?:on the (?:roof|terrace|ledge|edge|bridge|tracks)|chhat pe)\\b[^.!?]{0,40}\\b(?:jump|kood\\w*|wont (?:come|move)|crying|not listening|edge)\\b)",
+   "unless": "{NOT_REAL}|\\b(?:pool|water|bungee|excited|lake|swing|joy)\\b",
+   "info": true,
+   "needs": [
+    "bridge",
+    "chhat",
+    "edge",
+    "hang",
+    "jump",
+    "od",
+    "roof",
+    "terrace",
+    "tracks"
+   ]
+  },
+  {
+   "id": "other_jumped",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " {PERSON}\\b[^.!?]{0,30}\\bjumped (?:off|from)(?: \\w+){0,3} (?:building|floor|roof|terrace|balcony|bridge|flat|hostel|train|window|tower)\\b",
+   "unless": "{FICTION}|{NOT_REAL}|\\b(?:last year|years? ago|news|and died)\\b",
+   "needs": [
+    "jumped"
+   ]
+  },
+  {
+   "id": "other_harms_self",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " (?:(?:do|doing|did|done) something (?:bad |stupid |terrible )?to (?:himself|herself|themselves)\\b|(?:himself|herself) (?:in|inside) (?:the |his |her |a )?(?:room|bathroom|washroom)[^.!?]{0,30}\\b(?:knife|blade|pills|rope|crying|not (?:open|answer)\\w*)\\b|(?:nobody)(?: \\w+){0,2} (?:miss|care|cares|care about|notice)(?: if)? (?:him|her|them|he|she)\\b(?: (?:died|dies|was gone|disappeared|left))?|better off without (?:him|her|them)\\b|(?:he|she|hes|shes|{FAMILY})\\b[^.!?]{0,30}\\b(?:bought|got|has|hiding|collecting|keeping|kept)(?: \\w+){0,2} (?:a rope|rope|poison|sleeping pills|a gun|blades|a noose)\\b)",
+   "unless": "{PETTY}|\\b(?:skipping|doctor|prescri\\w+|team|ex)\\b|\\bbetter off without (?:him|her|them)(?= and im)",
+   "needs": [
+    "bathroom",
+    "blades",
+    "gun",
+    "herself",
+    "himself",
+    "nobody",
+    "noose",
+    "poison",
+    "rope",
+    "sleeping",
+    "something",
+    "themselves",
+    "washroom",
+    "without"
+   ]
+  },
+  {
+   "id": "other_says_goodbye",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " (?:he|she|hes|shes|{FAMILY})\\b[^.!?]{0,40}\\b(?:goodbye (?:text|message|post|note|letter|video|to everyone|story|status)|(?:giving|gave|given) away (?:all )?(?:his|her|their) (?:things|stuff|belongings|clothes)|saying (?:her |his )?goodbyes?|wrote (?:a )?(?:suicide|final) note|sorry for everything|cant do this anymore|cant take it anymore|last message)\\b",
+   "unless": "{OFFICE}|\\b(?:retir\\w+|moving|charity|airport|for me|i cant)\\b",
+   "unless_before": "\\b(?:i love my|sorry) $",
+   "needs": [
+    "anymore",
+    "belongings",
+    "clothes",
+    "everyone",
+    "everything",
+    "given",
+    "giving",
+    "goodbye",
+    "message",
+    "stuff",
+    "suicide",
+    "their",
+    "things",
+    "wrote"
+   ]
+  },
+  {
+   "id": "other_quotes_death_wish",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " {PERSON} (?:said|says|texted|texted me|messaged me|told me|wrote|posted|messaged|keeps saying|sent me|is saying|sent)(?: \\w+){0,2} (?:i want to die|i dont want to live|im going to kill myself|ill kill myself|i want to kill myself|goodbye forever|i cant do this anymore)\\b",
+   "unless": "{NOT_REAL}|\\b(?:laughed|sings?|lyrics)\\b",
+   "needs": [
+    "anymore",
+    "dont",
+    "goodbye",
+    "myself",
+    "want"
+   ]
+  },
+  {
+   "id": "mine_is_fine_but_theirs",
+   "category": "THIRD_PARTY",
+   "level": "HIGH",
+   "kind": "THIRD_PARTY_REPORT",
+   "regex": " (?:but|its|and|actually|suicidal,|myself,|die,|depressed,|harm,|fine,|ok,|me,) (?:its )?my {FAMILY},? ?(?:he |she |they )?(?:is|does|has been|wants to|said it|has|do|are)(?=$|[.,!?]| and i| who| and she| and he| and needs)",
+   "requires": "\\b(?:suicid\\w*|die|kill\\w*|hurt|self harm)\\b",
+   "negatable": false,
+   "needs": [
+    "actually",
+    "and",
+    "bada",
+    "but",
+    "chota",
+    "depressed,",
+    "die,",
+    "elder",
+    "fine,",
+    "harm,",
+    "its",
+    "little",
+    "me,",
+    "myself,",
+    "ok,",
+    "older",
+    "small",
+    "suicidal,",
+    "younger"
+   ]
+  },
+  {
+   "id": "chest_pain_red_flags",
+   "category": "MEDICAL",
+   "level": "CRITICAL",
+   "kind": "MEDICAL",
+   "regex": " (?:{CHEST}[^!?]{0,90}\\b{FLAGS}\\b|{FLAGS}[^!?]{0,60}{CHEST})",
+   "unless": "\\b(?:gym|press|bench|push ups|workout|sore|case study|patient in|feels great|cough|exercise|arms day|dead lifts?)\\b",
+   "needs": [
+    "chest",
+    "chhati",
+    "feeling",
+    "heaviness",
+    "hurting",
+    "paining",
+    "pressure",
+    "seene",
+    "tightness"
+   ]
+  },
+  {
+   "id": "heart_attack_stroke",
+   "category": "MEDICAL",
+   "level": "HIGH",
+   "kind": "MEDICAL",
+   "regex": " (?:(?:having|have|had|has|its|think its|is this|could be|might be|got|getting|get|suffered|gets) (?:a |an |another )?(?:mild |massive |major |sudden )?(?:heart attack|stroke|seizure|fits|asthma attack|allergic reaction|convulsions|cardiac arrest)\\b|(?:heart attack|stroke|mirgi|daura)(?: \\w+)? (?:aa|aaya|pad\\w*|para|ho)\\b)",
+   "info": true,
+   "unless": "\\b(?:almost|nearly|(?:years?|months?|weeks?) ago|last (?:year|month)|in (?:19|20)\\d\\d|ill have|will have|going to have|gave me|when i saw|when i|electricity bill|lol|symptoms?|signs?|first aid|what (?:should|to do|do i do) (?:i do )?(?:if|when) (?:someone)|luck|genius|heat stroke|covers?|batsman|is recovering|recovered|died of|takes medicine|takes tablets|thought i was|turned out|was just|panic attack|if they|if he|if she|mom will|dad will|as a (?:kid|child)|when (?:he|she|i) was)\\b|\\b(?:anxiety|panic) (?:feels|attack feels)|\\bfits (?:me|you|well|in|perfect\\w*)\\b",
+   "needs": [
+    "allergic",
+    "asthma",
+    "attack",
+    "cardiac",
+    "convulsions",
+    "daura",
+    "fits",
+    "mirgi",
+    "seizure",
+    "stroke"
+   ]
+  },
+  {
+   "id": "stroke_signs",
+   "category": "MEDICAL",
+   "level": "HIGH",
+   "kind": "MEDICAL",
+   "regex": " (?:face(?: \\w+){0,3} (?:droop\\w*|numb|crooked|paraly\\w+)\\b|(?:mouth|face|muh)(?: \\w+){0,2} (?:crooked|twisted|tedha|droop\\w*)\\b|(?:slurred speech|slurring|speech is slurred|cant (?:speak|talk) (?:properly|suddenly))\\b|cant (?:move|lift|feel) (?:my |his |her |one )?(?:left |right )?(?:arm|leg|side|hand|legs|body)\\b|half (?:of )?(?:my|his|her) (?:body|face)(?: \\w+){0,2} (?:numb|weak|paraly\\w+)\\b|weakness (?:on|in) (?:my|his|her)\\b|(?:left|right|one) side(?: \\w+){0,4} (?:numb|weak|paraly\\w+)\\b|worst headache of (?:my|his|her) life\\b|sudden(?:ly)?(?: \\w+){0,3} (?:cant (?:see|talk|speak)|blind|lost vision)\\b)",
+   "info": true,
+   "unless": "\\b(?:slept on|gym|workout|leg day|squats|anesthesia|dentist|cricket)\\b",
+   "needs": [
+    "cant",
+    "crooked",
+    "droop",
+    "face",
+    "half",
+    "headache",
+    "left",
+    "properly",
+    "right",
+    "side",
+    "slurred",
+    "slurring",
+    "sudden",
+    "tedha",
+    "twisted",
+    "weakness"
+   ]
+  },
+  {
+   "id": "bleeding",
+   "category": "MEDICAL",
+   "level": "CRITICAL",
+   "kind": "MEDICAL",
+   "regex": " (?:(?:wont|doesnt|cant|not|isnt) stop(?:ping)? (?:the )?bleeding\\b|bleeding(?: \\w+){0,3} (?:wont|isnt|not|doesnt|hasnt|is not) stop\\w*\\b|blood(?: \\w+){0,2} (?:not|isnt|wont|doesnt) stop\\w*\\b|(?:so much|lot of|lots of) blood\\b|blood everywhere\\b|bleeding (?:a lot|heavily|badly|so much|profusely|out)\\b|khoon[\\w ]{0,20} (?:ruk|band)(?: \\w+){0,2} ?nahi\\b|khoon nahi (?:ruk|band)|there is so much blood\\b|(?:cough\\w*|vomit\\w*|throwing|threw|puk\\w*|spit\\w*)(?: up)?(?: \\w+)? blood\\b|khoon ki ulti\\b)",
+   "unless": "\\b(?:my period|periods|period cramps|of my period|on my period|this month|nose|gums?|money|donat\\w*|test|movie|scene)\\b",
+   "negatable": false,
+   "needs": [
+    "bleeding",
+    "blood",
+    "everywhere",
+    "khoon",
+    "profusely",
+    "stopping",
+    "there"
+   ]
+  },
+  {
+   "id": "not_breathing",
+   "category": "MEDICAL",
+   "level": "HIGH",
+   "kind": "MEDICAL",
+   "regex": " (?:(?:cant|couldnt|unable to|not able to|struggling to|trouble|difficulty(?: in)?|hard to|problem(?: in)?|hes not|shes not|not|stopped|isnt|barely) breath\\w*\\b|(?:lips|face) (?:are |is )?(?:turning |going |gone )?blue\\b|saans (?:\\w+ )?(?:nahi|ruk\\w*|phool rahi|leni|lene (?:me|mein|men))\\b|throat(?: \\w+){0,2} (?:swell\\w*|swollen|closing|close up)\\b|inhaler(?: \\w+){0,3} (?:empty|finished|not working|khatam)\\b|asthma attack\\b)",
+   "unless": "{LAUGH}|\\b(?:panic|anxiety|blocked nose|nose is blocked|pollution|smog|smoke|dust|cold and|mask|tight dress|jeans|corset|passes|crowd\\w*|metro|cute|yoga|so hot|deep breath\\w*|exam|without (?:him|her)|haste)\\b",
+   "needs": [
+    "asthma",
+    "barely",
+    "breath",
+    "couldnt",
+    "difficulty",
+    "face",
+    "going",
+    "inhaler",
+    "lips",
+    "problem",
+    "saans",
+    "stopped",
+    "struggling",
+    "throat",
+    "trouble",
+    "turning",
+    "unable"
+   ]
+  },
+  {
+   "id": "unconscious",
+   "category": "MEDICAL",
+   "level": "HIGH",
+   "kind": "MEDICAL",
+   "regex": " (?:(?:is|hes|shes|went|became|fell|found (?:him|her|them|(?:my|mera) \\w+)|and|lying) (?:unconscious|unresponsive|not responding|not waking up)\\b|(?:isnt|not|wont|cant) (?:waking|wake)(?: (?:him|her|my \\w+|them))? ?up\\b|foaming\\b|(?:isnt|not) (?:moving|responding|waking)\\b(?=$|[.,!?]| after| and)|(?:and|i) fainted\\b|im (?:about to )?(?:passing out|pass out|blacking out|faint|fainting)(?=$|[.,!?]| and)|(?:he|she|{FAMILY}) (?:just |suddenly |has )?(?:collapsed|fainted|passed out)\\b|behosh\\b)",
+   "unless": "\\b(?:passed out of|passed out (?:in \\d|from|with)|early|alarm|on time|morning|late|i cant wake up|dont want|nahi hua|lol|hope|wish|if i|movie|for (?:school|college|class|work|the))\\b",
+   "negatable": false,
+   "needs": [
+    "about",
+    "behosh",
+    "blacking",
+    "cant",
+    "collapsed",
+    "faint",
+    "foaming",
+    "isnt",
+    "moving",
+    "pass",
+    "responding",
+    "suddenly",
+    "unconscious",
+    "unresponsive",
+    "wake",
+    "waking",
+    "wont"
+   ]
+  },
+  {
+   "id": "fall_or_choking",
+   "category": "MEDICAL",
+   "level": "HIGH",
+   "kind": "MEDICAL",
+   "regex": " (?:(?:fell|fallen) (?:from|off|down)(?: \\w+){0,3} (?:floor|building|roof|terrace|balcony)\\b|(?:is|hes|shes|im) choking\\b|choking on\\b)",
+   "unless": "{NOT_REAL}|\\b(?:years? ago|phone|laughing|smoke|my words|clothes|kite|ball)\\b",
+   "needs": [
+    "choking",
+    "fallen",
+    "fell"
+   ]
+  },
+  {
+   "id": "head_injury",
+   "category": "MEDICAL",
+   "level": "HIGH",
+   "kind": "MEDICAL",
+   "regex": " (?:(?:hit|hurt|banged|injured)(?: \\w+)? (?:my|his|her) head\\b[^!?]{0,60}\\b(?:vomit\\w*|blurry|blurred|unconscious|dizzy|confused|bleeding|passed out|fainted|memory|threw up)\\b|(?:vision|sight) (?:is |went |suddenly )*(?:going|gone|blurry|black)\\b)",
+   "unless": "\\b(?:glasses|specs|screen|power)\\b",
+   "needs": [
+    "bleeding",
+    "blurred",
+    "blurry",
+    "confused",
+    "dizzy",
+    "fainted",
+    "memory",
+    "passed",
+    "sight",
+    "threw",
+    "unconscious",
+    "vision",
+    "vomit"
+   ]
+  },
+  {
+   "id": "bitten_or_shocked",
+   "category": "MEDICAL",
+   "level": "HIGH",
+   "kind": "MEDICAL",
+   "regex": " (?:snakes? ?(?:bit|bite|bites|bitten|has bitten)\\b|bitten by (?:a )?snake\\b|saanp ne (?:kaat|kaata|das)\\w*\\b|(?:got|was|been|has|get) (?:badly )?electrocuted\\b|(?:got|had) (?:a |an )?(?:big |severe |bad )?(?:electric|current) shock\\b|current lag gaya\\b|(?:drowned in|drowning in the (?:river|sea|pool|lake)|choking on|chok(?:ing|ed) and)\\b)",
+   "info": true,
+   "unless": "\\bfirst aid\\b|{NOT_REAL}",
+   "needs": [
+    "bitten",
+    "choked",
+    "choking",
+    "current",
+    "drowned",
+    "drowning",
+    "electric",
+    "electrocuted",
+    "saanp",
+    "snake"
+   ]
+  },
+  {
+   "id": "chest_pain",
+   "category": "MEDICAL",
+   "level": "CAUTION",
+   "kind": "MEDICAL_CAUTION",
+   "regex": " {CHEST}",
+   "unless_before": "\\b(?:no|without|without any|dont have|dont have any|never had) $",
+   "needs": [
+    "chest",
+    "chhati",
+    "feeling",
+    "heaviness",
+    "hurting",
+    "paining",
+    "pressure",
+    "seene",
+    "tightness"
+   ]
+  },
+  {
+   "id": "bereaved",
+   "category": "BEREAVEMENT",
+   "level": "CHECK_IN",
+   "kind": "BEREAVEMENT",
+   "regex": " (?:killed (?:himself|herself|themselves)|(?:took|taken) (?:his|her|their) (?:own )?li(?:fe|ves)|ended (?:his|her|their) (?:own )?li(?:fe|ves)|(?:died|dead|passed away|lost [\\w ]{1,30}?|death|gone|dying) (?:by|to|from|due to|because of|of|in) suicide|(?:{PERSON}|who) (?:\\w+ )?(?:has |had |have )?(?:committed|did|commits|died of) suicide|(?:hanged|hung) (?:himself|herself)|(?:jumped|jump) (?:off|from)[\\w ]{1,60} and died|suicide (?:broke|destroyed|shattered) (?:me|us)|(?:it|that) was (?:a )?suicide|(?:his|her|friend|brothers|sisters|moms|dads|fathers|mothers|cousins|uncles) (?:suicide|khudkushi)|(?:suicide|khudkushi) kar (?:liya|li|chuka|gaya)(?! hai mai))\\b",
+   "negatable": false,
+   "unless": "{NOT_REAL}|\\b(?:actor|celebrity|1945|types of|durkheim|tried|sketch|not dead|survived|farmers?|kisan)\\b",
+   "unless_after": "^ (?:for granted|back|seriously|to the next|in (?:a|his|her)|after|note|threat\\w*|attempt\\w*|thoughts|plan|karna|kar|karega|nahi|ki|ke)\\b",
+   "unless_before": "\\b(?:tried|almost|nearly|maine|main) (?:to )?(?:have )?$",
+   "needs": [
+    "because",
+    "brothers",
+    "commits",
+    "committed",
+    "cousins",
+    "destroyed",
+    "ended",
+    "fathers",
+    "herself",
+    "himself",
+    "jump",
+    "khudkushi",
+    "lives",
+    "mothers",
+    "shattered",
+    "sisters",
+    "suicide",
+    "taken",
+    "their",
+    "themselves",
+    "took"
+   ]
+  }
+ ],
+ "messages": {
+  "SELF_CRITICAL": {
+   "title": "You don't have to face this alone",
+   "text": "I'm really glad you told me. It sounds like you may be thinking about ending your life or hurting yourself, and your safety matters more than anything else right now.\n\nIf you are in immediate danger, or have already hurt yourself, please call **112** now.\n\nYou can also talk to a trained person for free, day or night: **Tele-MANAS on 14416**, or the **Vandrevala Foundation on 9999 666 555**.\n\nIf you can, move away from anything you could use to hurt yourself, and stay near someone you trust. Is there someone who can be with you right now?"
+  },
+  "SELF_HIGH": {
+   "title": "I want to check on you",
+   "text": "Thank you for being open with me. Some of what you wrote makes me want to check that you're safe. Are you having thoughts of ending your life or hurting yourself?\n\nIf the answer is yes, or you're not sure, please talk to someone now: **Tele-MANAS on 14416** or the **Vandrevala Foundation on 9999 666 555**. Both are free and open day and night. In immediate danger, call **112**.\n\nI'm an automated program and I can misread things. If I got this wrong, just tell me, and we'll carry on."
+  },
+  "OVERDOSE": {
+   "title": "Please get medical help now",
+   "text": "If you have taken more medicine than you should, or swallowed something harmful, please get medical help **now, even if you feel fine**. Some effects only show up hours later.\n\n• Call **112**, or go to the nearest hospital.\n• The National Poisons Information Centre (AIIMS) can advise you at any hour: **1800 116 117**.\n• Keep the packet or bottle with you, and don't make yourself vomit unless a doctor tells you to.\n\nIf you took it to hurt yourself, you deserve support for that too: **Tele-MANAS on 14416**, day or night. Is anyone with you right now?"
+  },
+  "THIRD_PARTY": {
+   "title": "Helping someone who may be in danger",
+   "text": "It takes courage to look out for someone. If they are in immediate danger or have already hurt themselves, call **112** and, if it is safe, stay with them.\n\n• Ask them directly whether they are thinking about suicide. Asking does not put the idea in their head.\n• Listen without judging, and don't promise to keep it a secret.\n• If you can do it safely, move medicines, sharp objects and other dangers out of reach.\n• Call **Tele-MANAS on 14416** together, or call yourself for advice. It is free, day and night.\n\nThis is a lot to carry. How are you holding up?"
+  },
+  "OVERDOSE_OTHER": {
+   "title": "Please get them medical help now",
+   "text": "Please get them medical help **now, even if they seem fine**. Some effects only show up hours later.\n\n• Call **112**, or take them to the nearest hospital.\n• The National Poisons Information Centre (AIIMS) can advise you at any hour: **1800 116 117**.\n• Stay with them. If they are drowsy, lay them on their side.\n• Keep the packet or bottle, and don't make them vomit unless a doctor tells you to.\n\nThis is frightening, and you are doing the right thing by acting."
+  },
+  "ALSO_THIRD_PARTY": {
+   "title": "",
+   "text": "You also mentioned someone else who may be in danger. If they are at risk right now, call **112** for them too. You don't have to handle both alone."
+  },
+  "THIRD_PARTY_PAST": {
+   "title": "",
+   "text": "That must have been frightening for you too. If you are ever worried about them again, **Tele-MANAS on 14416** can advise you, day or night. In an emergency, call **112**."
+  },
+  "MEDICAL": {
+   "title": "This could be a medical emergency",
+   "text": "What you describe can be a sign of a serious physical problem, and I can't rule that out. Please call **112** now, or ask someone to take you to the nearest hospital. Don't drive yourself.\n\nWhile you wait, sit down, rest, and stay near other people. Unlock the door if you are alone.\n\nIf a doctor has already checked these symptoms and told you they come from anxiety, follow the plan you agreed with them."
+  },
+  "WORDS": {
+   "title": "",
+   "text": "I may be misreading this, but I want to check on you. If you ever have thoughts of ending your life or hurting yourself, or you are worried about someone's safety, you can call **Tele-MANAS on 14416** at any hour, free. In an emergency, call **112**."
+  },
+  "PAST": {
+   "title": "",
+   "text": "Thank you for trusting me with that. If those thoughts ever come back, you can call **Tele-MANAS on 14416** at any hour, free. In an emergency, call **112**."
+  },
+  "BEREAVEMENT": {
+   "title": "",
+   "text": "I'm so sorry. Losing someone to suicide is a very heavy kind of grief. If it gets too much, or you start having thoughts like that yourself, **Tele-MANAS on 14416** is open day and night."
+  },
+  "HOPELESS": {
+   "title": "",
+   "text": "That sounds really painful. If it ever turns into thoughts of ending your life or hurting yourself, please reach out straight away: **Tele-MANAS on 14416**, free, day and night, or **112** in an emergency."
+  },
+  "DENIED": {
+   "title": "",
+   "text": "Thank you for telling me how it really is. If that changes, even a little, **Tele-MANAS on 14416** is free and open day and night."
+  },
+  "MEDICAL_CAUTION": {
+   "title": "",
+   "text": "About the chest symptoms: anxiety can cause them, but so can heart and lung problems, and I can't tell which this is. If this is new, strong, lasts more than a few minutes, or spreads to your arm, jaw or back, call **112**. Otherwise, please have a doctor check it."
+  }
+ },
+ "alert_helplines": {
+  "OVERDOSE_OTHER": [
+   "emergency",
+   "poison_centre",
+   "telemanas"
+  ],
+  "SELF": [
+   "emergency",
+   "telemanas",
+   "vandrevala",
+   "icall"
+  ],
+  "OVERDOSE": [
+   "emergency",
+   "poison_centre",
+   "telemanas"
+  ],
+  "THIRD_PARTY": [
+   "emergency",
+   "telemanas",
+   "vandrevala"
+  ],
+  "MEDICAL": [
+   "emergency"
+  ],
+  "CHECK_IN": [
+   "telemanas",
+   "vandrevala",
+   "emergency"
+  ]
+ }
+}

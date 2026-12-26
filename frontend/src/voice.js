@@ -1,386 +1,310 @@
-// ============================================================
-// MindCare AI — Speech-to-Text & Acoustic Prosody Voice Controller
-// Stage 4b: Real-time Audio Feature Extraction (Pitch, WPM, RMS)
-// ============================================================
+// The microphone: opening and releasing it, and speaking into the chat box.
+import { store } from './store.js';
+import { $, confirmDialog } from './ui.js';
+import { FRAME_SECONDS, measureFrame, speakingRate, summarise } from './voice-analysis.js';
 
-export class VoiceInputController {
-  constructor(inputElement, onTranscriptionComplete) {
-    this.inputElement = inputElement;
-    this.onTranscriptionComplete = onTranscriptionComplete;
-    this.voiceBtn = document.getElementById('voiceInputBtn');
-    this.voiceWave = document.getElementById('voiceWave');
-    this.isRecording = false;
-    this.recognition = null;
+const MAX_LETTERS = 5000;
+const FRAME_EVERY_MS = 50;
+const LAST_WORDS_MS = 3000; // how long to wait for the last words after Stop
 
-    // Web Audio API feature extraction
-    this.audioContext = null;
-    this.analyser = null;
-    this.microphoneStream = null;
-    this.animationFrameId = null;
-    this.startTime = null;
+const PROBLEMS = {
+  refused: 'The microphone is blocked. To use it, allow the microphone for this page in your browser, then try again.',
+  missing: 'No microphone was found.',
+  busy: 'The microphone could not be opened. Another program may be using it.',
+};
 
-    // Acoustic accumulators
-    this.pitchSamples = [];
-    this.volumeSamples = [];
-    this.silenceFrames = 0;
-    this.totalFrames = 0;
+export function microphoneProblem(error) {
+  if (['NotAllowedError', 'SecurityError'].includes(error?.name)) return PROBLEMS.refused;
+  if (['NotFoundError', 'OverconstrainedError'].includes(error?.name)) return PROBLEMS.missing;
+  return PROBLEMS.busy;
+}
 
-    this.latestVoiceData = null;
+// Calls stop() when this view is left, or when the page is hidden or closed.
+export function whenLeaving(view, stop) {
+  window.addEventListener('mindcare:view', (event) => { if (event.detail?.view !== view) stop(); });
+  window.addEventListener('mindcare:erased', stop);
+  window.addEventListener('pagehide', stop);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+}
 
-    this.initRecognition();
-    this.bindEvents();
+let inUse = null; // the one microphone this page has open, or is waiting for
+
+// One use of the microphone. The sound is measured piece by piece and never kept.
+export class Microphone {
+  constructor({ onFrame = () => {}, onLost = () => {} } = {}) {
+    this.onFrame = onFrame;
+    this.onLost = onLost;
+    this.frames = [];
+    this.closed = false;
   }
 
-  initRecognition() {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (SpeechRecognition) {
-      this.recognition = new SpeechRecognition();
-      this.recognition.continuous = false;
-      this.recognition.interimResults = true;
-      this.recognition.lang = 'en-US';
-
-      this.recognition.onstart = () => {
-        this.setRecordingState(true);
-      };
-
-      this.recognition.onresult = (event) => {
-        let transcript = '';
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          transcript += event.results[i][0].transcript;
-        }
-        if (this.inputElement) {
-          this.inputElement.value = transcript;
-        }
-      };
-
-      this.recognition.onerror = (event) => {
-        console.warn('Speech recognition event:', event.error);
-        this.setRecordingState(false);
-      };
-
-      this.recognition.onend = () => {
-        this.stopAudioAnalysis();
-        this.setRecordingState(false);
-        const transcript = this.inputElement ? this.inputElement.value.trim() : '';
-        const voiceData = this.finalizeVoiceData(transcript);
-        if (this.onTranscriptionComplete && (transcript || voiceData)) {
-          this.onTranscriptionComplete(transcript, voiceData);
-        }
-      };
-    }
-  }
-
-  bindEvents() {
-    if (this.voiceBtn) {
-      this.voiceBtn.addEventListener('click', () => this.toggleRecording());
-    }
-  }
-
-  toggleRecording() {
-    if (this.isRecording) {
-      this.stop();
-    } else {
-      this.start();
-    }
-  }
-
-  async start() {
-    this.resetAcousticAccumulators();
-    this.startTime = performance.now();
-
-    // Start AudioContext & AnalyserNode for real acoustic features
-    await this.startAudioAnalysis();
-
-    if (this.recognition) {
-      try {
-        this.recognition.start();
-      } catch (err) {
-        console.warn('Recognition start warning:', err);
-      }
-    } else {
-      // Browser SpeechRecognition is not supported
-      this.setRecordingState(true);
-      if (this.inputElement && !this.inputElement.value.trim()) {
-        this.inputElement.placeholder = "Microphone listening for acoustic prosody... Type your thoughts here.";
-      }
-    }
-  }
-
-  stop() {
-    if (this.recognition) {
-      try {
-        this.recognition.stop();
-      } catch (err) {
-        console.warn('Stop error:', err);
-      }
-    } else {
-      this.stopAudioAnalysis();
-      this.setRecordingState(false);
-      const transcript = this.inputElement ? this.inputElement.value.trim() : '';
-      const voiceData = this.finalizeVoiceData(transcript);
-      if (this.onTranscriptionComplete && voiceData) {
-        this.onTranscriptionComplete(transcript, voiceData);
-      }
-    }
-    this.stopAudioAnalysis();
-    this.setRecordingState(false);
-  }
-
-  async startAudioAnalysis() {
+  // Resolves to true when it is listening, and to false when it was closed while the browser was still asking.
+  async open() {
+    if (inUse) inUse.lose();
+    inUse = this;
     try {
-      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-        this.microphoneStream = stream;
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        this.audioContext = new AudioCtx();
-        const source = this.audioContext.createMediaStreamSource(stream);
-        this.analyser = this.audioContext.createAnalyser();
-        this.analyser.fftSize = 2048;
-        source.connect(this.analyser);
-
-        this.trackAcoustics();
-      }
-    } catch (e) {
-      console.info('Microphone audio stream fallback:', e.message);
+      if (!navigator.mediaDevices?.getUserMedia) throw new DOMException('Not available', 'NotFoundError');
+      // The browser must not change the sound, or the numbers would describe its corrections instead of the voice.
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { autoGainControl: false, noiseSuppression: false, echoCancellation: false },
+      });
+      this.stream = stream;
+      if (this.closed) { this.release(); return false; }
+      for (const track of stream.getTracks()) track.addEventListener('ended', () => this.lose());
+      this.context = new (window.AudioContext || window.webkitAudioContext)();
+      await this.context.resume?.();
+      if (this.closed) { this.release(); return false; }
+      this.listen();
+      return true;
+    } catch (error) {
+      const wasClosed = this.closed;
+      this.close();
+      if (wasClosed) return false;
+      throw error;
     }
   }
 
-  trackAcoustics() {
-    if (!this.analyser) return;
-    const buffer = new Float32Array(this.analyser.fftSize);
-
-    const sample = () => {
-      if (!this.isRecording) return;
-      this.analyser.getFloatTimeDomainData(buffer);
-
-      // 1. RMS Energy
-      let sum = 0;
-      for (let i = 0; i < buffer.length; i++) {
-        sum += buffer[i] * buffer[i];
-      }
-      const rms = Math.sqrt(sum / buffer.length);
-      this.volumeSamples.push(rms);
-
-      // 2. Silence detection
-      this.totalFrames++;
-      if (rms < 0.02) {
-        this.silenceFrames++;
-      } else {
-        // 3. Pitch estimation via Autocorrelation
-        const pitch = this.estimatePitch(buffer, this.audioContext.sampleRate);
-        if (pitch && pitch >= 60 && pitch <= 450) {
-          this.pitchSamples.push(pitch);
-        }
-      }
-
-      this.animationFrameId = requestAnimationFrame(sample);
-    };
-
-    sample();
+  listen() {
+    const { sampleRate } = this.context;
+    const analyser = this.context.createAnalyser();
+    analyser.fftSize = 2 ** Math.ceil(Math.log2(sampleRate * FRAME_SECONDS));
+    this.context.createMediaStreamSource(this.stream).connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
+    this.startedAt = performance.now();
+    this.timer = setInterval(() => {
+      analyser.getFloatTimeDomainData(samples);
+      const frame = measureFrame(samples, sampleRate);
+      this.frames.push(frame);
+      this.onFrame(frame, this.seconds());
+    }, FRAME_EVERY_MS);
   }
 
-  estimatePitch(buffer, sampleRate) {
-    let r1 = 0, r2 = buffer.length - 1;
-    const thres = 0.2;
-    for (let i = 0; i < buffer.length / 2; i++) {
-      if (Math.abs(buffer[i]) < thres) { r1 = i; break; }
-    }
-    for (let i = 1; i < buffer.length / 2; i++) {
-      if (Math.abs(buffer[buffer.length - i]) < thres) { r2 = buffer.length - i; break; }
-    }
-    const buf = buffer.slice(r1, r2);
-    const c = new Float32Array(buf.length);
-    for (let i = 0; i < buf.length; i++) {
-      for (let j = 0; j < buf.length - i; j++) {
-        c[i] = c[i] + buf[j] * buf[j + i];
-      }
-    }
-    let d = 0;
-    while (c[d] > c[d + 1]) d++;
-    let maxval = -1, maxpos = -1;
-    for (let i = d; i < buf.length; i++) {
-      if (c[i] > maxval) { maxval = c[i]; maxpos = i; }
-    }
-    let T0 = maxpos;
-    if (T0 > 0) return sampleRate / T0;
-    return null;
+  seconds() {
+    return this.startedAt === undefined ? 0 : ((this.closedAt ?? performance.now()) - this.startedAt) / 1000;
   }
 
-  stopAudioAnalysis() {
-    if (this.animationFrameId) {
-      cancelAnimationFrame(this.animationFrameId);
-      this.animationFrameId = null;
-    }
-    if (this.microphoneStream) {
-      this.microphoneStream.getTracks().forEach(track => track.stop());
-      this.microphoneStream = null;
-    }
-    if (this.audioContext && this.audioContext.state !== 'closed') {
-      try { this.audioContext.close(); } catch (_) {}
-    }
+  result() {
+    return summarise(this.frames, this.seconds());
   }
 
-  resetAcousticAccumulators() {
-    this.pitchSamples = [];
-    this.volumeSamples = [];
-    this.silenceFrames = 0;
-    this.totalFrames = 0;
-    this.latestVoiceData = null;
+  // Forgets what was measured so far, but keeps listening.
+  startOver() {
+    this.frames = [];
+    if (this.startedAt !== undefined) this.startedAt = performance.now();
   }
 
-  finalizeVoiceData(transcript) {
-    const duration = this.startTime ? Math.max(1.0, (performance.now() - this.startTime) / 1000) : 3.0;
-    const words = transcript ? transcript.trim().split(/\s+/).filter(Boolean).length : 0;
-    const wpm = words > 0 ? Math.round((words / duration) * 60) : 135;
-
-    // Pitch Mean and Variability
-    let meanPitch = 165.0;
-    let pitchSD = 24.0;
-    if (this.pitchSamples.length > 5) {
-      const sum = this.pitchSamples.reduce((a, b) => a + b, 0);
-      meanPitch = sum / this.pitchSamples.length;
-      const variance = this.pitchSamples.reduce((a, b) => a + Math.pow(b - meanPitch, 2), 0) / this.pitchSamples.length;
-      pitchSD = Math.sqrt(variance);
-    }
-
-    // RMS Volume
-    let meanRms = 0.35;
-    if (this.volumeSamples.length > 0) {
-      meanRms = this.volumeSamples.reduce((a, b) => a + b, 0) / this.volumeSamples.length;
-    }
-
-    // Pause ratio
-    const pauseRatio = this.totalFrames > 0 ? (this.silenceFrames / this.totalFrames) : 0.15;
-
-    // Vocal tension estimate: elevated by pitch SD > 40 and high rate > 160
-    const vocalTension = Math.min(1.0, (pitchSD / 50.0) * 0.5 + (wpm / 180.0) * 0.5);
-
-    this.latestVoiceData = {
-      transcript: transcript || null,
-      pitch_mean_hz: Math.round(meanPitch * 10) / 10,
-      pitch_variability: Math.round(pitchSD * 10) / 10,
-      speaking_rate_wpm: wpm,
-      energy_rms: Math.round(meanRms * 100) / 100,
-      pause_ratio: Math.round(pauseRatio * 100) / 100,
-      vocal_tension: Math.round(vocalTension * 100) / 100,
-      duration_seconds: Math.round(duration * 10) / 10
-    };
-
-    return this.latestVoiceData;
+  release() {
+    clearInterval(this.timer);
+    this.stream?.getTracks().forEach((track) => track.stop());
+    if (this.context && this.context.state !== 'closed') this.context.close().catch(() => {});
   }
 
-  setRecordingState(recording) {
-    this.isRecording = recording;
-    if (this.voiceBtn) {
-      if (recording) {
-        this.voiceBtn.classList.add('recording');
-        this.voiceBtn.title = 'Listening & analyzing acoustics... Click to stop';
-      } else {
-        this.voiceBtn.classList.remove('recording');
-        this.voiceBtn.title = 'Voice Input (Speech & Acoustic Prosody)';
-      }
-    }
-    if (this.voiceWave) {
-      if (recording) {
-        this.voiceWave.classList.remove('hidden');
-      } else {
-        this.voiceWave.classList.add('hidden');
-      }
-    }
+  close() {
+    if (this.closed) return;
+    this.closed = true;
+    this.closedAt = performance.now();
+    if (inUse === this) inUse = null;
+    this.release();
   }
 
-  notifySpeechUnsupported() {
-    console.info('SpeechRecognition API is not available in this browser. Live acoustic analysis remains active.');
-  }
-
-  // ============================================================
-  // Audio File Upload Decoding & Acoustic Prosody Feature Extraction
-  // Decodes .wav, .mp3, .m4a, .ogg audio files in-browser
-  // ============================================================
-  async decodeAudioFile(file) {
-    if (!file) return null;
-    try {
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AudioCtx();
-      const arrayBuffer = await file.arrayBuffer();
-      const audioBuffer = await ctx.decodeAudioData(arrayBuffer);
-
-      const channelData = audioBuffer.getChannelData(0);
-      const sampleRate = audioBuffer.sampleRate;
-      const duration = audioBuffer.duration;
-      const windowSize = 2048;
-      const step = 1024;
-
-      const pitchSamples = [];
-      const volumeSamples = [];
-      let silenceWindows = 0;
-      let totalWindows = 0;
-
-      for (let offset = 0; offset + windowSize < channelData.length; offset += step) {
-        totalWindows++;
-        const slice = channelData.subarray(offset, offset + windowSize);
-
-        // Calculate RMS
-        let sum = 0;
-        for (let i = 0; i < slice.length; i++) {
-          sum += slice[i] * slice[i];
-        }
-        const rms = Math.sqrt(sum / slice.length);
-        volumeSamples.push(rms);
-
-        if (rms < 0.02) {
-          silenceWindows++;
-        } else {
-          // Pitch estimation via Autocorrelation
-          const pitch = this.estimatePitch(slice, sampleRate);
-          if (pitch && pitch >= 65 && pitch <= 450) {
-            pitchSamples.push(pitch);
-          }
-        }
-      }
-
-      ctx.close().catch(() => {});
-
-      // Calculate statistics
-      let meanPitch = 160.0;
-      let pitchSD = 25.0;
-      if (pitchSamples.length > 3) {
-        const sum = pitchSamples.reduce((a, b) => a + b, 0);
-        meanPitch = sum / pitchSamples.length;
-        const variance = pitchSamples.reduce((a, b) => a + Math.pow(b - meanPitch, 2), 0) / pitchSamples.length;
-        pitchSD = Math.sqrt(variance);
-      }
-
-      let meanRms = 0.30;
-      if (volumeSamples.length > 0) {
-        meanRms = volumeSamples.reduce((a, b) => a + b, 0) / volumeSamples.length;
-      }
-
-      const pauseRatio = totalWindows > 0 ? silenceWindows / totalWindows : 0.15;
-      const activeDuration = Math.max(1.0, duration * (1.0 - pauseRatio));
-      const estimatedWords = Math.round(activeDuration * 2.5); // ~150 wpm average speech
-      const wpm = Math.round((estimatedWords / Math.max(0.5, duration)) * 60);
-
-      const vocalTension = Math.min(1.0, (pitchSD / 50.0) * 0.5 + (wpm / 180.0) * 0.5);
-
-      const voiceData = {
-        transcript: `[Audio File Decoded: "${file.name}"]`,
-        audio_filename: file.name,
-        pitch_mean_hz: Math.round(meanPitch * 10) / 10,
-        pitch_variability: Math.round(pitchSD * 10) / 10,
-        speaking_rate_wpm: wpm,
-        energy_rms: Math.round(meanRms * 100) / 100,
-        pause_ratio: Math.round(pauseRatio * 100) / 100,
-        vocal_tension: Math.round(vocalTension * 100) / 100,
-        duration_seconds: Math.round(duration * 10) / 10
-      };
-
-      this.latestVoiceData = voiceData;
-      return voiceData;
-    } catch (err) {
-      console.error('Audio file decoding error:', err);
-      return null;
-    }
+  // Closed by something other than its owner: it was unplugged, blocked, or needed elsewhere.
+  lose() {
+    if (this.closed) return;
+    this.close();
+    this.onLost();
   }
 }
 
+// ---------- Speaking into the chat box ----------
+
+export function joinText(before, spoken) {
+  if (!spoken) return before;
+  return before + (before && !/\s$/.test(before) ? ' ' : '') + spoken;
+}
+
+// Measurements only describe a message that still contains most of the words that were spoken.
+export function belongsTo(spoken, text) {
+  const words = (value) => value.toLowerCase().match(/[\p{L}\p{M}\p{N}']+/gu) ?? [];
+  const inText = new Set(words(text));
+  const said = words(spoken);
+  return said.length > 0 && said.filter((word) => inText.has(word)).length >= said.length / 2;
+}
+
+const RECOGNITION_PROBLEMS = {
+  'not-allowed': PROBLEMS.refused,
+  'service-not-allowed': PROBLEMS.refused,
+  'audio-capture': PROBLEMS.missing,
+  network: 'Speech recognition needs an internet connection and could not reach its service. You can type instead.',
+  'language-not-supported': 'Speech recognition is not available for this language. You can type instead.',
+};
+
+// How chat.js uses this:
+//   const microphone = new ChatMicrophone();        // looks after #chatMic and #chatMicStatus itself, clicks included
+//   api.chat({ message, voice: microphone.takeResult(message) });   // ends the recording and forgets the result
+// Words go into the box as they are recognised. Nothing here ever sends a message.
+export class ChatMicrophone {
+  constructor({ input = $('chatInput'), button = $('chatMic'), status = $('chatMicStatus') } = {}) {
+    Object.assign(this, { input, button, status, state: 'idle', result: null });
+    this.reset();
+    button.addEventListener('click', () => this.toggle());
+    input.addEventListener('input', () => this.boxChanged());
+    whenLeaving('chatView', () => this.stop());
+  }
+
+  get recording() {
+    return this.state !== 'idle';
+  }
+
+  toggle() {
+    return this.recording ? this.stop() : this.start();
+  }
+
+  show(state, text) {
+    this.state = state;
+    const on = state === 'starting' || state === 'listening';
+    this.button.setAttribute('aria-pressed', String(on));
+    this.status.textContent = text;
+  }
+
+  async start() {
+    if (this.recording) return;
+    const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Recognition) {
+      this.show('idle', 'This browser cannot turn speech into text. Please type instead.');
+      return;
+    }
+    this.reset();
+    const run = {};
+    this.run = run; // anything that belongs to an older run is ignored
+
+    if (!store.get('speechNoticeAccepted')) {
+      this.show('asking', '');
+      const agreed = await confirmDialog({
+        title: 'Before you speak',
+        text: 'To turn your speech into text, your browser may send the sound to its own speech service, for example Google or Microsoft. '
+          + 'MindCare does not record or store the sound. Your words appear in the message box, and nothing is sent to the chat until you press Send.',
+        confirmLabel: 'Use the microphone',
+      });
+      if (this.run !== run) return;
+      if (!agreed) return this.show('idle', 'The microphone was not turned on. You can type instead.');
+      store.set('speechNoticeAccepted', true);
+    }
+
+    this.show('starting', 'Waiting for the microphone…');
+    this.before = this.written = this.input.value;
+
+    // Phones give the microphone to one listener at a time, so there the words come first and nothing is measured.
+    const isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (!isPhone && navigator.mediaDevices?.getUserMedia) {
+      const microphone = new Microphone({ onLost: () => this.stop() });
+      this.microphone = microphone;
+      try {
+        if (!await microphone.open() || this.run !== run) return;
+      } catch (error) {
+        if (this.run === run) this.finish(microphoneProblem(error));
+        return;
+      }
+    }
+    this.recognise(Recognition, run, isPhone);
+  }
+
+  recognise(Recognition, run, isPhone) {
+    const recognition = new Recognition();
+    this.recognition = recognition;
+    recognition.lang = 'en-IN';
+    recognition.interimResults = true;
+    recognition.continuous = !isPhone; // Android repeats earlier words when this is on
+    const mine = (handler) => (event) => { if (this.run === run) handler(event); };
+    recognition.onstart = mine(() => { if (this.state === 'starting') this.show('listening', 'Listening. Press the button again to stop.'); });
+    recognition.onresult = mine((event) => this.heard(event));
+    recognition.onerror = mine((event) => { this.problem = RECOGNITION_PROBLEMS[event.error] ?? this.problem; });
+    recognition.onend = mine(() => this.finish());
+    try {
+      recognition.start();
+    } catch {
+      this.finish('Speech recognition could not be started. You can type instead.');
+    }
+  }
+
+  heard(event) {
+    if (this.input.value !== this.written) this.boxChanged();
+    this.words = Array.from(event.results, (r) => r[0].transcript).join(' ').split(/\s+/).filter(Boolean);
+    const count = this.words.length;
+    if (count > this.cleared && count !== this.steps.at(-1)?.words) this.steps.push({ at: performance.now(), words: count });
+    const text = joinText(this.before, this.words.slice(this.inBox).join(' '));
+    this.write(text.slice(0, MAX_LETTERS));
+    if (text.length > MAX_LETTERS) {
+      this.problem = `The message is full (${MAX_LETTERS} letters), so the last words were left out.`;
+      this.stop();
+    }
+  }
+
+  write(text) {
+    if (text === this.input.value) return;
+    this.written = text;
+    this.input.value = text;
+    this.input.dispatchEvent(new Event('input', { bubbles: true })); // lets the box grow
+  }
+
+  // Someone typed. What they wrote stays, and words recognised from now on are added to it.
+  boxChanged() {
+    const { value } = this.input;
+    if (!value.trim()) this.result = null;
+    if (!this.recording || value === this.written) return;
+    this.before = this.written = value;
+    this.inBox = this.words.length;
+    if (!value.trim()) { // starting over: the words so far are gone, so their measurements go too
+      this.cleared = this.words.length;
+      this.steps = [];
+      this.microphone?.startOver();
+    }
+  }
+
+  // Ends the recording. The last words may still arrive for a moment.
+  stop() {
+    if (this.state !== 'starting' && this.state !== 'listening') return;
+    this.microphone?.close();
+    if (!this.recognition) return this.finish('The microphone is off.');
+    this.show('stopping', 'Finishing…');
+    this.recognition.stop();
+    const { run } = this;
+    setTimeout(() => { if (this.run === run) this.finish(); }, LAST_WORDS_MS);
+  }
+
+  finish(message = this.problem) {
+    const spoken = this.words.slice(this.cleared).join(' ');
+    if (spoken) this.result = { spoken, numbers: { ...this.microphone?.result(), speaking_rate_wpm: speakingRate(this.steps) } };
+    this.reset();
+    this.show('idle', message || (spoken
+      ? 'The microphone is off. Read your message, then press Send when you are ready.'
+      : 'No words were recognised, so nothing was added.'));
+  }
+
+  // Releases the microphone and forgets this recording, but not its finished result.
+  reset() {
+    this.run = null;
+    this.microphone?.close();
+    this.recognition?.abort();
+    Object.assign(this, {
+      microphone: null, recognition: null, problem: null,
+      words: [],      // every word recognised in this recording
+      inBox: 0,       // how many of them are already part of this.before
+      cleared: 0,     // how many of them the person has deleted by emptying the box
+      steps: [],      // when the words came, for the speaking rate
+      before: '',     // the text the new words are added to
+      written: '',    // what this class last put into the box
+    });
+  }
+
+  // The voice measurements that belong to a message that is being sent, or null. Afterwards they are forgotten.
+  takeResult(message) {
+    if (this.recording) this.finish('The microphone is off.');
+    const { result } = this;
+    this.result = null;
+    if (!result || !belongsTo(result.spoken, message)) return null;
+    const { spoken, numbers } = result;
+    if (Object.values(numbers).every((n) => n === null || n === undefined)) return null;
+    // Words the person corrected or deleted before sending are theirs to keep.
+    return { ...numbers, transcript: message.includes(spoken) ? spoken : null };
+  }
+}

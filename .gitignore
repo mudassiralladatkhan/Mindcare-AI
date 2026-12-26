@@ -1,37 +1,33 @@
+# Settings and secrets
 .env
 .env.*
 !.env.example
+.jwt_secret
 
-# Python Caches & Environments
+# The database, the sign-in key and the logs. These can contain people's private messages.
+data/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.log
+logs/
+
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
 .pytest_cache/
 .mypy_cache/
 .coverage
 htmlcov/
 .venv/
 venv/
-ENV/
 
-# Node & Frontend
+# Web page
 node_modules/
 dist/
-dist-ssr/
 *.local
 
-# Databases & Runtime Storage
-*.db
-*.sqlite
-*.sqlite3
-services/input-service/mindcare.db
-services/dashboard-service/mindcare.db
-
-# Logs & Temporary Media
-*.log
-logs/
-.tempmediaStorage/
-
-# OS Artifacts
+# Operating system files
 .DS_Store
 Thumbs.db

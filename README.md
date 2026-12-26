@@ -1,81 +1,166 @@
-# MindCare AI — Clinical Mental Health Intelligence & Psychotherapy Companion
+# MindCare AI
 
-> ### ⚠️ Mandatory Clinical & Medical Safety Disclaimer
-> **MindCare AI is an experimental AI research, educational, and supportive self-reflection platform. It is NOT a medical device, diagnostic tool, or replacement for professional clinical care.**
-> * **No Diagnosis:** Outputs produced by the BERT classifier, NLP engine, or self-assessments (PHQ-9/GAD-7) do not constitute a medical diagnosis, clinical prognosis, or clinical treatment recommendation.
-> * **No Clinical Trials:** This system has not undergone prospective clinical validation or peer-reviewed clinical trial testing.
-> * **Heuristic Safety:** The crisis screening engine utilizes automated keyword matching and pattern heuristics; **it cannot guarantee the detection of acute self-harm, suicidal ideation, or psychiatric emergencies.**
-> * **In an Emergency:** If you or someone you know is in crisis, call **112** (India), **988** (US/Canada), or your local emergency services immediately. For full terms, read [CLINICAL_DISCLAIMER.md](CLINICAL_DISCLAIMER.md).
+A chat companion and self-help toolkit for students in India who are having a hard time. It is a student project that runs on your own computer.
 
----
+> **In danger now, or worried about someone?** In India, call **112**. To talk to someone at any hour, call Tele-MANAS on **14416**, free of charge. More helplines, with their hours, are in [CLINICAL_DISCLAIMER.md](CLINICAL_DISCLAIMER.md).
 
-## Architecture Overview
+## What it is, and what it is not
 
-MindCare AI is a distributed microservices platform combining natural language processing, deep learning transformer classification (BERT), autonomic polyvagal analysis, and evidence-based psychotherapy protocols (CBT, DBT, Somatic Experiencing, and Shaan Kassam's ByeByePanic framework).
+It can:
+
+- answer in a chat with a short reply and, when it fits, a self-help exercise
+- look for signs of crisis in what people write and show helplines
+- score two well-known questionnaires, PHQ-9 (low mood) and GAD-7 (anxiety)
+- keep a daily mood log and a journal, and point out simple patterns in them
+- offer a small library of breathing, grounding and writing exercises
+- show a therapist who has alerts that nobody has looked at yet
+
+It is **not** a medical device, a diagnosis, a therapist or an emergency service. Nobody is told when an alert is raised: it is only shown on the page and on the therapist screen. Please read [CLINICAL_DISCLAIMER.md](CLINICAL_DISCLAIMER.md) before anyone uses it.
+
+## How the parts fit together
 
 ```
-mindcare-ai/
-├── frontend/                    # Vite + Modern Vanilla UI (Chat, Assessments, Dashboards)
-├── services/
-│   ├── input-service/           # Central API Gateway & Session Orchestrator (Port 8001)
-│   ├── nlp-engine/              # Symptom Extraction & Sentiment Engine (Port 8002)
-│   ├── ml-classifier/           # Fine-tuned BERT 7-Condition Classifier (Port 8003)
-│   ├── protocol-engine/         # CBT, DBT, Polyvagal, & ByeByePanic Protocol Library (Port 8004)
-│   ├── crisis-engine/           # Rule-based Emergency & Crisis Safety Screening (Port 8005)
-│   └── dashboard-service/       # Longitudinal Analytics & Therapist Triage (Port 8006)
-├── database/
-│   └── schema.sql               # PostgreSQL Schema with pgcrypto encryption
-├── nginx/                       # Unified Reverse Proxy (Port 80)
-└── tests/                       # Integration & Regression Test Suite
+ web page (5173)
+   |
+   |-- /api/dashboard --> dashboard-service (8006) ----+
+   |                                                   |
+   +-- everything else -> input-service (8001) --------+--> database
+                          the gateway                       data/mindcare.db
+                            |
+                            |--> crisis-engine   (8005)  crisis rules
+                            |--> nlp-engine      (8002)  symptoms, mood of the text
+                            |--> ml-classifier   (8003)  AI model that sorts messages by topic
+                            +--> protocol-engine (8004)  replies and exercises
 ```
 
----
+The code all of them share, including the crisis rules and the helplines, is in `services/shared`. The gateway also checks for signs of crisis itself, and so does the page, so this works even when the other services are down.
 
-## Core Features
+## Set it up
 
-1. **Conversational Psychotherapy Engine (`frontend/`)**:
-   - Real-time diagnostic condition badges, confidence metrics, and severity categorization.
-   - 3-Zone Autonomic Polyvagal State gauge (`Ventral Vagal`, `Sympathetic`, `Dorsal Vagal`).
-   - Interactive coping exercise cards with step-by-step checklists and reflection prompts.
-   - Curated somatic desensitization video cards (Shaan Kassam `@byebyepanic`).
-   - Physiological Sigh breathing guide with an animated multi-ring glowing orb.
+You need:
 
-2. **Standardized Clinical Questionnaires**:
-   - Interactive 9-question PHQ-9 (Depression) and 7-question GAD-7 (Anxiety) scoring modals.
-   - Real-time score tallying, severity classification, and local profile metric updates.
+- Python 3.11 or 3.12
+- Node.js 22.12 or newer
+- Git with [Git LFS](https://git-lfs.com), which downloads the AI model (about 430 MB)
+- a few gigabytes of free disk space for the AI packages
 
-3. **Patient Mood Tracker & Therapist Portal**:
-   - 7-Day longitudinal sentiment polarity curve ($-1.0$ to $+1.0$).
-   - Progress tracking toward the clinically significant $\ge 5$ point drop milestone.
-   - Risk-stratified therapist triage table (`Critical`, `Severe`, `Moderate`, `Mild`, `Normal`).
-   - Print-ready clinical report formatting (`@media print`).
+**Windows (PowerShell)**
 
-4. **Safety & Emergency Protocols**:
-   - Flashing emergency alert beacon and sticky alert banner.
-   - Dedicated 24/7 helpline modal with one-click direct calling (`iCall: 9152987821`, `Vandrevala: 1860-2662-345`, `112`).
-
----
-
-## Quickstart
-
-### 1. Frontend Development Server
-```bash
+```powershell
+git lfs install
+git clone https://github.com/abdulwahidq39-blip/Mindcare-AI.git
+cd Mindcare-AI
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
 cd frontend
 npm install
-npm run dev
-# Open http://localhost:5173
+cd ..
+Copy-Item .env.example .env
 ```
 
-### 2. Running Microservices (Python)
+**Mac or Linux**
+
 ```bash
-# Central Gateway
-python services/input-service/main.py
-
-# Dashboard Service
-python services/dashboard-service/main.py
+git lfs install
+git clone https://github.com/abdulwahidq39-blip/Mindcare-AI.git
+cd Mindcare-AI
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+cd frontend
+npm install
+cd ..
+cp .env.example .env
 ```
 
----
+If you cloned the project before installing Git LFS, run `git lfs pull` in the project folder. Without the model the app still works, but it uses simple word rules and says so.
 
-## License & Ethics
-Distributed for academic research, evaluation, and educational exploration. For clinical limitations, see [CLINICAL_DISCLAIMER.md](CLINICAL_DISCLAIMER.md).
+Optional: `python -m spacy download en_core_web_sm`, run with the same Python as above, lets the language service pick out names and places.
+
+## Start it
+
+Windows:
+
+```powershell
+.venv\Scripts\python.exe run_local.py
+```
+
+Mac or Linux:
+
+```bash
+.venv/bin/python run_local.py
+```
+
+This starts all six services and the web page, waits until they answer, and shows which optional parts are off. The first start can take a few minutes. Then open <http://127.0.0.1:5173>. Press Ctrl+C to stop everything.
+
+Add `--no-web` to start only the services. What each part prints is saved in `data/logs`.
+
+To start a single service, for example the gateway: `python services/input-service/main.py`.
+
+## The therapist screen
+
+The therapist screen stays closed until you choose a password. Open `.env`, set `THERAPIST_PASSWORD`, and start the app again. Everybody who knows this password sees the same thing: people under a random label such as "Patient 3F2A9C", their scores, and the words that raised each alert. Without signing in, you can only look at invented sample people.
+
+## Run the tests
+
+From the project folder, with the same Python as above:
+
+```
+python -m pip install -r requirements-dev.txt
+python -m pytest
+cd frontend
+npm test
+```
+
+## Changing the crisis check
+
+- **The phrases** are written by `training/build_crisis_rules.py`. Run `python training/build_crisis_rules.py services/shared/crisis_rules.json`, then copy that file to `frontend/src/crisis-rules.json`.
+- **The word model** learns from `training/crisis_examples.json`. Run `python training/train_crisis_words.py` (needs `numpy`). It also depends on how the rules clean up a message, so run it again after changing them.
+- **Always run both sets of tests afterwards.** They check `tests/crisis_cases.json` on the server and in the browser.
+
+## Docker
+
+You need Docker Compose 2.24 or newer, and the model files from Git LFS.
+
+```
+docker compose up --build
+```
+
+Then open <http://localhost>. Only this one address can be reached, and only from your own computer. The database is kept in a Docker volume. `docker compose down` stops the app and keeps the data; `docker compose down -v` also deletes the data for good.
+
+These files have been checked by automatic tests but not yet by building the images, so tell us if something fails.
+
+Before you open the app to other people, put it behind HTTPS. Without that, private messages cross the network as plain text, and browsers do not allow the microphone.
+
+## Settings
+
+All settings are optional and are explained in [.env.example](.env.example). They go in a file called `.env` in the project folder, and both `run_local.py` and Docker read it. Restart the app after a change.
+
+If you have a `.env` from an older version, start again from the new `.env.example`, because most of the old settings no longer exist.
+
+## Privacy
+
+**What is stored.** After a person agrees, the app saves their chat messages and the replies, what the app made of them, alerts and the words that raised them, questionnaire answers, mood logs, journal entries and notes about exercises. It does not ask for a name, email address or phone number. A person is known by a random number, and a key in their browser opens their data. If the server cannot be reached, a mood entry waits in the browser until it can be sent.
+
+**It is not encrypted.** Everything is in `data/mindcare.db` on the computer that runs the app. Anyone who can open that file can read it all. The `data` folder is ignored by Git; never publish or share it.
+
+**What leaves the computer.**
+
+- When someone speaks instead of typing in the chat, the browser's own speech recognition turns the sound into text. Some browsers, such as Chrome, send the sound to their maker for this.
+- Messages go to OpenAI only if whoever runs the app sets `OPENAI_API_KEY` *and* the person turns this on. It is off by default.
+
+**How to delete it.** A person can download or delete everything stored about them on the Settings page. To delete everybody's data, stop the app and delete the `data` folder.
+
+Older versions kept chats in `services/input-service/mindcare.db`. The app no longer uses that file.
+
+## Known limits
+
+- **The crisis check misses things.** It combines known phrases with a small word model. On about a thousand test messages that were not used to build it, it missed about 1 in 5 dangerous ones, mostly hints and unusual wording, and showed a note or alert for about 3 percent of harmless ones. The test messages were written by language models, not by real people, so real results will differ.
+- **English, Hindi and Hinglish only.** The crisis check knows phrases in all three. The other parts mostly understand English.
+- **Nobody knows how accurate the AI model is.** The project has no test data to measure it, and no record of what it was trained on. Its percentages show how strongly it leans towards an answer, not how often it is right.
+- **No clinician has reviewed the exercises or the replies.**
+- **It has not been tested with patients** or in a clinical study.
+- **It is meant for one computer or a small trial.** All therapists share one password, and there are no separate accounts.
+
+## Using this code
+
+Nobody has chosen a licence for this project yet. Until the authors add one, all rights stay with them, so ask before you copy, change or share the code.

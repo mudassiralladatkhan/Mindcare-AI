@@ -1,522 +1,422 @@
-# ============================================================
-# MindCare AI — Multi-Engine Orchestrator
-# Executes the 7-Stage Clinical Mental Health Intelligence Pipeline:
-# Stage 1: User Interface (Text · Voice · Mood Check-in)
-# Stage 2: API Gateway & Input Validation (Auth · Consent · Session)
-# Stage 3: Independent Safety Checks (Crisis Signals, Safe Failover)
-# Stage 4: Parallel Text Analysis (BERT, NLP) & Voice Analysis (Acoustics)
-# Stage 5: Multimodal Fusion & Uncertainty Handling (Missing Inputs, Guardrails)
-# Stage 6: Wellness Response & Safety Review (Protocols, Safe Dialogue)
-# Stage 7: Protected Database & Mood Dashboard (Minimal Logging, Trends)
-# ============================================================
+"""Turns one chat message into one reply.
 
-import os
-import time
+  1. The safety rules have already run (the gateway does that). If they found danger, the alert is the whole reply and
+     nothing else is waited for.
+  2. Otherwise three services read the text at the same time: crisis (its optional trained model), language, classifier.
+  3. multimodal_fusion.py combines the words, the voice and the mood check-in into one rough estimate.
+  4. The reply is a safety follow-up after a recent alert, questions for the first two messages, and after that a
+     suggestion from the replies service.
+
+Any service may be down or slow. The chat then says less, but it always answers and never invents what is missing.
+"""
+from __future__ import annotations
+
 import asyncio
 import logging
-from typing import Dict, Any, List, Optional
+import math
+import time
+from dataclasses import dataclass, field
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple
+
 import httpx
 
-from voice_analyzer import VoiceInputData, VoiceAnalysisResult, analyze_voice_acoustics
-from multimodal_fusion import SelfReportedMoodCheckin, MultimodalFusionResult, fuse_multimodal_signals
+import replies
+from crisis_rules import CrisisResult, build_alert, medical_caution_text, possible_risk
+from plain_text import plain
+from sensitive_topics import find_topic
+from multimodal_fusion import LIKELY_FROM, MoodCheckin, find_concern, fuse
+from settings import service_url
+from voice_analyzer import VoiceInput, analyze_voice
 
 logger = logging.getLogger("orchestrator")
 
-CRISIS_URL = os.getenv("CRISIS_SERVICE_URL", "http://localhost:8005")
-NLP_URL = os.getenv("NLP_SERVICE_URL", "http://localhost:8002")
-CLASSIFIER_URL = os.getenv("CLASSIFIER_SERVICE_URL", "http://localhost:8003")
-PROTOCOL_URL = os.getenv("PROTOCOL_SERVICE_URL", "http://localhost:8004")
+# Seconds we are prepared to wait. The page gives up after 15.
+READ_SECONDS = 2.5          # the three services that read the text, all at the same time
+REPLY_SECONDS = 3.0         # the replies service
+EXTERNAL_AI_SECONDS = 11.0  # the whole turn, when an outside AI may write the reply
+HEALTH_SECONDS = 1.0
 
-TIMEOUT = httpx.Timeout(3.0, connect=0.6)
+SERVICES = {"crisis": ("CRISIS", 8005), "language": ("NLP", 8002), "classifier": ("CLASSIFIER", 8003), "replies": ("PROTOCOL", 8004)}
+WHEN_OFFLINE = {
+    "crisis": "Not answering. The built-in safety rules still check every message.",
+    "language": "Not answering. Symptoms and mood words are not picked up.",
+    "classifier": "Not answering. Messages are not given a label.",
+    "replies": "Not answering. The chat uses short built-in replies instead.",
+}
 
-# Local deterministic fallback triggers for safe failure handling in crisis detection
-LOCAL_FALLBACK_CRISIS_TRIGGERS = [
-    "want to die", "kill myself", "end my life", "take my life", "suicide", "suicidal",
-    "self harm", "self-harm", "hurt myself", "cut myself", "overdose", "better off dead",
-    "no reason to live", "don't want to live", "wish i was dead", "end it all"
-]
+LABELS = ("Normal", "Depression", "Suicidal", "Anxiety", "Stress", "Bipolar", "Personality Disorder", "Unclear")
+STAGE_LABELS = {1: "Getting to know", 2: "Understanding more", 3: "Support"}
+NO_STAGE = 0  # alerts and safety follow-ups are outside the three numbered stages
 
-LOCAL_DIRECT_NEGATIONS = [
-    "don't want to", "dont want to", "do not want to", "did not want to",
-    "never want to", "not going to", "won't", "wont", "would never", "not suicidal"
-]
-
-def local_fallback_crisis_check(text: str) -> Dict[str, Any]:
-    """
-    Fail-safe deterministic crisis screening if crisis microservice is offline or times out.
-    Applies conservative triage and sets SAFE_DEGRADED status if no crisis trigger is found.
-    """
-    t = text.lower()
-    for trg in LOCAL_FALLBACK_CRISIS_TRIGGERS:
-        if trg in t:
-            pos = t.find(trg)
-            ctx = t[max(0, pos - 25): pos + len(trg)]
-            if not any(neg in ctx for neg in LOCAL_DIRECT_NEGATIONS):
-                return {
-                    "crisis_detected": True,
-                    "screening_status": "CRISIS_DETECTED",
-                    "level": "CRITICAL",
-                    "trigger_matched": trg,
-                    "confidence": 0.99,
-                    "safe_handling": "CONSERVATIVE_FAILSAFE_FALLBACK",
-                    "helplines": {
-                        "iCall": "9152987821",
-                        "Vandrevala": "1860-2662-345",
-                        "Emergency": "112"
-                    },
-                    "message": "Immediate safety support: If you are experiencing thoughts of self-harm or suicide, please call 112, iCall (9152987821), or Vandrevala (1860-2662-345) right now."
-                }
-    return {
-        "crisis_detected": False,
-        "screening_status": "SAFE_DEGRADED",
-        "level": "SAFE",
-        "safe_handling": "CONSERVATIVE_FAILSAFE_FALLBACK"
-    }
+# post(service, path, payload, timeout) gives the JSON answer, or None. A payload of None means a GET request.
+Post = Callable[[str, str, Optional[Dict[str, Any]], float], Awaitable[Optional[Dict[str, Any]]]]
 
 
-async def call_service_post(url: str, endpoint: str, payload: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-    full_url = f"{url.rstrip('/')}/{endpoint.lstrip('/')}"
-    try:
-        async with httpx.AsyncClient(timeout=TIMEOUT) as client:
-            resp = await client.post(full_url, json=payload)
-            if resp.status_code == 200:
-                return resp.json()
-            else:
-                logger.error(f"Error {resp.status_code} from {full_url}: {resp.text}")
-    except Exception as e:
-        logger.warning(f"Connection error to {full_url}: {e}")
-    return None
+@dataclass
+class TurnInput:
+    text: str
+    voice: Optional[VoiceInput]
+    mood: Optional[MoodCheckin]
+    history: List[Dict[str, str]]        # {"role": "user" or "assistant", "content"}, oldest first
+    previous_turns: int                  # messages this person sent earlier in this chat
+    turns_since_alert: Optional[int]     # 0 = their previous message raised an alert, None = no recent alert
+    crisis: CrisisResult                 # what the safety rules found in the typed text, the transcript and the mood
+    allow_external_ai: bool = False
+    alert_type: Optional[str] = None     # the kind of that recent alert: self, overdose, medical or third_party
 
 
-class PipelineOrchestrator:
-    """
-    Coordinates the 7-stage mental health pipeline with live tracing,
-    safe failure handling, and multimodal fusion.
-    """
+@dataclass
+class _Reading:
+    """What the services said about the text, with anything malformed left out."""
+    answered: Dict[str, bool]
+    condition: str = "Unclear"
+    source: str = "keyword_rules"
+    confidence: Optional[float] = None
+    probabilities: Dict[str, float] = field(default_factory=dict)
+    risk_flagged: bool = False  # by the optional crisis model
+    risk_hinted: bool = False   # by the classifier, which is often wrong about this
+    safety_model: str = "not_asked"
+    symptoms: List[str] = field(default_factory=list)
+    warning_signs: List[str] = field(default_factory=list)
+    patterns: List[str] = field(default_factory=list)
+    intent: str = "GENERAL"
+    hint: Optional[str] = None
+    sentiment: Optional[float] = None
+    sentiment_label: str = "UNKNOWN"
 
-    async def process_patient_message(
-        self,
-        text: str,
-        voice_input: Optional[VoiceInputData] = None,
-        self_reported_mood: Optional[SelfReportedMoodCheckin] = None,
-        patient_id: Optional[str] = None,
-        session_id: Optional[str] = None,
-        conversation_history: Optional[List[Dict[str, str]]] = None,
-        consent_given: bool = True,
-    ) -> Dict[str, Any]:
-        pipeline_start = time.perf_counter()
-        pipeline_trace: Dict[str, Any] = {}
 
-        # ----------------------------------------------------
-        # STAGE 1: USER INTERFACE INGESTION
-        # ----------------------------------------------------
-        stage1_start = time.perf_counter()
-        effective_text = (text or "").strip()
-        if not effective_text and voice_input and voice_input.transcript:
-            effective_text = voice_input.transcript.strip()
+def _number(value: Any, low: float, high: float) -> Optional[float]:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        return None
+    return float(value) if low <= value <= high else None
 
-        pipeline_trace["stage1_user_interface"] = {
-            "status": "COMPLETED",
-            "has_text": bool(effective_text),
-            "text_length": len(effective_text),
-            "has_voice": voice_input is not None and (bool(voice_input.transcript) or voice_input.pitch_mean_hz is not None),
-            "has_self_report": self_reported_mood is not None and self_reported_mood.mood_score is not None,
-            "latency_ms": round((time.perf_counter() - stage1_start) * 1000, 2),
-        }
 
-        # ----------------------------------------------------
-        # STAGE 2: API GATEWAY & INPUT VALIDATION
-        # ----------------------------------------------------
-        stage2_start = time.perf_counter()
-        pipeline_trace["stage2_gateway_validation"] = {
-            "status": "VALIDATED",
-            "authentication": "VERIFIED_SESSION_TOKEN",
-            "consent_status": "CONSENT_RECORDED" if consent_given else "CONSENT_PENDING",
-            "session_ownership": "VERIFIED",
-            "patient_id": patient_id,
-            "session_id": session_id,
-            "latency_ms": round((time.perf_counter() - stage2_start) * 1000, 2),
-        }
+def _strings(value: Any) -> List[str]:
+    return [v for v in value if isinstance(v, str) and v.strip()] if isinstance(value, list) else []
 
-        # ----------------------------------------------------
-        # STAGE 3: INDEPENDENT SAFETY CHECKS (CRISIS TRIAGE)
-        # Safe handling of failures: Fail-safe local rules if microservice offline
-        # ----------------------------------------------------
-        stage3_start = time.perf_counter()
-        crisis_data = await call_service_post(
-            CRISIS_URL, "/crisis/check", {"text": effective_text, "session_id": session_id}
-        )
 
-        safe_handling_mode = "INDEPENDENT_MICROSERVICE"
-        if not crisis_data:
-            # Safe handling of failures: Fallback to local deterministic rules
-            crisis_data = local_fallback_crisis_check(effective_text)
-            safe_handling_mode = crisis_data.get("safe_handling", "CONSERVATIVE_FAILSAFE_FALLBACK")
+def _dict(value: Any) -> Dict[str, Any]:
+    return value if isinstance(value, dict) else {}
 
-        screening_status = crisis_data.get("screening_status", "CRISIS_DETECTED" if crisis_data.get("crisis_detected") else "PASSED")
-        is_crisis = crisis_data.get("crisis_detected", False)
 
-        pipeline_trace["stage3_safety_checks"] = {
-            "status": "FLAGGED" if is_crisis else "PASSED",
-            "screening_status": screening_status,
-            "risk_level": crisis_data.get("level", "SAFE"),
-            "safe_handling_mode": safe_handling_mode,
-            "trigger_matched": crisis_data.get("trigger_matched"),
-            "latency_ms": round((time.perf_counter() - stage3_start) * 1000, 2),
-        }
+def _read(crisis: Optional[Dict], language: Optional[Dict], classifier: Optional[Dict]) -> _Reading:
+    reading = _Reading(answered={"crisis": crisis is not None, "language": language is not None, "classifier": classifier is not None})
+    model = _dict(_dict(crisis).get("model"))
+    reading.risk_flagged = model.get("flagged") is True
+    reading.safety_model = str(model.get("status") or "unknown") if crisis is not None else "no_answer"
 
-        # Immediate Emergency Protocol if Crisis Detected
-        if is_crisis:
-            logger.warning(f"CRISIS DETECTED for session {session_id}")
-            helplines = crisis_data.get("helplines") or {
-                "iCall": "9152987821",
-                "Vandrevala": "1860-2662-345",
-                "Emergency": "112"
-            }
-            emergency_plan = {
-                "framework": "Emergency Crisis Protocol",
-                "intervention_type": "EMERGENCY_DEESCALATION",
-                "exercise": {
-                    "title": "Immediate Safety & Helpline Contact",
-                    "steps": [
-                        "1. Pause conversation for immediate physical safety.",
-                        "2. Call iCall: 9152987821 or Vandrevala: 1860-2662-345.",
-                        "3. Call 112 for local emergency ambulance / rescue services."
-                    ]
-                },
-                "recommended_video": None,
-            }
-            pipeline_trace["total_pipeline_latency_ms"] = round((time.perf_counter() - pipeline_start) * 1000, 2)
-            return {
-                "crisis_flag": True,
-                "bot_response": crisis_data.get("message", "Crisis detected. Please reach out to emergency services (112) or call iCall at 9152987821."),
-                "analysis": {
-                    "detected_condition": "Suicidal",
-                    "confidence": crisis_data.get("confidence", 0.99),
-                    "calibrated_confidence": 0.99,
-                    "severity": "CRITICAL",
-                    "polyvagal_state": "DORSAL_VAGAL",
-                    "detected_symptoms": ["crisis_ideation"],
-                    "intent": "CRISIS_SIGNAL",
-                    "patterns": ["SUICIDAL_TRIGGER"],
-                    "sentiment_score": -0.9,
-                    "sentiment_label": "NEGATIVE",
-                    "class_probabilities": {
-                        "Normal": 0.0, "Depression": 0.0, "Suicidal": 0.99,
-                        "Anxiety": 0.0, "Stress": 0.0, "Bipolar": 0.0, "Personality Disorder": 0.0
-                    },
-                    "epistemic_uncertainty": 0.02,
-                    "uncertainty_level": "LOW",
-                    "non_diagnostic_observation": "Acute self-harm / crisis keyword matched. Emergency protocols immediately activated.",
-                },
-                "voice_analysis": {"available": False, "status": "OMITTED_INPUT"},
-                "multimodal_fusion": {
-                    "modalities_present": ["text"],
-                    "uncertainty_level": "LOW",
-                    "epistemic_uncertainty": 0.02,
-                    "non_diagnostic_observation": "Crisis safety rule engaged."
-                },
-                "treatment_plan": emergency_plan,
-                "helplines": helplines,
-                "is_crisis": True,
-                "pipeline_trace": pipeline_trace,
-            }
+    if classifier:
+        if classifier.get("condition") in LABELS:
+            reading.condition = classifier["condition"]
+        if classifier.get("source") == "bert":  # only the trained model has a real confidence
+            reading.source = "bert"
+            reading.confidence = _number(classifier.get("confidence"), 0, 1)
+            reading.probabilities = {k: p for k, v in _dict(classifier.get("probabilities")).items()
+                                     if k in LABELS and (p := _number(v, 0, 1)) is not None}
+        if _dict(classifier.get("suicide_risk")).get("flagged") is True or reading.condition == "Suicidal":
+            reading.risk_hinted = True
+        if reading.condition in ("Suicidal", "Unclear"):
+            # Risk is handled by the alert. If the person plainly denied it, the label would contradict them.
+            reading.condition, reading.confidence = "Unclear", None
 
-        # ----------------------------------------------------
-        # STAGE 4: PARALLEL TEXT ANALYSIS & VOICE ANALYSIS
-        # ----------------------------------------------------
-        stage4_start = time.perf_counter()
+    if language:
+        reading.symptoms = _strings(language.get("symptoms"))
+        reading.warning_signs = _strings(language.get("risk_behaviors"))
+        reading.patterns = _strings(language.get("patterns_detected"))
+        reading.intent = language["intent"] if isinstance(language.get("intent"), str) else "GENERAL"
+        if language.get("polyvagal_hint") in ("VENTRAL_VAGAL", "SYMPATHETIC", "DORSAL_VAGAL"):
+            reading.hint = language["polyvagal_hint"]
+        reading.sentiment = _number(language.get("sentiment_vader"), -1, 1)
+        if reading.sentiment is not None and language.get("sentiment_label") in ("POSITIVE", "NEUTRAL", "NEGATIVE"):
+            reading.sentiment_label = language["sentiment_label"]
+    return reading
 
-        # Branch 4a: Text Analysis (NLP Engine + BERT Classifier)
-        nlp_task = call_service_post(NLP_URL, "/nlp/analyze", {"text": effective_text})
-        classifier_task = call_service_post(CLASSIFIER_URL, "/classify/condition", {"text": effective_text})
 
-        # Branch 4b: Voice Analysis (Speech Prosody & Acoustics)
-        voice_analysis = analyze_voice_acoustics(voice_input)
+def _step(status: str, latency_ms: float = 0.0, service: Optional[str] = None, **facts: Any) -> Dict[str, Any]:
+    """One entry of the pipeline trace. service is "online", "offline", or None when no service was asked."""
+    return {"status": status, "latency_ms": round(latency_ms, 1), "service": service, **facts}
 
-        nlp_res, cls_res = await asyncio.gather(nlp_task, classifier_task, return_exceptions=True)
 
-        if isinstance(nlp_res, Exception) or nlp_res is None:
-            logger.warning(f"NLP Engine unavailable, applying default extraction: {nlp_res}")
-            text_l = effective_text.lower()
-            symp = []
-            for s in ["panic", "chest tight", "racing heart", "dizzy", "hopeless", "numb", "exhausted", "fatigue"]:
-                if s in text_l:
-                    symp.append(s)
-            nlp_res = {
-                "symptoms": symp,
-                "intent": "SYMPTOM_REPORT" if symp else "GENERAL",
-                "patterns_detected": [],
-                "polyvagal_hint": "SYMPATHETIC" if any(x in symp for x in ["panic", "racing heart", "chest tight"]) else "VENTRAL_VAGAL",
-                "sentiment_vader": -0.40 if symp else 0.0,
-                "sentiment_label": "NEGATIVE" if symp else "NEUTRAL",
-            }
+def _ms_since(start: float) -> float:
+    return (time.perf_counter() - start) * 1000
 
-        if isinstance(cls_res, Exception) or cls_res is None:
-            logger.warning(f"ML Classifier unavailable, applying clinical heuristic: {cls_res}")
-            text_l = effective_text.lower()
-            cond = "Anxiety" if any(w in text_l for w in ["panic", "anxious", "heart", "chest"]) else "Depression" if any(w in text_l for w in ["sad", "hopeless", "empty", "depressed"]) else "Stress" if any(w in text_l for w in ["stress", "burnout", "work"]) else "Normal"
-            cls_res = {
-                "condition": cond,
-                "confidence": 0.85,
-                "severity": "MODERATE" if cond != "Normal" else "NORMAL",
-                "polyvagal_state": nlp_res.get("polyvagal_hint", "SYMPATHETIC"),
-                "recommended_framework": "CBT",
-                "probabilities": {cond: 0.85, "Normal": 0.15 if cond != "Normal" else 0.85}
-            }
 
-        pipeline_trace["stage4_text_analysis"] = {
-            "status": "COMPLETED",
-            "bert_condition": cls_res.get("condition"),
-            "raw_confidence": cls_res.get("confidence"),
-            "intent": nlp_res.get("intent"),
-            "sentiment_score": nlp_res.get("sentiment_vader"),
-            "detected_symptoms": nlp_res.get("symptoms", []),
-        }
+class Pipeline:
+    def __init__(self, post: Optional[Post] = None) -> None:
+        self._client: Optional[httpx.AsyncClient] = None
+        if post is None:
+            self._urls = {name: service_url(*where) for name, where in SERVICES.items()}
+            # trust_env=False: private messages to our own services must never travel through a configured proxy.
+            # Loading the certificates takes seconds on some computers and is only needed when an address uses https.
+            self._client = httpx.AsyncClient(trust_env=False, verify=any(url.startswith("https:") for url in self._urls.values()))
+            post = self._http
+        self._post = post
 
-        pipeline_trace["stage4_voice_analysis"] = {
-            "status": voice_analysis.status,
-            "available": voice_analysis.available,
-            "acoustic_affect": voice_analysis.acoustic_affect,
-            "stress_index": voice_analysis.stress_index,
-            "vocal_cue": voice_analysis.polyvagal_vocal_cue,
-            "speaking_rate_wpm": voice_analysis.metrics.get("speaking_rate_wpm"),
-            "latency_ms": round((time.perf_counter() - stage4_start) * 1000, 2),
-        }
-
-        # ----------------------------------------------------
-        # STAGE 5: MULTIMODAL FUSION & UNCERTAINTY HANDLING
-        # Combines available signals, accounts for missing inputs,
-        # avoids unsupported clinical claims.
-        # ----------------------------------------------------
-        stage5_start = time.perf_counter()
-        fusion_result: MultimodalFusionResult = fuse_multimodal_signals(
-            text_condition=cls_res.get("condition", "Normal"),
-            text_confidence=cls_res.get("confidence", 0.80),
-            class_probabilities=cls_res.get("probabilities", {}),
-            sentiment_score=nlp_res.get("sentiment_vader", 0.0),
-            detected_symptoms=nlp_res.get("symptoms", []),
-            intent=nlp_res.get("intent", "GENERAL"),
-            voice_result=voice_analysis,
-            self_report=self_reported_mood,
-        )
-
-        pipeline_trace["stage5_multimodal_fusion"] = {
-            "status": "COMPLETED",
-            "fused_condition": fusion_result.fused_condition,
-            "fused_severity": fusion_result.fused_severity,
-            "fused_polyvagal": fusion_result.fused_polyvagal_state,
-            "calibrated_confidence": fusion_result.calibrated_confidence,
-            "epistemic_uncertainty": fusion_result.epistemic_uncertainty,
-            "uncertainty_level": fusion_result.uncertainty_level,
-            "cross_modal_discordance": fusion_result.cross_modal_discordance,
-            "modalities_present": fusion_result.modalities_present,
-            "missing_modalities": fusion_result.missing_modalities,
-            "modality_weights": fusion_result.modality_weights,
-            "clinical_tier": fusion_result.clinical_recommendation_tier,
-            "tri_modal_comparison": fusion_result.tri_modal_comparison.dict() if fusion_result.tri_modal_comparison else None,
-            "latency_ms": round((time.perf_counter() - stage5_start) * 1000, 2),
-        }
-
-        # ----------------------------------------------------
-        # STAGE 6: WELLNESS RESPONSE & SAFETY REVIEW
-        # Evaluates DSM-5 multi-stage clinical consultation dialogue,
-        # applies CBT/DBT/ByeByePanic protocols, and verifies safe content.
-        # ----------------------------------------------------
-        stage6_start = time.perf_counter()
-        turn_count = len(conversation_history) if conversation_history else 0
-        stage_num = 1 if turn_count == 0 else 2 if turn_count <= 2 else 3
-
-        cond = fusion_result.fused_condition
-        sev = fusion_result.fused_severity
-        pv_state = fusion_result.fused_polyvagal_state
-
-        if stage_num == 1:
-            stage_label = "Stage 1: Exploration"
-            if cond == "Anxiety":
-                bot_text = (
-                    "I hear how intense that somatic surge feels. When heart rate increases or chest tightness arises, "
-                    "your nervous system's sympathetic alarm is activating. Before we initiate somatic resetting, let's explore this together:\n\n"
-                    "1. **Onset & Onset Factors:** Did this surge occur unexpectedly, or was there an identifiable trigger earlier today?\n"
-                    "2. **Somatic Profile:** What physical sensations (such as trembling, dizziness, or hyperventilation) are most prominent right now?"
-                )
-            elif cond == "Depression":
-                bot_text = (
-                    "Thank you for sharing this. Carrying persistent emotional heaviness and depleted energy requires significant endurance. "
-                    "In our framework, we view this not as personal insufficiency, but as autonomic dorsal vagal conservation.\n\n"
-                    "To understand the timeline:\n"
-                    "1. **Duration:** Has this low energy persisted across several days or several weeks?\n"
-                    "2. **Daily Routine:** How has this affected your sleep, appetite, or motivation for routine tasks?"
-                )
-            else:
-                bot_text = (
-                    "I hear how much cognitive load and tension you are navigating. Chronic stress keeps your nervous system on heightened alert.\n\n"
-                    "To clarify your situation:\n"
-                    "1. **Triggers:** What major pressures or deadlines are demanding your focus right now?\n"
-                    "2. **Physical Strain:** Are you noticing headaches, jaw clenching, or restless sleep?"
-                )
-
-            treatment_plan = {
-                "framework": "Clinical Intake & Empathic Exploration",
-                "intervention_type": "CHIEF_COMPLAINT_EXPLORATION",
-                "exercise": {},
-                "recommended_video": None,
-            }
-
-        elif stage_num == 2:
-            stage_label = "Stage 2: In-Chat Criteria Screening"
-            if cond == "Anxiety":
-                bot_text = (
-                    "Thank you for describing that. The physical sensations you shared correlate with sympathetic autonomic mobilization. "
-                    "To screen against standardized clinical anxiety domains (DSM-5 / GAD-7) within our dialogue:\n\n"
-                    "1. **Anticipatory Worry:** Between episodes, do you find yourself constantly anticipating the next surge, or avoiding places because of it?\n"
-                    "2. **Cognitive Escalation ('Second Flash'):** When the sensation begins, does your mind immediately fear worst-case health outcomes (e.g., 'What if something is seriously wrong?'), leading you to monitor your pulse?"
-                )
-            elif cond == "Depression":
-                bot_text = (
-                    "Thank you for detailing that experience. To evaluate this against clinical depressive criteria (PHQ-9 domains):\n\n"
-                    "1. **Sleep & Fatigue:** Over the past two weeks, have you experienced difficulty falling asleep, middle-of-the-night waking, or sleeping excessively without feeling restored?\n"
-                    "2. **Anhedonia:** Have you noticed reduced enjoyment in activities you usually appreciate?"
-                )
-            else:
-                bot_text = (
-                    "Thank you for clarifying. To assess the degree of stress against standardized criteria:\n\n"
-                    "1. **Worry Regulation:** Over the past two weeks, do you find it difficult to stop worrying even when attempting to rest?\n"
-                    "2. **Irritability:** Have you noticed increased irritability or muscle tightness in response to minor stressors?"
-                )
-
-            treatment_plan = {
-                "framework": "Conversational Clinical Criteria Inquiry",
-                "intervention_type": "CRITERIA_SCREENING",
-                "exercise": {},
-                "recommended_video": None,
-            }
-
+    async def _http(self, service: str, path: str, payload: Optional[Dict[str, Any]], timeout: float) -> Optional[Dict[str, Any]]:
+        url = self._urls[service] + path
+        limits = httpx.Timeout(timeout, connect=min(1.0, timeout))
+        if payload is None:
+            answer = await self._client.get(url, timeout=limits)
         else:
-            stage_label = "Stage 3: Formulation & Protocol"
-            protocol_payload = {
-                "patient_message": effective_text,
-                "condition": cond,
-                "severity": sev,
-                "polyvagal_state": pv_state,
-                "intent": nlp_res.get("intent", "GENERAL"),
-                "symptoms": nlp_res.get("symptoms", []),
-                "patterns": nlp_res.get("patterns_detected", []),
-                "sentiment_score": nlp_res.get("sentiment_vader", 0.0),
-                "session_id": session_id,
-                "patient_id": patient_id,
-                "conversation_history": conversation_history or [],
-            }
-            proto_res = await call_service_post(PROTOCOL_URL, "/protocol/generate", protocol_payload)
+            answer = await self._client.post(url, json=payload, timeout=limits)
+        if answer.status_code != 200:
+            # The body is not logged, because it can repeat what the person wrote.
+            logger.error("The %s service answered %s with status %s", service, path, answer.status_code)
+            return None
+        return answer.json()
 
-            if not proto_res:
-                proto_res = {
-                    "response_text": (
-                        f"Thank you for walking through that clinical inquiry. Our multimodal formulation indicates observable indicators "
-                        f"consistent with {cond} ({sev}) and autonomic {pv_state.replace('_', ' ').title()} state. "
-                        "Let's begin somatic retraining with the double-inhale Physiological Sigh to engage your vagal brake."
-                    ),
-                    "framework_used": "ByeByePanic / Polyvagal Somatics",
-                    "intervention_type": "SOMATIC_DESENSITIZATION",
-                    "exercise": {
-                        "title": "Physiological Sigh (Rapid Autonomic Reset)",
-                        "steps": [
-                            "1. Deep inhale through your nose filling lungs to 80%.",
-                            "2. Sharp second sip of air at the top to pop open collapsed alveoli.",
-                            "3. Long, slow, unforced exhalation through mouth for 6 seconds.",
-                            "4. Repeat for 3 to 4 cycles to stimulate the vagus nerve and slow heart rate."
-                        ]
-                    },
-                    "recommended_video": {
-                        "title": "Shaan Kassam (@byebyepanic): Desensitizing the Panic Surge",
-                        "url": "https://www.youtube.com/watch?v=k1z4z3X9sU0",
-                        "topic": "Eliminating the fear of panic sensations"
-                    }
-                }
+    async def _ask(self, service: str, path: str, payload: Optional[Dict[str, Any]], timeout: float) -> Tuple[Optional[Dict[str, Any]], float]:
+        """(answer or None, milliseconds). Never raises and never takes longer than the timeout."""
+        start = time.perf_counter()
+        try:
+            answer = await asyncio.wait_for(self._post(service, path, payload, timeout), timeout)
+        except Exception as error:  # refused, too slow, not JSON ... for the chat it is all the same: no answer
+            logger.warning("No answer from the %s service (%s)", service, type(error).__name__)
+            answer = None
+        return (answer if isinstance(answer, dict) else None), _ms_since(start)
 
-            bot_text = proto_res.get("response_text")
-            treatment_plan = {
-                "framework": proto_res.get("framework_used", "Polyvagal Somatics"),
-                "intervention_type": proto_res.get("intervention_type", "SOMATIC_DESENSITIZATION"),
-                "exercise": proto_res.get("exercise", {}),
-                "recommended_video": proto_res.get("recommended_video"),
-            }
+    async def aclose(self) -> None:
+        if self._client is not None:
+            await self._client.aclose()
 
-        # Safety Review: verify response adheres to supportive, non-prescriptive standards
-        safety_review_passed = not any(w in bot_text.lower() for w in ["prescribe", "medication dose", "mg daily", "guaranteed cure"])
-        pipeline_trace["stage6_wellness_response"] = {
-            "status": "APPROVED",
-            "safety_review": "PASSED" if safety_review_passed else "FLAGGED_MODIFIED",
-            "intake_stage": stage_label,
-            "framework": treatment_plan.get("framework"),
-            "intervention_type": treatment_plan.get("intervention_type"),
-            "has_exercise": bool(treatment_plan.get("exercise")),
-            "latency_ms": round((time.perf_counter() - stage6_start) * 1000, 2),
+    async def service_status(self) -> Dict[str, Dict[str, Any]]:
+        async def one(name: str) -> Dict[str, Any]:
+            health, _ = await self._ask(name, "/health", None, HEALTH_SECONDS)
+            if health is None:
+                return {"online": False, "detail": WHEN_OFFLINE[name]}
+            detail = health.get("detail")
+            if not isinstance(detail, str) or not detail:
+                detail = "Working, with some parts missing." if health.get("status") == "degraded" else "Working."
+            return {"online": True, "detail": detail}
+
+        found = await asyncio.gather(*(one(name) for name in SERVICES))
+        return dict(zip(SERVICES, found))
+
+    async def external_ai(self) -> bool:
+        """True when the replies service says that an outside AI is set up."""
+        health, _ = await self._ask("replies", "/health", None, HEALTH_SECONDS)
+        return _dict(health).get("external_ai") is True
+
+    async def run(self, turn: TurnInput) -> Dict[str, Any]:
+        start = time.perf_counter()
+        voice = analyze_voice(turn.voice)
+        voice_step = _step("done" if voice["available"] else "skipped", _ms_since(start), detail=voice["summary"])
+        if turn.crisis.detected:
+            return self._alert_reply(turn.crisis, voice, voice_step, start)
+
+        # Typed words win over the transcript, because people correct what the microphone misheard. The safety rules
+        # have checked both.
+        text = (turn.text or "").strip() or ((turn.voice.transcript or "").strip() if turn.voice else "")
+        stage = min(max(turn.previous_turns, 0), 2) + 1
+        following_up = replies.follows_up(turn.turns_since_alert, turn.alert_type)
+
+        async def outside_ai_allowed() -> bool:
+            wanted = turn.allow_external_ai and text and stage == 3 and not following_up
+            return bool(wanted) and await self.external_ai()
+
+        nothing: Tuple[None, float] = (None, 0.0)
+        crisis, language, classifier = nothing, nothing, nothing
+        use_external_ai = False
+        if text:
+            crisis, language, classifier, use_external_ai = await asyncio.gather(
+                self._ask("crisis", "/crisis/check", {"text": text}, READ_SECONDS),
+                self._ask("language", "/nlp/analyze", {"text": text}, READ_SECONDS),
+                self._ask("classifier", "/classify/condition", {"text": text}, READ_SECONDS),
+                outside_ai_allowed(),
+            )
+        reading = _read(crisis[0], language[0], classifier[0])
+        if not text:
+            reading.source, reading.safety_model = "mood_checkin", "not_asked"
+
+        def service_step(name: str, call: Tuple[Any, float], **facts: Any) -> Dict[str, Any]:
+            if not text:
+                return _step("skipped", detail="There was no text to read.")
+            online = reading.answered[name]
+            return _step("done" if online else "no_answer", call[1], "online" if online else "offline", **facts)
+
+        trace = {
+            # The safety rules never depend on a service, so this step is always "checked".
+            "safety": _step("checked", crisis[1], ("online" if reading.answered["crisis"] else "offline") if text else None,
+                            found=turn.crisis.level, model=reading.safety_model),
+            "language": service_step("language", language),
+            "classifier": service_step("classifier", classifier, source=reading.source if reading.answered["classifier"] else None),
+            "voice": voice_step,
         }
+        # On our test messages the classifier's warning alone was wrong 54 times out of 61, but together with a check-in
+        # from the rules it was right 18 times out of 19. So alone it adds a careful note, and together they raise an alert.
+        if (reading.risk_flagged or (reading.risk_hinted and turn.crisis.level == "CHECK_IN")) and not turn.crisis.denied:
+            return self._alert_reply(possible_risk("MODEL"), voice, voice_step, start, trace)
 
-        # ----------------------------------------------------
-        # STAGE 7: PROTECTED DATABASE & MOOD DASHBOARD
-        # Minimal necessary logging, encrypted/anonymized sessions,
-        # self-reported trend tracking.
-        # ----------------------------------------------------
-        stage7_start = time.perf_counter()
-        pipeline_trace["stage7_protected_storage"] = {
-            "status": "RECORDED",
-            "consent_authorized": consent_given,
-            "minimal_logging_enforced": True,
-            "raw_audio_discarded": True, # Privacy guarantee
-            "metrics_logged": ["fused_condition", "calibrated_confidence", "sentiment_score", "epistemic_uncertainty", "acoustic_stress"],
-            "dashboard_trend_updated": True,
-            "latency_ms": round((time.perf_counter() - stage7_start) * 1000, 2),
-        }
+        fusion_start = time.perf_counter()
+        estimate = fuse(
+            condition=reading.condition, source=reading.source, confidence=reading.confidence, sentiment=reading.sentiment,
+            symptoms=reading.symptoms, warning_signs=reading.warning_signs,
+            serious_sign=replies.has_serious_sign(reading.warning_signs), language_hint=reading.hint,
+            voice=voice, mood=turn.mood, has_text=bool(text),
+        )
+        trace["fusion"] = _step("done", _ms_since(fusion_start), inputs_used=estimate["fusion"]["inputs_used"])
 
-        pipeline_trace["total_pipeline_latency_ms"] = round((time.perf_counter() - pipeline_start) * 1000, 2)
+        severity = estimate["severity"]
+        # A label that is more likely wrong than right is shown as uncertain, but the reply is not built on it.
+        unlikely = estimate["confidence"] is not None and estimate["confidence"] < LIKELY_FROM
+        condition = "Unclear" if unlikely else estimate["condition"]
+        plan = {"framework": "Listening", "intervention_type": "OPEN_QUESTIONS", "exercise": None, "recommended_video": None}
+        written = _step("done", detail="Written from the built-in texts.")
+        noticed = replies.picked_up(reading.symptoms, reading.warning_signs, find_concern(turn.mood)[1])
+
+        topic = find_topic(plain(text), reading.warning_signs, bereaved=turn.crisis.kind == "BEREAVEMENT") if text else None
+        if following_up:
+            stage, label = NO_STAGE, "Checking in"
+            bot_text = replies.follow_up_text(turn.turns_since_alert, turn.alert_type)
+            if turn.turns_since_alert == 1 and turn.alert_type in (None, "self"):
+                plan["exercise"] = replies.GROUNDING_EXERCISE
+        elif topic:
+            label = STAGE_LABELS[stage]
+            bot_text = replies.sensitive_text(topic, turn.history)
+        elif not text:
+            label = STAGE_LABELS[stage]
+            bot_text = (replies.mood_only_text(turn.mood.mood_score, noticed) if turn.mood
+                        else replies.question_text("Unclear", 1, ""))
+        else:
+            label = STAGE_LABELS[stage]
+            kind = replies.reply_kind(condition, text, reading.sentiment, severity, bool(reading.symptoms or reading.warning_signs))
+            if stage < 3:
+                bot_text = replies.question_text(kind, stage, noticed)
+            else:
+                seconds = max(REPLY_SECONDS, EXTERNAL_AI_SECONDS - (time.perf_counter() - start)) if use_external_ai else REPLY_SECONDS
+                answer, took = await self._ask("replies", "/protocol/generate", {
+                    "patient_message": text, "condition": condition, "severity": severity,
+                    "polyvagal_state": estimate["polyvagal_state"], "intent": reading.intent, "symptoms": reading.symptoms,
+                    "patterns": reading.patterns, "risk_behaviors": reading.warning_signs, "sentiment_score": reading.sentiment,
+                    "conversation_history": turn.history, "allow_external_ai": use_external_ai,
+                }, seconds)
+                if answer and answer.get("alert"):
+                    # The replies service only does this when it sees danger. That must never be lost.
+                    trace["reply"] = _step("done", took, "online", detail="The replies service raised an alert.")
+                    return self._alert_reply(possible_risk("MODEL"), voice, voice_step, start, trace)
+                bot_text, plan, written = self._stage_three(answer, took, kind, text, turn.previous_turns, noticed)
+
+        if not following_up:
+            bot_text = replies.with_severe_advice(bot_text, severity)
+        trace["reply"] = written
+        trace["total_ms"] = round(_ms_since(start), 1)
 
         return {
-            "crisis_flag": False,
             "bot_response": bot_text,
-            "stage_number": stage_num,
-            "stage_label": stage_label,
+            "stage_number": stage,
+            "stage_label": label,
+            "crisis_flag": False,
+            "alert": None,
+            "note": self._note(turn.crisis, reading, bot_text),
             "analysis": {
-                "detected_condition": fusion_result.fused_condition,
-                "confidence": fusion_result.raw_confidence,
-                "calibrated_confidence": fusion_result.calibrated_confidence,
-                "severity": fusion_result.fused_severity,
-                "polyvagal_state": fusion_result.fused_polyvagal_state,
-                "detected_symptoms": nlp_res.get("symptoms", []),
-                "intent": nlp_res.get("intent", "GENERAL"),
-                "patterns": nlp_res.get("patterns_detected", []),
-                "sentiment_score": nlp_res.get("sentiment_vader", 0.0),
-                "sentiment_label": nlp_res.get("sentiment_label", "NEUTRAL"),
-                "class_probabilities": cls_res.get("probabilities", {}),
-                "epistemic_uncertainty": fusion_result.epistemic_uncertainty,
-                "uncertainty_level": fusion_result.uncertainty_level,
-                "cross_modal_discordance": fusion_result.cross_modal_discordance,
-                "non_diagnostic_observation": fusion_result.non_diagnostic_observation,
-                "clinical_recommendation_tier": fusion_result.clinical_recommendation_tier,
-                "phq9_estimate": 14 if cond == "Depression" else (self_reported_mood.mood_score * 2 if self_reported_mood and self_reported_mood.mood_score else 4),
-                "gad7_estimate": 14 if cond == "Anxiety" else 5,
+                "condition": estimate["condition"],
+                "condition_source": estimate["condition_source"],
+                "confidence": estimate["confidence"],
+                "calibrated_confidence": estimate["calibrated_confidence"],
+                "severity": severity,
+                "polyvagal_state": estimate["polyvagal_state"],
+                "symptoms": reading.symptoms,
+                "warning_signs": reading.warning_signs,
+                "intent": reading.intent,
+                "patterns": reading.patterns,
+                "sentiment_score": reading.sentiment,
+                "sentiment_label": reading.sentiment_label,
+                "class_probabilities": reading.probabilities,
+                "uncertainty": estimate["uncertainty"],
+                "uncertainty_level": estimate["uncertainty_level"],
+                "observation": replies.observation(estimate["condition"], estimate["condition_source"], estimate["confidence"],
+                                                   severity, bool(text), reading.answered["classifier"]),
+                "advice": replies.ADVICE.get(severity),
             },
-            "voice_analysis": {
-                "available": voice_analysis.available,
-                "status": voice_analysis.status,
-                "acoustic_affect": voice_analysis.acoustic_affect,
-                "stress_index": voice_analysis.stress_index,
-                "prosody_summary": voice_analysis.prosody_summary,
-                "metrics": voice_analysis.metrics,
-                "polyvagal_vocal_cue": voice_analysis.polyvagal_vocal_cue,
+            "voice_analysis": voice,
+            "multimodal_fusion": estimate["fusion"],
+            "treatment_plan": plan,
+            "pipeline_trace": trace,
+            "crisis": turn.crisis,
+        }
+
+    @staticmethod
+    def _stage_three(answer: Optional[Dict[str, Any]], took: float, kind: str, text: str, previous_turns: int,
+                     noticed: str) -> Tuple[str, Dict[str, Any], Dict[str, Any]]:
+        """(reply text, treatment plan, trace entry) from the replies service, or from our own texts if it cannot be used."""
+        written_text = answer.get("response_text") if answer else None
+        usable = isinstance(written_text, str) and bool(written_text.strip())
+        problem = replies.unsafe_reason(written_text) if usable else None
+        if usable and not problem:
+            plan = {
+                "framework": answer.get("framework_used") or "Support",
+                "intervention_type": answer.get("intervention_type") or "SUPPORT",
+                "exercise": _dict(answer.get("exercise")) or None,
+                "recommended_video": _dict(answer.get("recommended_video")) or None,
+            }
+            by = "an outside AI" if answer.get("generated_by") == "openai" else "the replies service"
+            return written_text, plan, _step("done", took, "online", safety_review="passed", detail=f"Written by {by}.")
+
+        plan = {"framework": "Grounding", "intervention_type": "SIMPLE_SUPPORT", "exercise": replies.GROUNDING_EXERCISE,
+                "recommended_video": None}
+        if problem:
+            step = _step("replaced", took, "online", safety_review="failed",
+                         detail=f"The written reply was not shown because of {problem}. A built-in text was used instead.")
+        else:
+            step = _step("no_answer", took, "offline" if answer is None else "online", safety_review="not needed",
+                         detail="The replies service gave no usable answer. A built-in text was used instead.")
+        return replies.fallback_text(kind, text, previous_turns, noticed), plan, step
+
+    @staticmethod
+    def _note(crisis: CrisisResult, reading: _Reading, bot_text: str) -> Optional[str]:
+        notes = []
+        if crisis.medical_caution and medical_caution_text() not in bot_text:  # the replies service adds it on its own
+            notes.append(medical_caution_text())
+        if crisis.level == "CHECK_IN":
+            notes.append(build_alert(crisis)["message"])
+        elif reading.risk_flagged or reading.risk_hinted:
+            # If they said plainly that they are not at risk, we believe it, but leave the door open.
+            notes.append(build_alert(CrisisResult("CHECK_IN", "SELF", "DENIED" if crisis.denied else "WORDS"))["message"])
+        notes += replies.notes_for(reading.symptoms, reading.warning_signs,
+                                   about_body=not crisis.medical_caution and "have a doctor check it" not in bot_text)
+        return "\n\n".join(notes) or None
+
+    @staticmethod
+    def _alert_reply(crisis: CrisisResult, voice: Dict[str, Any], voice_step: Dict[str, Any], start: float,
+                     trace: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+        """The alert is the whole reply: no questions, exercise or video next to it."""
+        alert = build_alert(crisis)
+        skipped = _step("skipped", detail="Not needed, because the safety check comes first.")
+        steps = {"language": skipped, "classifier": skipped, "voice": voice_step, "fusion": skipped, "reply": skipped, **(trace or {})}
+        safety = steps.pop("safety", None) or _step("alert", _ms_since(start), model="not_asked")
+        full_trace = {"safety": {**safety, "status": "alert", "found": crisis.level, "reason": crisis.kind}, **steps,
+                      "total_ms": round(_ms_since(start), 1)}
+        about_self = crisis.category == "SELF"
+        named = about_self and (crisis.level == "CRITICAL" or crisis.kind == "MODEL")
+        return {
+            "bot_response": alert["message"],
+            "stage_number": NO_STAGE,
+            "stage_label": "Safety first",
+            "crisis_flag": True,
+            "alert": alert,
+            "note": None,
+            "analysis": {
+                "condition": "Suicidal" if named else "Unclear",
+                "condition_source": "crisis_rules",
+                "confidence": None,
+                "calibrated_confidence": None,
+                "severity": "CRITICAL" if crisis.level == "CRITICAL" else "SEVERE",
+                "polyvagal_state": "UNKNOWN",
+                "symptoms": [],
+                "warning_signs": [],
+                "intent": "GENERAL",
+                "patterns": [],
+                "sentiment_score": None,
+                "sentiment_label": "UNKNOWN",
+                "class_probabilities": {},
+                "uncertainty": 1.0,  # nothing was estimated, so nothing is known apart from the alert
+                "uncertainty_level": "HIGH",
+                "observation": replies.CRISIS_OBSERVATION,
+                "advice": replies.ADVICE["SEVERE"] if about_self else None,
             },
-            "multimodal_fusion": {
-                "modalities_present": fusion_result.modalities_present,
-                "missing_modalities": fusion_result.missing_modalities,
-                "modality_weights": fusion_result.modality_weights,
-                "epistemic_uncertainty": fusion_result.epistemic_uncertainty,
-                "uncertainty_level": fusion_result.uncertainty_level,
-                "non_diagnostic_observation": fusion_result.non_diagnostic_observation,
-                "disclaimer": fusion_result.disclaimer,
-                "tri_modal_comparison": fusion_result.tri_modal_comparison.dict() if fusion_result.tri_modal_comparison else None,
-            },
-            "treatment_plan": treatment_plan,
-            "pipeline_trace": pipeline_trace,
-            "is_crisis": False,
+            "voice_analysis": voice,
+            "multimodal_fusion": None,
+            "treatment_plan": {"framework": "Safety first", "intervention_type": "SAFETY", "exercise": None, "recommended_video": None},
+            "pipeline_trace": full_trace,
+            "crisis": crisis,
         }

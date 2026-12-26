@@ -1,636 +1,452 @@
-// ============================================================
-// MindCare AI — Curated Wellness & Somatic Regulation Library (Feature C)
-// Physiological Sigh, Box Breathing, 5-4-3-2-1 Sensory Grounding,
-// CBT Thought Defusion, Dynamic Recommender & Helpful Feedback Loop
-// ============================================================
+// The exercise library, the exercise dialog and the breathing dialog.
+import { api } from './api.js';
+import { checkBeforeSending, showAlert } from './alerts.js';
+import { buildAlert } from './crisis.js';
+import { localDate, store } from './store.js';
+import { $, closeModal, el, formatText, openModal, setHidden } from './ui.js';
+import localLibrary from './wellness-library.json' with { type: 'json' };
 
-import { fetchWellnessLibrary, recommendWellnessActivity, submitWellnessFeedback } from './api.js';
+const KINDS = { BREATHWORK: 'Breathing', SOMATIC: 'Body and senses', JOURNALING: 'Writing' };
+const NEEDS = {
+  ACUTE_PANIC: 'moments of panic',
+  RACING_THOUGHTS_SLEEP: 'racing thoughts and sleep',
+  WORK_STRESS: 'study or work stress',
+  LOW_ENERGY: 'low energy',
+  QUICK_RESET: 'a quick reset',
+};
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-export class SomaticBreathingController {
-  constructor(onCycleCompleted) {
-    this.onCycleCompleted = onCycleCompleted;
-    this.modal = document.getElementById('breathingModal');
-    this.closeBtn = document.getElementById('closeBreathingModalBtn');
-    this.startBtn = document.getElementById('startBreathPracticeBtn');
-    this.stopBtn = document.getElementById('stopBreathPracticeBtn');
-    this.orb = document.getElementById('breathingOrb');
-    this.instructionEl = document.getElementById('orbInstructionText');
-    this.timerEl = document.getElementById('orbTimerText');
-    this.cycleCountEl = document.getElementById('breathCycleCount');
+// ---------- Calculations, which need no page ----------
 
-    this.isRunning = false;
-    this.currentCycle = 0;
-    this.maxCycles = 4;
-    this.timerId = null;
+const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-    // Phases: duration in seconds (Physiological Sigh)
-    this.phases = [
-      { name: '1st Inhale (Nose)', duration: 4, orbClass: 'inhale-1' },
-      { name: '2nd Sip Inhale', duration: 1, orbClass: 'inhale-sip' },
-      { name: 'Long Exhale (Mouth)', duration: 6, orbClass: 'exhale' },
-      { name: 'Rest & Savor', duration: 2, orbClass: 'rest' }
-    ];
+// Exercises that fit the tab and contain every word of the search.
+export function filterExercises(exercises, category, search) {
+  const words = search.toLowerCase().split(/\s+/).filter(Boolean);
+  return exercises.filter((e) => {
+    const text = [e.title, e.description, KINDS[e.category], NEEDS[e.target_need]].join(' ').toLowerCase();
+    return (category === 'ALL' || e.category === category) && words.every((word) => text.includes(word));
+  });
+}
 
-    this.bindEvents();
+// The suggestion when the server cannot be reached. It uses the server's order of importance, without past ratings.
+export function suggestLocally(exercises, need, minutes, kind) {
+  const short = exercises.filter((e) => e.duration_mins <= minutes);
+  const misses = (e) => (e.target_need !== need) * 4 + (e.target_need !== 'QUICK_RESET') * 2 + Boolean(kind && e.category !== kind);
+  const exercise = [...(short.length ? short : exercises)].sort((a, b) => misses(a) - misses(b) || a.duration_mins - b.duration_mins)[0];
+  const reason = exercise.target_need === need
+    ? `This one is meant for ${NEEDS[need]}.`
+    : `We did not find a good match for ${NEEDS[need]}, so here is one for ${NEEDS[exercise.target_need]} instead.`;
+  return { recommended_activity: exercise, reason: `${reason} It takes about ${count(exercise.duration_mins, 'minute')}.` };
+}
+
+// Days in a row, up to today or yesterday. dates: ["2026-12-24", ...] in any order.
+export function daysInARow(dates, today) {
+  const dayNumber = (date) => Math.round(Date.parse(`${date}T00:00:00Z`) / DAY_MS);
+  const days = new Set(dates.map(dayNumber));
+  let day = dayNumber(today);
+  if (!days.has(day)) day -= 1;
+  let row = 0;
+  while (days.has(day - row)) row += 1;
+  return row;
+}
+
+// Where a breathing exercise is after this many seconds, or null when it is over.
+export function breathPosition({ phases, cycles }, seconds) {
+  const round = phases.reduce((sum, p) => sum + p.seconds, 0);
+  const cycle = Math.floor(seconds / round);
+  if (cycle >= cycles) return null;
+  let left = seconds - cycle * round;
+  const index = phases.findIndex((p) => {
+    if (left < p.seconds) return true;
+    left -= p.seconds;
+    return false;
+  });
+  return { cycle: cycle + 1, index, phase: phases[index], secondsLeft: phases[index].seconds - left };
+}
+
+// Reports the position once a second. It reads the clock instead of counting ticks, so a late timer never adds up.
+export class BreathTimer {
+  constructor(breathing, { onSecond, onFinished }) {
+    Object.assign(this, { breathing, onSecond, onFinished, timer: null });
   }
 
-  bindEvents() {
-    if (this.closeBtn) {
-      this.closeBtn.addEventListener('click', () => this.hideModal());
-    }
-    if (this.startBtn) {
-      this.startBtn.addEventListener('click', () => this.startPractice());
-    }
-    if (this.stopBtn) {
-      this.stopBtn.addEventListener('click', () => this.stopPractice());
-    }
-    if (this.modal) {
-      this.modal.addEventListener('click', (e) => {
-        if (e.target === this.modal) this.hideModal();
-      });
-    }
+  get running() {
+    return this.timer !== null;
   }
 
-  showModal() {
-    if (this.modal) {
-      this.modal.classList.remove('hidden');
-    }
-    this.resetState();
+  start() {
+    this.stop();
+    this.startedAt = performance.now();
+    this.tick();
   }
 
-  hideModal() {
-    this.stopPractice();
-    if (this.modal) {
-      this.modal.classList.add('hidden');
-    }
+  stop() {
+    clearTimeout(this.timer);
+    this.timer = null;
   }
 
-  resetState() {
-    this.currentCycle = 0;
-    if (this.cycleCountEl) this.cycleCountEl.textContent = '0';
-    if (this.instructionEl) this.instructionEl.textContent = 'Ready';
-    if (this.timerEl) this.timerEl.textContent = '';
-    if (this.orb) {
-      this.orb.className = 'breathing-orb';
+  tick() {
+    const passed = performance.now() - this.startedAt;
+    const second = Math.floor((passed + 20) / 1000); // browsers may fire a timer a moment too early
+    const position = breathPosition(this.breathing, second);
+    if (!position) {
+      this.stop();
+      this.onFinished();
+      return;
     }
-    if (this.startBtn) {
-      this.startBtn.textContent = 'Start Breathing Cycle';
-      this.startBtn.disabled = false;
-    }
-  }
-
-  startPractice() {
-    if (this.isRunning) return;
-    this.isRunning = true;
-    this.currentCycle = 0;
-    if (this.startBtn) this.startBtn.disabled = true;
-    this.runCycle();
-  }
-
-  stopPractice() {
-    this.isRunning = false;
-    clearTimeout(this.timerId);
-    this.resetState();
-  }
-
-  async runCycle() {
-    if (!this.isRunning) return;
-
-    for (const phase of this.phases) {
-      if (!this.isRunning) return;
-      await this.executePhase(phase);
-    }
-
-    this.currentCycle++;
-    if (this.cycleCountEl) {
-      this.cycleCountEl.textContent = this.currentCycle.toString();
-    }
-
-    const currentStreak = parseInt(localStorage.getItem('mindcare_breath_streak') || '0', 10) + 1;
-    localStorage.setItem('mindcare_breath_streak', currentStreak.toString());
-
-    if (this.currentCycle < this.maxCycles && this.isRunning) {
-      this.runCycle();
-    } else {
-      this.finishPractice();
-    }
-  }
-
-  executePhase(phase) {
-    return new Promise((resolve) => {
-      if (!this.isRunning) return resolve();
-
-      if (this.orb) {
-        this.orb.className = `breathing-orb ${phase.orbClass}`;
-      }
-      if (this.instructionEl) {
-        this.instructionEl.textContent = phase.name;
-      }
-
-      let remaining = phase.duration;
-      if (this.timerEl) this.timerEl.textContent = `${remaining}s`;
-
-      const countdownInterval = setInterval(() => {
-        if (!this.isRunning) {
-          clearInterval(countdownInterval);
-          return resolve();
-        }
-        remaining--;
-        if (remaining > 0) {
-          if (this.timerEl) this.timerEl.textContent = `${remaining}s`;
-        } else {
-          clearInterval(countdownInterval);
-          resolve();
-        }
-      }, 1000);
-    });
-  }
-
-  finishPractice() {
-    this.isRunning = false;
-    if (this.instructionEl) this.instructionEl.textContent = 'Vagal Brake Engaged ✨';
-    if (this.timerEl) this.timerEl.textContent = 'Complete';
-    if (this.orb) this.orb.className = 'breathing-orb';
-    if (this.startBtn) {
-      this.startBtn.textContent = 'Practice Again';
-      this.startBtn.disabled = false;
-    }
-
-    if (this.onCycleCompleted) {
-      this.onCycleCompleted(this.currentCycle);
-    }
+    this.timer = setTimeout(() => this.tick(), (second + 1) * 1000 - passed);
+    this.onSecond(position);
   }
 }
 
-// ============================================================
-// Wellness Library & Interactive Runner Controller (Feature C)
-// ============================================================
-export class WellnessLibraryController {
-  constructor() {
-    this.gridContainer = document.getElementById('curatedExercisesGrid');
-    this.categoryTabs = document.getElementById('libraryCategoryTabs');
-    this.searchInput = document.getElementById('librarySearchInput');
+// ---------- The breathing circle, used in both dialogs ----------
 
-    // Runner Modal Elements
-    this.runnerModal = document.getElementById('wellnessRunnerModal');
-    this.closeRunnerBtn = document.getElementById('closeWellnessRunnerBtn');
-    this.runnerTitle = document.getElementById('runnerExerciseTitle');
-    this.runnerCategory = document.getElementById('runnerExerciseCategory');
-    this.runnerDuration = document.getElementById('runnerExerciseDuration');
-    this.runnerGoal = document.getElementById('runnerExerciseGoal');
-    this.runnerInteractiveArea = document.getElementById('runnerInteractiveArea');
+const NOTES = { inhale: 330, hold: 294, exhale: 220, rest: 247 }; // Hz
 
-    // Feedback elements
-    this.feedbackSelector = document.getElementById('feedbackRatingSelector');
-    this.feedbackNotesInput = document.getElementById('feedbackNotesInput');
-    this.submitFeedbackBtn = document.getElementById('btnSubmitWellnessFeedback');
-    this.feedbackToast = document.getElementById('feedbackSubmissionToast');
-
-    // Active state
-    this.allExercises = [];
-    this.activeCategory = 'ALL';
-    this.searchQuery = '';
-    this.currentExercise = null;
-    this.selectedFeedbackRating = 'VERY_HELPFUL';
-
-    // Timer state for dynamic runner
-    this.runnerInterval = null;
-    this.runnerIsActive = false;
-
-    this.init();
+class SoftTone {
+  play(action) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!Context) return;
+    this.context ??= new Context();
+    const now = this.context.currentTime;
+    const note = this.context.createOscillator();
+    const volume = this.context.createGain();
+    note.frequency.value = NOTES[action] ?? NOTES.rest;
+    volume.gain.setValueAtTime(0, now);
+    volume.gain.linearRampToValueAtTime(0.08, now + 0.1);
+    volume.gain.linearRampToValueAtTime(0, now + 0.8);
+    note.connect(volume).connect(this.context.destination);
+    note.start(now);
+    note.stop(now + 0.9);
   }
 
-  async init() {
-    this.bindEvents();
-    await this.loadLibrary();
-    this.runSmartRecommendation();
+  close() {
+    this.context?.close().catch(() => {});
+    this.context = null;
   }
+}
 
-  bindEvents() {
-    // Category Tabs
-    if (this.categoryTabs) {
-      this.categoryTabs.addEventListener('click', (e) => {
-        const btn = e.target.closest('.lib-cat-btn');
-        if (!btn) return;
-        this.categoryTabs.querySelectorAll('.lib-cat-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        this.activeCategory = btn.getAttribute('data-cat') || 'ALL';
-        this.renderGrid();
-      });
-    }
-
-    // Search input
-    if (this.searchInput) {
-      this.searchInput.addEventListener('input', (e) => {
-        this.searchQuery = e.target.value.toLowerCase().trim();
-        this.renderGrid();
-      });
-    }
-
-    // Recommender trigger buttons
-    const runRecBtn = document.getElementById('btnRunWellnessRecommender');
-    if (runRecBtn) {
-      runRecBtn.addEventListener('click', () => this.runSmartRecommendation());
-    }
-
-    const topRecBtn = document.getElementById('btnQuickRecommendTop');
-    if (topRecBtn) {
-      topRecBtn.addEventListener('click', () => {
-        const box = document.getElementById('spotlightRecommendationBox');
-        if (box) box.scrollIntoView({ behavior: 'smooth' });
-        this.runSmartRecommendation();
-      });
-    }
-
-    const launchSpotlightBtn = document.getElementById('btnLaunchSpotlightExercise');
-    if (launchSpotlightBtn) {
-      launchSpotlightBtn.addEventListener('click', () => {
-        if (this.spotlightExercise) {
-          this.openRunner(this.spotlightExercise);
-        }
-      });
-    }
-
-    // Runner modal close
-    if (this.closeRunnerBtn) {
-      this.closeRunnerBtn.addEventListener('click', () => this.closeRunner());
-    }
-    if (this.runnerModal) {
-      this.runnerModal.addEventListener('click', (e) => {
-        if (e.target === this.runnerModal) this.closeRunner();
-      });
-    }
-
-    // Feedback rating selection
-    if (this.feedbackSelector) {
-      const pills = this.feedbackSelector.querySelectorAll('.fb-pill-btn');
-      pills.forEach(pill => {
-        pill.addEventListener('click', () => {
-          pills.forEach(p => p.classList.remove('active'));
-          pill.classList.add('active');
-          this.selectedFeedbackRating = pill.getAttribute('data-rating') || 'VERY_HELPFUL';
-        });
-      });
-    }
-
-    // Submit feedback
-    if (this.submitFeedbackBtn) {
-      this.submitFeedbackBtn.addEventListener('click', async () => {
-        if (!this.currentExercise) return;
-        const notes = this.feedbackNotesInput ? this.feedbackNotesInput.value.trim() : '';
-
-        this.submitFeedbackBtn.disabled = true;
-        this.submitFeedbackBtn.textContent = 'Recording...';
-
-        await submitWellnessFeedback({
-          exercise_id: this.currentExercise.id,
-          exercise_title: this.currentExercise.title,
-          category: this.currentExercise.category,
-          helpfulness: this.selectedFeedbackRating,
-          feedback_notes: notes
-        });
-
-        this.submitFeedbackBtn.disabled = false;
-        this.submitFeedbackBtn.textContent = 'Feedback Submitted ✓';
-
-        if (this.feedbackToast) {
-          this.feedbackToast.classList.remove('hidden');
-          setTimeout(() => {
-            if (this.feedbackToast) this.feedbackToast.classList.add('hidden');
-          }, 4500);
-        }
-      });
-    }
-  }
-
-  async loadLibrary() {
-    const data = await fetchWellnessLibrary();
-    if (data && data.exercises) {
-      this.allExercises = data.exercises;
-    }
-    this.renderGrid();
-  }
-
-  renderGrid() {
-    if (!this.gridContainer) return;
-
-    let filtered = this.allExercises;
-    if (this.activeCategory !== 'ALL') {
-      filtered = filtered.filter(e => e.category === this.activeCategory);
-    }
-    if (this.searchQuery) {
-      filtered = filtered.filter(e =>
-        e.title.toLowerCase().includes(this.searchQuery) ||
-        e.description.toLowerCase().includes(this.searchQuery) ||
-        e.target_need.toLowerCase().includes(this.searchQuery) ||
-        (e.rationale && e.rationale.toLowerCase().includes(this.searchQuery))
-      );
-    }
-
-    if (filtered.length === 0) {
-      this.gridContainer.innerHTML = `
-        <div class="empty-library-note">
-          No wellness exercises found matching "${this.searchQuery}". Try selecting "All Exercises".
-        </div>
-      `;
-      return;
-    }
-
-    this.gridContainer.innerHTML = filtered.map(ex => {
-      const catClass = ex.category.toLowerCase();
-      const goalFormatted = ex.target_need.replace(/_/g, ' ');
-
-      return `
-        <div class="wellness-card" data-id="${ex.id}">
-          <div class="wellness-card-top">
-            <span class="exercise-cat-pill cat-${catClass}">${ex.category}</span>
-            <span class="exercise-duration-pill">⏱️ ${ex.duration_mins} mins</span>
-          </div>
-
-          <h3 class="exercise-card-title">${ex.title}</h3>
-          <p class="exercise-card-desc">${ex.description}</p>
-
-          <div class="exercise-target-need">
-            <span>🎯 ${goalFormatted}</span>
-          </div>
-
-          ${ex.rationale ? `<div class="exercise-rationale-snippet">"${ex.rationale}"</div>` : ''}
-
-          <div class="exercise-card-footer">
-            <button type="button" class="btn-primary btn-practice-launch" data-id="${ex.id}">
-              <span>Practice Now &rarr;</span>
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
-
-    // Bind cards launch buttons
-    this.gridContainer.querySelectorAll('.btn-practice-launch').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const id = btn.getAttribute('data-id');
-        const exercise = this.allExercises.find(e => e.id === id);
-        if (exercise) this.openRunner(exercise);
-      });
+class BreathingGuide {
+  constructor(parts, breathing, onFinished) {
+    Object.assign(this, parts, { breathing, tone: new SoftTone() });
+    this.timer = new BreathTimer(breathing, {
+      onSecond: (position) => this.show(position),
+      onFinished: () => {
+        this.rest('Finished. Breathe normally.', `You did all ${breathing.cycles} rounds.`);
+        rememberToday();
+        onFinished();
+      },
     });
+    this.startButton.addEventListener('click', () => { if (!this.timer.running) this.timer.start(); });
+    this.stopButton.addEventListener('click', () => { if (this.timer.running) this.stop('Stopped. You can start again whenever you like.'); });
+    this.stop();
   }
 
-  async runSmartRecommendation() {
-    const goalSelect = document.getElementById('recommenderGoalSelect');
-    const timeSelect = document.getElementById('recommenderTimeSelect');
-    const catSelect = document.getElementById('recommenderCategorySelect');
+  show({ cycle, index, phase, secondsLeft }) {
+    this.count.textContent = secondsLeft;
+    this.rounds.textContent = `Round ${cycle} of ${this.breathing.cycles}`;
+    if (secondsLeft < phase.seconds && index === this.index) return;
+    this.index = index;
+    this.label.textContent = phase.label; // read aloud, because the label is a live region
+    this.orb.className = `orb is-${phase.action}`;
+    this.orb.style.setProperty('--phase', `${phase.seconds}s`);
+    if (this.sound.checked) this.tone.play(phase.action);
+  }
 
-    const expressed_need = goalSelect ? goalSelect.value : 'ACUTE_PANIC';
-    const preferred_time_mins = parseInt(timeSelect ? timeSelect.value : '5', 10);
-    const category_preference = catSelect ? catSelect.value || null : null;
+  rest(label, rounds) {
+    this.index = null;
+    this.orb.className = 'orb';
+    this.label.textContent = label;
+    this.count.textContent = '';
+    this.rounds.textContent = rounds;
+    this.tone.close();
+  }
 
-    const res = await recommendWellnessActivity({
-      expressed_need,
-      preferred_time_mins,
-      category_preference
+  stop(label = 'Ready when you are') {
+    this.timer.stop();
+    this.rest(label, count(this.breathing.cycles, 'round'));
+  }
+}
+
+function rememberToday() {
+  const days = store.get('breathDays', []);
+  const today = localDate();
+  if (!days.includes(today)) store.set('breathDays', [...days, today]);
+}
+
+function streakText() {
+  const days = daysInARow(store.get('breathDays', []), localDate());
+  return days > 1 ? ` You have done a breathing exercise ${days} days in a row.` : '';
+}
+
+// ---------- The breathing dialog ----------
+
+let exercises = localLibrary.exercises;
+let quickGuide = null;
+let afterQuickGuide = null;
+
+export function openBreathing() {
+  if (!quickGuide) {
+    const exercise = localLibrary.exercises.find((e) => e.breathing && e.target_need === 'ACUTE_PANIC');
+    const helped = el('button', { class: 'btn btn-secondary', type: 'button', on: { click: () => {
+      closeModal('breathingModal');
+      openExercise(exercise);
+      offerFeedback();
+    } } }, 'Say if this helped');
+    const praise = el('p', { role: 'status' });
+    afterQuickGuide = el('div', { class: 'stack' }, praise, helped);
+    $('breathingStop').parentElement.after(afterQuickGuide);
+    quickGuide = new BreathingGuide({
+      orb: $('breathingOrb'), label: $('breathingLabel'), count: $('breathingCount'), rounds: $('breathingCycles'),
+      startButton: $('breathingStart'), stopButton: $('breathingStop'), sound: $('breathingSound'),
+    }, exercise.breathing, () => {
+      setHidden(afterQuickGuide, false);
+      praise.textContent = `Well done.${streakText()}`;
     });
-
-    if (res && res.recommended_activity) {
-      this.spotlightExercise = res.recommended_activity;
-
-      const titleEl = document.getElementById('spotlightTitle');
-      const descEl = document.getElementById('spotlightDescription');
-      const catEl = document.getElementById('spotlightCategory');
-      const durEl = document.getElementById('spotlightDuration');
-      const goalEl = document.getElementById('spotlightGoal');
-      const ratEl = document.getElementById('spotlightRationale');
-
-      if (titleEl) titleEl.textContent = this.spotlightExercise.title;
-      if (descEl) descEl.textContent = this.spotlightExercise.description;
-      if (catEl) catEl.textContent = this.spotlightExercise.category;
-      if (durEl) durEl.textContent = `⏱️ ${this.spotlightExercise.duration_mins} mins`;
-      if (goalEl) goalEl.textContent = `🎯 ${this.spotlightExercise.target_need.replace(/_/g, ' ')}`;
-      if (ratEl) ratEl.innerHTML = `<strong>Why this was tailored for you:</strong> ${res.recommendation_rationale}`;
-    }
+    $('breathingStart').addEventListener('click', () => setHidden(afterQuickGuide, true));
+    $('breathingSound').checked = false;
   }
+  setHidden(afterQuickGuide, true);
+  quickGuide.stop();
+  openModal('breathingModal', { onClose: () => quickGuide.stop() });
+}
 
-  // ============================================================
-  // Interactive Exercise Runner Modal
-  // ============================================================
-  openRunner(exercise) {
-    this.currentExercise = exercise;
-    if (this.runnerTitle) this.runnerTitle.textContent = exercise.title;
-    if (this.runnerCategory) {
-      this.runnerCategory.textContent = exercise.category;
-      this.runnerCategory.className = `runner-cat-badge cat-${exercise.category.toLowerCase()}`;
-    }
-    if (this.runnerDuration) this.runnerDuration.textContent = `⏱️ ${exercise.duration_mins} Minutes`;
-    if (this.runnerGoal) this.runnerGoal.textContent = `🎯 ${exercise.target_need.replace(/_/g, ' ')}`;
+// ---------- The exercise dialog ----------
 
-    // Reset feedback section
-    if (this.feedbackNotesInput) this.feedbackNotesInput.value = '';
-    if (this.submitFeedbackBtn) {
-      this.submitFeedbackBtn.disabled = false;
-      this.submitFeedbackBtn.textContent = 'Submit Feedback';
-    }
-    if (this.feedbackToast) this.feedbackToast.classList.add('hidden');
+let current = null;        // the exercise in the dialog
+let currentGuide = null;   // its breathing circle, if it has one
+const drafts = new Map();  // text that was not saved yet, by exercise id, until the page is closed
 
-    this.renderRunnerInteractiveArea(exercise);
+const inLibrary = (exercise) => exercises.some((e) => e.id === exercise.id);
 
-    if (this.runnerModal) {
-      this.runnerModal.classList.remove('hidden');
-    }
-  }
+// Accepts an id from the library, a library exercise, or an exercise from a chat reply (with its own steps).
+export function openExercise(exerciseOrId) {
+  const id = exerciseOrId?.id ?? exerciseOrId;
+  const exercise = exercises.find((e) => e.id === id) ?? localLibrary.exercises.find((e) => e.id === id) ?? exerciseOrId;
+  if (!exercise?.steps) return;
+  leaveExercise();
+  current = exercise;
 
-  closeRunner() {
-    this.stopRunnerPractice();
-    if (this.runnerModal) {
-      this.runnerModal.classList.add('hidden');
-    }
-  }
+  $('exerciseTitle').textContent = exercise.title;
+  $('exerciseMeta').textContent = exercise.category
+    ? `${KINDS[exercise.category]}. About ${count(exercise.duration_mins, 'minute')}. For ${NEEDS[exercise.target_need]}.`
+    : exercise.framework ?? '';
+  $('exerciseCaution').textContent = exercise.caution ?? '';
+  setHidden($('exerciseCaution'), !exercise.caution);
 
-  renderRunnerInteractiveArea(exercise) {
-    if (!this.runnerInteractiveArea) return;
+  const writes = exercise.category === 'JOURNALING' || exercise.reflection_prompt;
+  $('exerciseBody').replaceChildren(
+    ...(exercise.description ? [el('p', {}, exercise.description)] : []),
+    ...(exercise.breathing ? [breathingPart(exercise.breathing)] : []),
+    exercise.category === 'SOMATIC' ? checklist(exercise.steps) : el('ol', { class: 'exercise-steps' }, ...exercise.steps.map((s) => el('li', {}, s))),
+    ...(writes ? [writingPart(exercise)] : []),
+    ...(exercise.rationale ? [el('p', { class: 'muted small' }, exercise.rationale)] : []),
+  );
 
-    if (exercise.category === 'BREATHWORK') {
-      this.renderBreathworkRunner(exercise);
-    } else if (exercise.category === 'SOMATIC') {
-      this.renderSomaticChecklistRunner(exercise);
-    } else {
-      this.renderJournalingRunner(exercise);
-    }
-  }
+  $('exerciseFeedback').reset(); // no rating is chosen in advance, and none is left over from another exercise
+  $('exerciseFeedbackMessage').textContent = '';
+  $('exerciseSend').disabled = false;
+  setHidden($('exerciseFeedback'), true);
+  openModal('exerciseModal', { onClose: leaveExercise });
+}
 
-  renderBreathworkRunner(exercise) {
-    this.runnerInteractiveArea.innerHTML = `
-      <div class="runner-breath-box">
-        <div class="runner-orb-container">
-          <div class="runner-orb" id="runnerDynamicOrb">
-            <span class="runner-orb-label" id="runnerOrbLabel">Ready</span>
-            <span class="runner-orb-count" id="runnerOrbCountdown">4s</span>
-          </div>
-        </div>
+function leaveExercise() {
+  currentGuide?.stop();
+  currentGuide = null;
+  current = null;
+}
 
-        <div class="runner-controls-strip">
-          <button type="button" class="btn-primary" id="btnStartRunnerBreath">Start Breathing Cycle</button>
-          <button type="button" class="btn-secondary" id="btnStopRunnerBreath">Stop</button>
-        </div>
+// Only after a finished exercise, and only for the ones the server knows.
+function offerFeedback() {
+  if (!current || !inLibrary(current)) return;
+  setHidden($('exerciseFeedback'), false);
+}
 
-        <div class="runner-steps-box">
-          <h5>Technique Instructions:</h5>
-          <ol>
-            ${exercise.steps.map(s => `<li>${s}</li>`).join('')}
-          </ol>
-        </div>
-      </div>
-    `;
+function breathingPart(breathing) {
+  const parts = {
+    orb: el('div', { class: 'orb', 'aria-hidden': 'true' }),
+    label: el('p', { 'aria-live': 'assertive' }),
+    count: el('p', { class: 'kpi', 'aria-hidden': 'true' }),
+    rounds: el('p', { class: 'muted' }),
+    startButton: el('button', { class: 'btn btn-primary', type: 'button' }, 'Start'),
+    stopButton: el('button', { class: 'btn btn-secondary', type: 'button' }, 'Stop'),
+    sound: el('input', { type: 'checkbox' }),
+  };
+  const praise = el('p', { role: 'status' });
+  currentGuide = new BreathingGuide(parts, breathing, () => {
+    praise.textContent = `Well done.${streakText()}`;
+    offerFeedback();
+  });
+  parts.startButton.addEventListener('click', () => { praise.textContent = ''; });
+  return el('div', { class: 'stack' },
+    el('div', { class: 'orb-stage' }, parts.orb, el('div', { class: 'orb-words' }, parts.label, parts.count)),
+    parts.rounds,
+    el('div', { class: 'row' }, parts.startButton, parts.stopButton),
+    el('label', {}, parts.sound, ' Play a soft sound for each step'),
+    praise);
+}
 
-    const startBtn = document.getElementById('btnStartRunnerBreath');
-    const stopBtn = document.getElementById('btnStopRunnerBreath');
+function checklist(steps) {
+  const progress = el('p', { class: 'muted small', role: 'status' });
+  const boxes = steps.map(() => el('input', { type: 'checkbox' }));
+  const update = () => { progress.textContent = `${boxes.filter((b) => b.checked).length} of ${count(steps.length, 'step')} ticked. You can leave out any step.`; };
+  boxes.forEach((box) => box.addEventListener('change', update));
+  update();
+  const done = el('button', { class: 'btn btn-primary', type: 'button', on: { click: () => {
+    progress.textContent = 'Well done. Take a moment before you go on.';
+    offerFeedback();
+  } } }, 'I have finished');
+  return el('div', { class: 'stack' },
+    el('ol', { class: 'exercise-steps' }, ...steps.map((step, i) => el('li', {}, el('label', {}, boxes[i], ` ${step}`)))),
+    progress,
+    el('div', {}, done));
+}
 
-    if (startBtn) {
-      startBtn.addEventListener('click', () => this.startDynamicBreathing(exercise));
-    }
-    if (stopBtn) {
-      stopBtn.addEventListener('click', () => this.stopRunnerPractice());
-    }
-  }
+const NO_CONSENT = 'This was not saved, because you have not agreed to MindCare storing what you write. You can agree on the Chat page or in Settings.';
 
-  startDynamicBreathing(exercise) {
-    this.runnerIsActive = true;
-    const orb = document.getElementById('runnerDynamicOrb');
-    const label = document.getElementById('runnerOrbLabel');
-    const count = document.getElementById('runnerOrbCountdown');
+// The careful extra text that comes with an answer, if there is one.
+function careText(answer, found) {
+  if (answer?.note) return answer.note;
+  const alert = answer ? answer.alert : buildAlert(found);
+  return alert?.level === 'CHECK_IN' ? alert.message : null;
+}
 
-    // Define phases according to specific exercise
-    let phases = [
-      { name: 'Inhale', duration: 4, cls: 'inhale' },
-      { name: 'Hold', duration: 4, cls: 'hold' },
-      { name: 'Exhale', duration: 4, cls: 'exhale' },
-      { name: 'Hold Empty', duration: 4, cls: 'rest' }
-    ];
+function writingPart(exercise) {
+  const box = el('textarea', { id: 'exerciseText', rows: '6', maxlength: '5000' });
+  box.value = drafts.get(exercise.id) ?? '';
+  box.addEventListener('input', () => drafts.set(exercise.id, box.value));
+  const message = el('div', { role: 'status' });
+  const save = el('button', { class: 'btn btn-primary', type: 'button' }, 'Save my notes');
+  const say = (text, care) => message.replaceChildren(el('p', {}, text), ...(care ? [el('div', { class: 'note note-info' }, formatText(care))] : []));
 
-    if (exercise.id === '478_breath') {
-      phases = [
-        { name: 'Inhale (Nose)', duration: 4, cls: 'inhale' },
-        { name: 'Hold Breath', duration: 7, cls: 'hold' },
-        { name: 'Exhale (Whoosh)', duration: 8, cls: 'exhale' }
-      ];
-    } else if (exercise.id === 'physio_sigh') {
-      phases = [
-        { name: '1st Deep Inhale', duration: 4, cls: 'inhale' },
-        { name: '2nd Sip Inhale', duration: 1, cls: 'inhale-sip' },
-        { name: 'Long Passive Sigh', duration: 6, cls: 'exhale' },
-        { name: 'Rest & Notice', duration: 2, cls: 'rest' }
-      ];
-    }
-
-    let phaseIndex = 0;
-    let secondsLeft = phases[0].duration;
-
-    const tick = () => {
-      if (!this.runnerIsActive) return;
-
-      const currentPhase = phases[phaseIndex];
-      if (label) label.textContent = currentPhase.name;
-      if (count) count.textContent = `${secondsLeft}s`;
-      if (orb) orb.className = `runner-orb ${currentPhase.cls}`;
-
-      secondsLeft--;
-      if (secondsLeft < 0) {
-        phaseIndex = (phaseIndex + 1) % phases.length;
-        secondsLeft = phases[phaseIndex].duration;
+  save.addEventListener('click', async () => {
+    const text = box.value.trim();
+    if (!text) return say('Write something first. A few words are enough.');
+    const found = checkBeforeSending(text); // before anything is sent, so that help shows up without a server too
+    if (store.get('consent') !== true) return say(`${NO_CONSENT} Your text is still in the box.`, careText(null, found));
+    save.disabled = true;
+    say('Saving…');
+    try {
+      const answer = await api.addJournal({ kind: 'exercise', title: exercise.title, text });
+      if (answer.alert) showAlert(answer.alert); // does not repeat what the browser has just shown
+      if (answer.saved === false) return say('This was not saved. Your text is still in the box.', careText(answer, found));
+      if (box.value.trim() === text) { // unless they went on writing meanwhile
+        box.value = '';
+        drafts.delete(exercise.id);
       }
-    };
-
-    tick();
-    this.runnerInterval = setInterval(tick, 1000);
-  }
-
-  stopRunnerPractice() {
-    this.runnerIsActive = false;
-    if (this.runnerInterval) {
-      clearInterval(this.runnerInterval);
-      this.runnerInterval = null;
+      say('Saved. You can read it again on the Dashboard page, under "My notes".', careText(answer, found));
+      if (current === exercise) offerFeedback();
+    } catch (error) {
+      say(`This was not saved. ${error.message} Your text is still in the box, so you can try again later.`, careText(null, found));
+    } finally {
+      save.disabled = false;
     }
-    const orb = document.getElementById('runnerDynamicOrb');
-    const label = document.getElementById('runnerOrbLabel');
-    const count = document.getElementById('runnerOrbCountdown');
-    if (orb) orb.className = 'runner-orb';
-    if (label) label.textContent = 'Paused';
-    if (count) count.textContent = '';
+  });
+
+  return el('div', { class: 'stack' },
+    el('div', { class: 'field' }, el('label', { for: 'exerciseText' }, exercise.reflection_prompt ?? 'Write here'), box),
+    el('p', { class: 'muted small' }, 'What you save is stored with your chats. You can read or delete it later.'),
+    el('div', {}, save),
+    message);
+}
+
+// ---------- Feedback ----------
+
+const WHAT_A_RATING_DOES = {
+  VERY_HELPFUL: 'When it suits what you ask for, we will suggest this exercise before others.',
+  SOMEWHAT_HELPFUL: 'When it suits what you ask for, we will suggest this exercise before ones you have not rated.',
+  NEUTRAL: 'This rating does not move the exercise up or down in our suggestions.',
+  NOT_HELPFUL: 'From now on we will suggest it only when nothing else fits.',
+};
+
+async function sendFeedback(event) {
+  event.preventDefault();
+  const exercise = current;
+  const say = (text, care) => {
+    if (current === exercise) $('exerciseFeedbackMessage').replaceChildren(text, ...(care ? [formatText(care)] : []));
+  };
+  const rating = $('exerciseFeedback').querySelector('input[name="helpfulness"]:checked')?.value;
+  if (!exercise) return;
+  if (!rating) return say('Please choose one of the answers first.');
+  const notes = $('exerciseNotes').value.trim();
+  const found = notes ? checkBeforeSending(notes) : null;
+  if (store.get('consent') !== true) return say(NO_CONSENT, found && careText(null, found));
+
+  $('exerciseSend').disabled = true;
+  say('Sending…');
+  try {
+    const answer = await api.feedback({ exercise_id: exercise.id, helpfulness: rating, feedback_notes: notes || null });
+    if (answer.alert) showAlert(answer.alert);
+    if (answer.saved === false) throw new Error(answer.note ?? '');
+    say(`Thank you, your rating is saved. ${WHAT_A_RATING_DOES[rating]}`, careText(answer, found));
+  } catch (error) {
+    say(`Your rating was not saved. ${error.message}`, found && careText(null, found));
+    if (current === exercise) $('exerciseSend').disabled = false;
   }
+}
 
-  renderSomaticChecklistRunner(exercise) {
-    this.runnerInteractiveArea.innerHTML = `
-      <div class="runner-somatic-box">
-        <p class="runner-prompt-lead">Step through each sensory cue at your own natural pace:</p>
-        <div class="somatic-checklist-items">
-          ${exercise.steps.map((step, idx) => `
-            <label class="somatic-check-row">
-              <input type="checkbox" class="somatic-box-check" data-idx="${idx}" />
-              <span class="step-text">${step}</span>
-            </label>
-          `).join('')}
-        </div>
-        <div class="somatic-progress-wrap">
-          <div class="somatic-progress-bar" id="somaticProgressBar" style="width: 0%;"></div>
-        </div>
-        <div class="somatic-status-note" id="somaticStatusNote">Tap each step as your body engages with it.</div>
-      </div>
-    `;
+// ---------- The library page ----------
 
-    const checkboxes = this.runnerInteractiveArea.querySelectorAll('.somatic-box-check');
-    const bar = document.getElementById('somaticProgressBar');
-    const note = document.getElementById('somaticStatusNote');
+function tile(exercise) {
+  return el('article', { class: 'card stack exercise-tile' },
+    el('h3', { class: 'card-title' }, exercise.title),
+    el('div', { class: 'row' },
+      el('span', { class: 'tag' }, KINDS[exercise.category]),
+      el('span', { class: 'tag' }, count(exercise.duration_mins, 'minute'))),
+    el('p', {}, exercise.description),
+    el('p', { class: 'muted small' }, `For ${NEEDS[exercise.target_need]}`),
+    el('div', {}, el('button', {
+      class: 'btn btn-secondary', type: 'button', 'aria-label': `Open: ${exercise.title}`, on: { click: () => openExercise(exercise) },
+    }, 'Open')));
+}
 
-    checkboxes.forEach(chk => {
-      chk.addEventListener('change', () => {
-        const checkedCount = Array.from(checkboxes).filter(c => c.checked).length;
-        const pct = Math.round((checkedCount / checkboxes.length) * 100);
-        if (bar) bar.style.width = `${pct}%`;
-        if (note) {
-          if (pct === 100) {
-            note.textContent = '✨ Complete! Notice the somatic shift into safety and grounded presence.';
-            note.style.color = '#34d399';
-          } else {
-            note.textContent = `${checkedCount} of ${checkboxes.length} steps grounded.`;
-            note.style.color = '#38bdf8';
-          }
-        }
-      });
-    });
-  }
+export function initExercises() {
+  const tabs = [...$('libraryTabs').querySelectorAll('[data-category]')];
+  const names = new Map(tabs.map((tab) => [tab, tab.textContent.trim()]));
+  let category = 'ALL';
 
-  renderJournalingRunner(exercise) {
-    this.runnerInteractiveArea.innerHTML = `
-      <div class="runner-journaling-box">
-        <div class="journaling-steps-guide">
-          ${exercise.steps.map(s => `<div class="journal-step-item"><span>&bull;</span> ${s}</div>`).join('')}
-        </div>
-        <div class="journaling-canvas-wrap">
-          <label for="runnerReflectionCanvas">Write your thoughts or cognitive reframing reflection:</label>
-          <textarea id="runnerReflectionCanvas" rows="4" class="custom-textarea" placeholder="Notice the thought. Prefix it with 'I am having the thought that...' Write your reframe here..."></textarea>
-        </div>
-        <div class="journaling-action-row">
-          <button type="button" class="btn-secondary" id="btnSaveJournalCanvas">Save Reflection Insight</button>
-          <span class="save-journal-indicator hidden" id="saveJournalIndicator">✓ Reflection saved to your timeline</span>
-        </div>
-      </div>
-    `;
-
-    const saveBtn = document.getElementById('btnSaveJournalCanvas');
-    const indicator = document.getElementById('saveJournalIndicator');
-    const textarea = document.getElementById('runnerReflectionCanvas');
-
-    if (saveBtn) {
-      saveBtn.addEventListener('click', () => {
-        const text = textarea ? textarea.value.trim() : '';
-        if (text) {
-          const stored = JSON.parse(localStorage.getItem('mindcare_journal_reflections') || '[]');
-          stored.unshift({ exercise: exercise.title, text, date: new Date().toLocaleDateString() });
-          localStorage.setItem('mindcare_journal_reflections', JSON.stringify(stored.slice(0, 20)));
-          if (indicator) {
-            indicator.classList.remove('hidden');
-            setTimeout(() => indicator.classList.add('hidden'), 3500);
-          }
-        }
-      });
+  function showLibrary() {
+    const search = $('librarySearch').value;
+    const shown = filterExercises(exercises, category, search);
+    for (const tab of tabs) {
+      tab.textContent = `${names.get(tab)} (${filterExercises(exercises, tab.dataset.category, search).length})`;
+      tab.setAttribute('aria-pressed', String(tab.dataset.category === category));
     }
+    $('libraryCount').textContent = `Showing ${shown.length} of ${count(exercises.length, 'exercise')}`;
+    $('libraryGrid').replaceChildren(...(shown.length
+      ? shown.map(tile)
+      : [el('p', { class: 'empty' }, 'No exercise matches. Try another word, or choose "All".')]));
   }
+
+  async function suggest() {
+    const need = $('wellnessNeed').value;
+    const minutes = Number($('wellnessTime').value);
+    const kind = $('wellnessKind').value || null;
+    $('wellnessFind').disabled = true;
+    let answer;
+    let offline = null;
+    try {
+      answer = await api.recommend({ expressed_need: need, preferred_time_mins: minutes, category_preference: kind });
+    } catch {
+      answer = suggestLocally(exercises, need, minutes, kind);
+      offline = el('p', { class: 'muted small' }, 'The MindCare server did not answer, so this suggestion does not take your ratings into account.');
+    }
+    $('wellnessPick').replaceChildren(tile(answer.recommended_activity), el('p', { class: 'note note-info' }, answer.reason), ...(offline ? [offline] : []));
+    $('wellnessFind').disabled = false;
+  }
+
+  for (const tab of tabs) tab.addEventListener('click', () => { category = tab.dataset.category; showLibrary(); });
+  $('librarySearch').addEventListener('input', showLibrary);
+  $('wellnessFind').addEventListener('click', suggest);
+  $('openBreathing').addEventListener('click', openBreathing);
+  $('exerciseFeedback').addEventListener('submit', sendFeedback);
+  window.addEventListener('mindcare:erased', () => drafts.clear());
+
+  showLibrary();
+  api.library().then((library) => {
+    if (!library?.exercises?.length) return;
+    exercises = library.exercises;
+    showLibrary();
+  }).catch(() => {}); // the copy in the page is already shown
 }

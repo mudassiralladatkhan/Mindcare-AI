@@ -1,317 +1,215 @@
-# ============================================================
-# MindCare AI — Multimodal Fusion & Uncertainty Handling Engine
-# Stage 5: Combine Available Signals, Account for Missing Inputs,
-#          and Avoid Unsupported Clinical Claims
-# ============================================================
+"""Combines what the words, the voice and the mood check-in say into one rough estimate.
 
-import math
-from typing import Dict, Any, List, Optional
-from pydantic import BaseModel, Field
+The calculation is deliberately simple, so that anyone can follow it by hand:
 
-from voice_analyzer import VoiceAnalysisResult
+1. Every input that is really there gets a distress value from 0 (none) to 1 (very high).
+       words: 0.75 x how negative they are, + 0.1 for each symptom (3 at most), + 0.2 for a warning sign
+       voice: the stress index from voice_analyzer.py
+       mood:  0 for a rating of 7 or more, rising evenly to 1 for a rating of 1
+2. distress = the weighted average of those values. An input that is missing is left out and its weight is shared.
+3. severity comes from distress, plus a few minimum levels. How sure the text model is never changes the severity:
+   a model can be very sure about something mild.
 
+The weights and limits are sensible choices made by hand. They were not learned from data or tested on patients.
+"""
+from __future__ import annotations
 
-class SelfReportedMoodCheckin(BaseModel):
-    mood_score: Optional[int] = Field(None, ge=1, le=10, description="Self-reported mood on 1-10 scale")
-    energy_level: Optional[str] = Field("MEDIUM", description="Self-reported energy: LOW, MEDIUM, HIGH")
-    primary_tag: Optional[str] = Field(None, description="Optional focus tag (e.g. Work Stress, Panic Surge)")
+import re
+from typing import Any, Dict, List, Literal, Optional
 
+from pydantic import BaseModel, Field, field_validator
 
-class TriModalComparativeAnalysis(BaseModel):
-    text_only: Dict[str, Any]
-    audio_only: Dict[str, Any]
-    combined: Dict[str, Any]
-    cross_modal_discordance: float
-    discordance_explanation: str
-    epistemic_uncertainty: float
-    uncertainty_signal_disclaimer: str = (
-        "Acoustic features are treated as uncertain physiological signals rather than conclusive proof of someone's emotional or clinical state."
-    )
+WEIGHTS = {"text": 0.5, "voice": 0.15, "mood": 0.35}  # voice counts least because it is the roughest guess
+INPUT_NAMES = {"text": "your words", "voice": "the sound of your voice", "mood": "your mood rating"}
+SEVERITIES = ("NONE", "MILD", "MODERATE", "SEVERE")
 
+SURE_FROM = 0.6             # below this the text model counts as unsure and the mood check-in may decide the label
+LIKELY_FROM = 0.5           # below this the label is more likely wrong than right, so nothing else is built on it
+PROTECTED_LABELS = ("Bipolar", "Personality Disorder", "Suicidal")  # a mood rating never replaces these
+DOUBT_WITHOUT_NUMBER = 0.7  # word matching and mood ratings cannot tell how sure they are, so we assume "not very"
 
-class MultimodalFusionResult(BaseModel):
-    fused_condition: str
-    fused_severity: str
-    fused_polyvagal_state: str
-    raw_confidence: float
-    calibrated_confidence: float
-    epistemic_uncertainty: float
-    uncertainty_level: str # 'LOW', 'MODERATE', 'HIGH'
-    modalities_present: List[str]
-    missing_modalities: List[str]
-    modality_weights: Dict[str, float]
-    cross_modal_discordance: float
-    entropy_score: float
-    non_diagnostic_observation: str
-    clinical_recommendation_tier: str
-    disclaimer: str
-    tri_modal_comparison: Optional[TriModalComparativeAnalysis] = None
+# Words in the "primary concern" a person can pick: what to look for, the label it suggests, how to say it back.
+CONCERNS = (
+    (r"panic|anxi|worr", "Anxiety", "panic or worry"),
+    (r"work|exam|stud|college|stress", "Stress", "stress"),
+    (r"depress|fatigue|low mood|sad", "Depression", "feeling low and worn out"),
+    (r"sleep|insomnia", None, "trouble sleeping"),
+)
 
 
-def compute_shannon_entropy(probabilities: Dict[str, float]) -> float:
-    """Computes normalized Shannon entropy H(p) / log2(N) in [0, 1]."""
-    if not probabilities:
-        return 0.5
-    probs = [max(1e-6, p) for p in probabilities.values() if p > 0]
-    total = sum(probs)
-    probs = [p / total for p in probs]
-    h = -sum(p * math.log2(p) for p in probs)
-    max_h = math.log2(len(probabilities)) if len(probabilities) > 1 else 1.0
-    return round(min(1.0, max(0.0, h / max_h)), 4)
+class MoodCheckin(BaseModel):
+    mood_score: int = Field(ge=1, le=10)  # 1 is the worst, 10 is the best
+    energy_level: Optional[Literal["LOW", "MEDIUM", "HIGH"]] = None
+    primary_concern: Optional[str] = Field(None, max_length=100)
+
+    @field_validator("energy_level", mode="before")
+    @classmethod
+    def _any_letter_case(cls, value: Any) -> Any:
+        return (value.strip().upper() or None) if isinstance(value, str) else value
 
 
-def fuse_multimodal_signals(
-    text_condition: str,
-    text_confidence: float,
-    class_probabilities: Dict[str, float],
-    sentiment_score: float,
-    detected_symptoms: List[str],
-    intent: str,
-    voice_result: VoiceAnalysisResult,
-    self_report: Optional[SelfReportedMoodCheckin] = None,
-) -> MultimodalFusionResult:
-    """
-    Executes Stage 5 Multimodal Fusion:
-    1. Combines available signals (text condition & sentiment, voice acoustics, self-reported check-in).
-    2. Accounts for missing inputs gracefully with dynamic weighting.
-    3. Quantifies cross-modal dissonance & epistemic uncertainty.
-    4. Applies non-diagnostic framing to avoid unsupported clinical claims.
-    """
+def find_concern(mood: Optional[MoodCheckin]) -> tuple[Optional[str], Optional[str]]:
+    """(label, words to say it back) for the concern the person picked, or (None, None)."""
+    text = (mood.primary_concern or "").lower() if mood else ""
+    return next(((label, words) for pattern, label, words in CONCERNS if re.search(pattern, text)), (None, None))
 
-    # 1. Determine Present vs. Missing Modalities
-    present: List[str] = ["text"]
-    missing: List[str] = []
 
-    has_voice = voice_result.available
-    if has_voice:
-        present.append("voice_acoustics")
+def text_distress(condition: str, sentiment: Optional[float], symptoms: List[str], warning_signs: List[str]) -> Optional[float]:
+    """0 to 1, or None when nothing could be read from the text."""
+    if sentiment is not None:
+        value = 0.75 * max(0.0, -sentiment)
+    elif condition not in ("Unclear", "Normal"):
+        value = 0.3  # we know the kind of problem but not how strong it is
+    elif condition == "Normal" or symptoms or warning_signs:
+        value = 0.0
     else:
-        missing.append("voice_acoustics")
+        return None
+    return min(1.0, value + 0.1 * min(3, len(symptoms)) + (0.2 if warning_signs else 0.0))
 
-    has_self_report = self_report is not None and self_report.mood_score is not None
-    if has_self_report:
-        present.append("self_reported_mood")
+
+def mood_distress(score: int) -> float:
+    return max(0.0, min(1.0, (7 - score) / 6))
+
+
+def _label_from_mood(mood: MoodCheckin, distress: Optional[float], has_signs: bool, words_agree: bool) -> Optional[str]:
+    concern, _ = find_concern(mood)
+    if concern and mood.mood_score <= 6:
+        return concern
+    if mood.mood_score <= 3:
+        return {"LOW": "Depression", "HIGH": "Anxiety"}.get(mood.energy_level or "")
+    if mood.mood_score >= 8 and words_agree and not has_signs and (distress is None or distress < 0.2):
+        return "Normal"
+    return None
+
+
+def _severity(distress: Optional[float], condition: str, mood: Optional[MoodCheckin], serious_sign: bool, has_signs: bool) -> str:
+    # The limits are compared after rounding, so 0.75 x 0.6 counts as 0.45.
+    value = round(distress or 0.0, 2)
+    level = 3 if value >= 0.75 else 2 if value >= 0.45 else 1 if value >= 0.2 else 0
+    if condition not in ("Normal", "Unclear") or has_signs:
+        level = max(level, 1)
+    if serious_sign:
+        level = max(level, 2)
+    if mood and mood.mood_score <= 3:
+        level = max(level, 3 if mood.mood_score <= 2 else 2)
+    return SEVERITIES[level]
+
+
+def _body_state(hint: Optional[str], condition: str, confidence: Optional[float], voice: Dict[str, Any], severity: str) -> str:
+    """The first real sign wins: the words, then the label, then the voice. Without any sign it stays UNKNOWN."""
+    from_label = {"Anxiety": "SYMPATHETIC", "Stress": "SYMPATHETIC", "Depression": "DORSAL_VAGAL"}
+    if severity == "NONE":
+        from_label["Normal"] = "VENTRAL_VAGAL"
+    label_state = from_label.get(condition) if confidence is None or confidence >= LIKELY_FROM else None
+    from_voice = {"tense": "SYMPATHETIC", "flat": "DORSAL_VAGAL"}
+    for state in (hint, label_state, from_voice.get(voice["description"])):
+        # "Calm and connected" cannot be right for someone who is clearly having a hard time.
+        if state and not (state == "VENTRAL_VAGAL" and severity in ("MODERATE", "SEVERE")):
+            return state
+    return "UNKNOWN"
+
+
+def _join(items: List[str]) -> str:
+    return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def fuse(*, condition: str, source: str, confidence: Optional[float], sentiment: Optional[float], symptoms: List[str],
+         warning_signs: List[str], serious_sign: bool, language_hint: Optional[str], voice: Dict[str, Any],
+         mood: Optional[MoodCheckin], has_text: bool) -> Dict[str, Any]:
+    """Returns the estimate, with the Fusion part of the chat reply under "fusion"."""
+    values = {
+        "text": text_distress(condition, sentiment, symptoms, warning_signs) if has_text else None,
+        "voice": voice["stress_index"],
+        "mood": mood_distress(mood.mood_score) if mood else None,
+    }
+    used = [name for name in WEIGHTS if values[name] is not None]
+    total = sum(WEIGHTS[name] for name in used)
+    weights = {name: WEIGHTS[name] / total for name in used}
+    distress = sum(weights[name] * values[name] for name in used) if used else None
+    disagreement = max(values[n] for n in used) - min(values[n] for n in used) if len(used) > 1 else None
+
+    text_only = {"condition": condition, "confidence": confidence, "distress": _round(values["text"])}
+    unsure = condition == "Unclear" or (confidence is not None and confidence < SURE_FROM)
+    if mood and unsure and condition not in PROTECTED_LABELS:
+        label = _label_from_mood(mood, values["text"], bool(symptoms or warning_signs),
+                                 # "I have been having mood swings" with a high mood is not simply a good day.
+                                 words_agree=not has_text or (sentiment is not None and sentiment >= 0.2))
+        if label and label != condition:
+            # The old confidence belonged to the old label, so it is dropped with it.
+            condition, source, confidence = label, "mood_checkin", None
+
+    label_from_mood = source == "mood_checkin" and condition != "Unclear"
+
+    severity = _severity(distress, condition, mood, serious_sign, bool(symptoms or warning_signs))
+
+    # Uncertainty: how much the text model doubts its label, plus a little when the inputs disagree or when there is
+    # only one input and nothing to compare it with.
+    if condition == "Unclear":
+        doubt = 1.0
     else:
-        missing.append("self_reported_mood")
+        doubt = DOUBT_WITHOUT_NUMBER if confidence is None else 1 - confidence
+    uncertainty = round(min(1.0, doubt + (0.1 if disagreement is None else 0.3 * disagreement)), 2)
 
-    # 2. Dynamic Modality Weight Allocation
-    if has_voice and has_self_report:
-        weights = {"text": 0.50, "voice_acoustics": 0.25, "self_reported_mood": 0.25}
-    elif has_self_report:
-        weights = {"text": 0.65, "self_reported_mood": 0.35}
-    elif has_voice:
-        weights = {"text": 0.65, "voice_acoustics": 0.35}
-    else:
-        weights = {"text": 1.00}
-
-    # 3. Calculate Cross-Modal Discordance D in [0, 1]
-    discordance = 0.0
-
-    # Discordance component A: Text sentiment vs. Self-reported mood
-    if has_self_report:
-        # Map 1-10 mood to valence in [-1.0, 1.0]: 1 -> -1.0, 5.5 -> 0.0, 10 -> +1.0
-        self_valence = (self_report.mood_score - 5.5) / 4.5
-        valence_diff = abs(sentiment_score - self_valence) / 2.0  # normalized [0, 1]
-        discordance += 0.5 * valence_diff
-
-    # Discordance component B: Voice acoustic stress vs. Text sentiment/condition
-    if has_voice:
-        voice_stress = voice_result.stress_index
-        # If text condition is "Normal" but voice stress is high (>0.7), elevated conflict
-        if text_condition == "Normal" and voice_stress >= 0.65:
-            discordance += 0.35
-        # If text is Anxiety but voice is completely relaxed (stress < 0.2)
-        elif text_condition in ["Anxiety", "Suicidal"] and voice_stress <= 0.20:
-            discordance += 0.25
-        else:
-            # Low discordance when acoustic state aligns with text
-            discordance += 0.10 * abs(voice_stress - (1.0 if text_condition in ["Anxiety", "Stress"] else 0.5))
-
-    discordance = round(min(1.0, discordance), 4)
-
-    # 4. Epistemic Uncertainty Calculation
-    entropy_norm = compute_shannon_entropy(class_probabilities)
-    missing_penalty = 0.15 if len(missing) == 2 else 0.08 if len(missing) == 1 else 0.0
-
-    # U = 0.45 * Entropy + 0.35 * Discordance + Missing Penalty
-    uncertainty = round(min(1.0, (0.45 * entropy_norm) + (0.35 * discordance) + missing_penalty), 3)
-
-    if uncertainty < 0.25:
-        uncertainty_level = "LOW"
-    elif uncertainty <= 0.52:
-        uncertainty_level = "MODERATE"
-    else:
-        uncertainty_level = "HIGH"
-
-    # Calibrate confidence using uncertainty
-    calibrated_confidence = max(0.18, round(text_confidence * (1.0 - 0.42 * uncertainty), 3))
-
-    # 5. Multimodal Condition & Polyvagal State Synthesis
-    fused_condition = text_condition
-    fused_polyvagal = "SYMPATHETIC"
-
-    # Incorporate Voice Acoustic cues
-    if has_voice:
-        if voice_result.polyvagal_vocal_cue == "DORSAL_VAGAL" and fused_condition == "Depression":
-            fused_polyvagal = "DORSAL_VAGAL"
-        elif voice_result.polyvagal_vocal_cue == "SYMPATHETIC":
-            fused_polyvagal = "SYMPATHETIC"
-        elif voice_result.polyvagal_vocal_cue == "VENTRAL_VAGAL" and fused_condition == "Normal":
-            fused_polyvagal = "VENTRAL_VAGAL"
-
-    # Incorporate Self-Reported Check-in
-    if has_self_report:
-        mood = self_report.mood_score
-        energy = (self_report.energy_level or "MEDIUM").upper()
-
-        if mood <= 3:
-            if energy == "LOW" and fused_condition in ["Depression", "Stress", "Normal"]:
-                fused_condition = "Depression"
-                fused_polyvagal = "DORSAL_VAGAL"
-            elif energy == "HIGH" and fused_condition in ["Anxiety", "Normal"]:
-                fused_condition = "Anxiety"
-                fused_polyvagal = "SYMPATHETIC"
-        elif mood >= 8 and len(detected_symptoms) == 0 and text_condition != "Suicidal":
-            fused_condition = "Normal"
-            fused_polyvagal = "VENTRAL_VAGAL"
-
-    # Determine Severity Tier
-    if fused_condition == "Normal":
-        fused_severity = "NORMAL"
-    elif fused_condition == "Suicidal":
-        fused_severity = "CRITICAL"
-    elif has_self_report and self_report.mood_score <= 2:
-        fused_severity = "SEVERE"
-    elif calibrated_confidence >= 0.80 or len(detected_symptoms) >= 3:
-        fused_severity = "SEVERE"
-    elif calibrated_confidence >= 0.55 or len(detected_symptoms) >= 1:
-        fused_severity = "MODERATE"
-    else:
-        fused_severity = "MILD"
-
-    # 6. Non-Diagnostic Framing (Avoid Unsupported Clinical Claims)
-    if uncertainty_level == "LOW":
-        evidence_tag = "Consistent behavioral patterns across available signals"
-    elif uncertainty_level == "MODERATE":
-        evidence_tag = "Tentative pattern observations with moderate cross-signal variability"
-    else:
-        evidence_tag = "Elevated signal divergence; observations are strictly exploratory"
-
-    observation = (
-        f"Observable linguistic patterns, acoustic features, and self-reported check-in markers "
-        f"align with symptoms of {fused_condition} ({fused_severity}). "
-        f"[{evidence_tag}]. "
-        f"This evaluation represents supportive algorithmic pattern tracking and NOT a clinical or medical diagnosis."
-    )
-
-    if fused_severity in ["SEVERE", "CRITICAL"] or uncertainty_level == "HIGH":
-        recommendation_tier = "PROFESSIONAL_CONSULTATION_RECOMMENDED"
-    elif fused_severity == "MODERATE":
-        recommendation_tier = "GUIDED_SELF_REFLECTION_&_MONITORING"
-    else:
-        recommendation_tier = "ROUTINE_WELLBEING_MAINTENANCE"
-
-    disclaimer = (
-        "Mandatory Medical Disclaimer: MindCare AI is an experimental supportive prototype, "
-        "not a certified medical or diagnostic device. Outputs do not constitute clinical diagnoses. "
-        "In a crisis, immediately contact emergency services (112) or professional helplines."
-    )
-
-    # 7. Tri-Modal Comparative Analysis (Research Contribution: Text-Only vs. Audio-Only vs. Combined Fused)
-    if has_voice:
-        audio_affect = voice_result.acoustic_affect
-        stress = voice_result.stress_index
-        pitch_f0 = voice_result.metrics.get("pitch_f0_mean_hz", 0.0) if voice_result.metrics else 0.0
-        tempo_wpm = voice_result.metrics.get("speaking_rate_wpm", 0.0) if voice_result.metrics else 0.0
-
-        if audio_affect == "HYPERAROUSAL" or stress >= 0.65:
-            audio_pred_cond = "Anxiety / Panic Surge"
-            audio_conf = round(min(0.92, 0.55 + stress * 0.35), 2)
-            audio_probs = {"Anxiety": audio_conf, "Stress": round(audio_conf * 0.7, 2), "Normal": round(max(0.05, 1.0 - audio_conf), 2)}
-        elif audio_affect == "FLAT_AFFECT" or (pitch_f0 > 0 and pitch_f0 < 130 and tempo_wpm < 105):
-            audio_pred_cond = "Depressive Psychomotor Slowing"
-            audio_conf = 0.75
-            audio_probs = {"Depression": 0.75, "Stress": 0.15, "Normal": 0.10}
-        else:
-            audio_pred_cond = "Regulated Baseline (Normal)"
-            audio_conf = 0.82
-            audio_probs = {"Normal": 0.82, "Anxiety": 0.10, "Depression": 0.08}
-
-        audio_only_data = {
-            "status": "AVAILABLE",
-            "inferred_condition": audio_pred_cond,
-            "confidence": audio_conf,
-            "acoustic_affect": audio_affect,
-            "stress_index": stress,
-            "pitch_f0_mean_hz": pitch_f0,
-            "speaking_rate_wpm": tempo_wpm,
-            "probabilities": audio_probs,
-            "autonomic_state": voice_result.polyvagal_vocal_cue,
-        }
-    else:
-        audio_only_data = {
-            "status": "OMITTED_INPUT",
-            "inferred_condition": "Awaiting Voice Audio",
-            "confidence": 0.0,
-            "acoustic_affect": "OMITTED",
-            "stress_index": 0.0,
-            "probabilities": {},
-            "autonomic_state": "UNKNOWN",
-        }
-
-    text_only_data = {
-        "status": "AVAILABLE",
-        "condition": text_condition,
-        "confidence": round(text_confidence, 3),
-        "sentiment_score": sentiment_score,
-        "intent": intent,
-        "detected_symptoms": detected_symptoms,
-        "class_probabilities": class_probabilities or {text_condition: round(text_confidence, 2)},
+    return {
+        "condition": condition,
+        "condition_source": source,
+        "confidence": confidence,
+        # Half of the disagreement is taken off, so that conflicting inputs lower the number people see.
+        "calibrated_confidence": None if confidence is None else round(confidence * (1 - 0.5 * (disagreement or 0)), 3),
+        "severity": severity,
+        "polyvagal_state": _body_state(language_hint, condition, confidence, voice, severity),
+        "uncertainty": uncertainty,
+        "uncertainty_level": _level(uncertainty),
+        "fusion": {
+            "inputs_used": used,
+            "inputs_missing": [name for name in WEIGHTS if name not in used],
+            "weights": {name: round(weight, 3) for name, weight in weights.items()},
+            "distress": _round(distress),
+            "disagreement": _round(disagreement),
+            "uncertainty": uncertainty,
+            "uncertainty_level": _level(uncertainty),
+            "comparison": {
+                "text_only": text_only,
+                "voice_only": {"description": voice["description"], "distress": voice["stress_index"]} if voice["available"] else None,
+                "combined": {"condition": condition, "severity": severity, "distress": _round(distress)},
+            },
+            "explanation": _explain(used, disagreement, has_text, voice, mood, label_from_mood, serious_sign),
+        },
     }
 
-    combined_data = {
-        "status": "FUSED",
-        "fused_condition": fused_condition,
-        "calibrated_confidence": calibrated_confidence,
-        "fused_severity": fused_severity,
-        "fused_polyvagal_state": fused_polyvagal,
-        "modality_weights": weights,
-    }
 
-    if not has_voice:
-        discordance_desc = "Single-modality baseline (text only). Cross-modal discordance is zero."
-    elif discordance < 0.20:
-        discordance_desc = f"High cross-modal concordance: Text linguistic cues ({text_condition}) directly align with vocal acoustic affect ({voice_result.acoustic_affect})."
-    elif discordance < 0.45:
-        discordance_desc = f"Moderate cross-modal divergence: Acoustic features reflect {voice_result.acoustic_affect} with tension {voice_result.stress_index}, partially modulating text condition {text_condition}."
+def _round(value: Optional[float]) -> Optional[float]:
+    return None if value is None else round(value, 2)
+
+
+def _level(uncertainty: float) -> str:
+    return "LOW" if uncertainty < 0.35 else "MODERATE" if uncertainty < 0.6 else "HIGH"
+
+
+def _explain(used: List[str], disagreement: Optional[float], has_text: bool, voice: Dict[str, Any],
+             mood: Optional[MoodCheckin], label_from_mood: bool, serious_sign: bool) -> str:
+    lines = []
+    if used:
+        lines.append(f"This estimate uses {_join([INPUT_NAMES[name] for name in used])}.")
     else:
-        discordance_desc = f"High cross-modal discordance: Notable gap between linguistic content ({text_condition}) and acoustic prosodic state ({voice_result.acoustic_affect}). Epistemic uncertainty is elevated."
-
-    tri_modal = TriModalComparativeAnalysis(
-        text_only=text_only_data,
-        audio_only=audio_only_data,
-        combined=combined_data,
-        cross_modal_discordance=discordance,
-        discordance_explanation=discordance_desc,
-        epistemic_uncertainty=uncertainty,
-        uncertainty_signal_disclaimer="Acoustic features are treated as uncertain physiological signals rather than conclusive proof of someone's emotional or clinical state."
-    )
-
-    return MultimodalFusionResult(
-        fused_condition=fused_condition,
-        fused_severity=fused_severity,
-        fused_polyvagal_state=fused_polyvagal,
-        raw_confidence=round(text_confidence, 4),
-        calibrated_confidence=calibrated_confidence,
-        epistemic_uncertainty=uncertainty,
-        uncertainty_level=uncertainty_level,
-        modalities_present=present,
-        missing_modalities=missing,
-        modality_weights=weights,
-        cross_modal_discordance=discordance,
-        entropy_score=entropy_norm,
-        non_diagnostic_observation=observation,
-        clinical_recommendation_tier=recommendation_tier,
-        disclaimer=disclaimer,
-        tri_modal_comparison=tri_modal,
-    )
+        lines.append("There was nothing to base an estimate on this time.")
+    if has_text and used and "text" not in used:
+        lines.append("Your words could not be rated this time.")
+    if voice["description"] == "flat":
+        lines.append("Your voice sounded flat, which says nothing clear about stress, so it was not counted.")
+    if disagreement is not None:
+        if disagreement < 0.25:
+            lines.append("They point in a similar direction.")
+        elif disagreement < 0.5:
+            lines.append("They differ somewhat.")
+        else:
+            lines.append("They point in different directions, so please read this with extra care.")
+    if label_from_mood:
+        lines.append("The label comes from your mood check-in" + (", because the words alone were not clear enough." if has_text else "."))
+    if mood and mood.mood_score <= 3:
+        lines.append(f"A mood rating of {mood.mood_score} always counts as at least {'severe' if mood.mood_score <= 2 else 'moderate'}.")
+    if serious_sign:
+        lines.append("Something you mentioned can affect your health, so the level is at least moderate.")
+    if used:
+        lines.append("This is an automatic estimate and it can be wrong.")
+    return " ".join(lines)

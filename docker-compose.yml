@@ -1,114 +1,72 @@
-version: '3.8'
+# Start everything with: docker compose up --build        Then open http://localhost
+# Needs Docker Compose 2.24 or newer.
+#
+# Settings come from .env in this folder, if there is one. The values under "environment" win over .env, because
+# paths and addresses inside the containers are different from those on your computer.
+
+x-service: &service
+  env_file:
+    - path: .env
+      required: false
+  restart: unless-stopped
 
 services:
-  # ── 1. Independent Rule-Based Crisis Detection Engine (Port 8005) ──
+  # The four services below have no sign-in. Never give them a "ports" entry: only the gateway may reach them.
   crisis-engine:
+    <<: *service
     build:
-      context: ./services/crisis-engine
-      dockerfile: Dockerfile
-    container_name: mindcare-crisis-engine
-    ports:
-      - "8005:8005"
+      context: .
+      dockerfile: services/crisis-engine/Dockerfile
     environment:
-      - PORT=8005
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8005/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
+      HOST: 0.0.0.0
+      PORT: "8005"
+      CRISIS_MODEL_PATH: ""  # this image has no AI libraries; the rules work without them
 
-  # ── 2. Syntactic & Lexical NLP Feature Extraction Engine (Port 8002) ──
   nlp-engine:
+    <<: *service
     build:
-      context: ./services/nlp-engine
-      dockerfile: Dockerfile
-    container_name: mindcare-nlp-engine
-    ports:
-      - "8002:8002"
+      context: .
+      dockerfile: services/nlp-engine/Dockerfile
     environment:
-      - PORT=8002
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
+      HOST: 0.0.0.0
+      PORT: "8002"
 
-  # ── 3. 7-Class BERT Condition ML Classifier (Port 8003) ──
   ml-classifier:
+    <<: *service
     build:
-      context: ./services/ml-classifier
-      dockerfile: Dockerfile
-    container_name: mindcare-ml-classifier
-    ports:
-      - "8003:8003"
+      context: .
+      dockerfile: services/ml-classifier/Dockerfile
     environment:
-      - PORT=8003
-      - MODEL_PATH=/app/model
+      HOST: 0.0.0.0
+      PORT: "8003"
+      MODEL_PATH: /app/models/mindcare-model-final
     volumes:
-      - ./models/mindcare-model-final:/app/model:ro
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8003/health"]
-      interval: 20s
-      timeout: 10s
-      retries: 3
+      - ./models/mindcare-model-final:/app/models/mindcare-model-final:ro
 
-  # ── 4. CBT / DBT / Somatic Protocol Engine (Port 8004) ──
   protocol-engine:
+    <<: *service
     build:
-      context: ./services/protocol-engine
-      dockerfile: Dockerfile
-    container_name: mindcare-protocol-engine
-    ports:
-      - "8004:8004"
+      context: .
+      dockerfile: services/protocol-engine/Dockerfile
     environment:
-      - PORT=8004
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
+      HOST: 0.0.0.0
+      PORT: "8004"
 
-  # ── 5. Analytics & Longitudinal Clinical Dashboard Service (Port 8006) ──
-  dashboard-service:
-    build:
-      context: ./services/dashboard-service
-      dockerfile: Dockerfile
-    container_name: mindcare-dashboard-service
-    ports:
-      - "8006:8006"
-    environment:
-      - PORT=8006
-      - CORS_ORIGINS=http://localhost:5173,http://localhost,http://127.0.0.1:5173
-      - DATABASE_URL=sqlite+aiosqlite:////app/data/mindcare.db
-    volumes:
-      - mindcare-data:/app/data
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8006/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-
-  # ── 6. Central Gateway & Pipeline Orchestrator (Port 8001) ──
+  # The gateway: everything the page needs except the therapist screen.
   input-service:
+    <<: *service
     build:
-      context: ./services/input-service
-      dockerfile: Dockerfile
-    container_name: mindcare-input-service
-    ports:
-      - "8001:8001"
+      context: .
+      dockerfile: services/input-service/Dockerfile
     environment:
-      - PORT=8001
-      - CORS_ORIGINS=http://localhost:5173,http://localhost,http://127.0.0.1:5173
-      - CRISIS_SERVICE_URL=http://crisis-engine:8005
-      - NLP_SERVICE_URL=http://nlp-engine:8002
-      - CLASSIFIER_SERVICE_URL=http://ml-classifier:8003
-      - PROTOCOL_SERVICE_URL=http://protocol-engine:8004
-      - DATABASE_URL=sqlite+aiosqlite:////app/data/mindcare.db
+      HOST: 0.0.0.0
+      PORT: "8001"
+      MINDCARE_DATA_DIR: /app/data
+      CRISIS_SERVICE_URL: http://crisis-engine:8005
+      NLP_SERVICE_URL: http://nlp-engine:8002
+      CLASSIFIER_SERVICE_URL: http://ml-classifier:8003
+      PROTOCOL_SERVICE_URL: http://protocol-engine:8004
+      DASHBOARD_SERVICE_URL: http://dashboard-service:8006
     volumes:
       - mindcare-data:/app/data
     depends_on:
@@ -116,34 +74,35 @@ services:
       - nlp-engine
       - ml-classifier
       - protocol-engine
-    restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
 
-  # ── 7. Single Page Application Frontend (Vite / Static Web Server) ──
+  # The therapist screen.
+  dashboard-service:
+    <<: *service
+    build:
+      context: .
+      dockerfile: services/dashboard-service/Dockerfile
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8006"
+      MINDCARE_DATA_DIR: /app/data
+    volumes:
+      - mindcare-data:/app/data
+
+  # The web page, already built.
   frontend:
     build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    container_name: mindcare-frontend
-    ports:
-      - "5173:5173"
-    environment:
-      - VITE_API_BASE_URL=http://localhost:8001
-      - VITE_DASHBOARD_URL=http://localhost:8006
+      context: .
+      dockerfile: frontend/Dockerfile
     restart: unless-stopped
 
-  # ── 8. Reverse Proxy & Unified API Entrypoint (Port 80) ──
+  # The only part that can be reached from outside. 127.0.0.1 means from this computer only. Before you change that to
+  # let other people in, put HTTPS in front: without it, messages and sign-ins cross the network as plain text.
   nginx:
     build:
-      context: ./nginx
-      dockerfile: Dockerfile
-    container_name: mindcare-nginx
+      context: .
+      dockerfile: nginx/Dockerfile
     ports:
-      - "80:80"
+      - "127.0.0.1:80:8080"
     depends_on:
       - frontend
       - input-service
@@ -151,5 +110,5 @@ services:
     restart: unless-stopped
 
 volumes:
+  # The database and the sign-in key.
   mindcare-data:
-    driver: local
